@@ -159,6 +159,7 @@ Throwable objects that inherit from the Throwable class can be used with the thr
  2. The Throws Statement
  
 Java has a throws statement in addition to a throw. Any method that might throw a checked exception can use it in its signature. As an example, let’s say that the method doesn’t want to and cannot handle a checked exception that will prevent the code from compiling. With the throws keyword, you can indicate that the caller needs to handle this exception in its own try-catch block.
+
 ---
 
 </details>
