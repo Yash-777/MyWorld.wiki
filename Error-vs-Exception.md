@@ -2,10 +2,24 @@
 
 > public class Throwable implements Serializable <sup>[gitlink](https://github.com/Yash-777/LearnJava/wiki/Exception-vs-Error)</sup>
 
- * public class [Exception](https://docs.oracle.com/javase/8/docs/api/java/lang/Exception.html) extends Throwable - Can be handle by the program
- * public class Error extends Throwable - Can't be handle by the program
+![image `https://seagence.com/blog/java-exceptions-handling/`](https://user-images.githubusercontent.com/17373064/222206673-78b2699a-a288-4fb7-a874-ab5aed4c4641.png)
 
-![image `https://seagence.com/blog/java-exceptions-handling/`](https://user-images.githubusercontent.com/17373064/222202370-20309ad2-b169-4a5c-8875-14c6ac549627.png)
+**Error Class** (Cannot handled by the program): When a dynamic linking failure or other hard failure in the Java virtual machine occurs, the virtual machine throws an Error. Simple programs typically do not catch or throw Errors.
+
+**Exception Class** (can be handled by the program): Most programs throw and catch objects that derive from the Exception class. An Exception indicates that a problem occurred, but it is not a serious system problem. Most programs you write will throw and catch Exceptions as opposed to Errors.
+
+<details>
+  <summary>What is the difference between exception and error in Java?</summary>
+
+---
+
+Errors typically happen while an application is running. For instance, Out of Memory Error occurs in case the JVM runs out of memory. On the other hand, exceptions are mainly caused by the application. For instance, Null Pointer Exception happens when an app tries to get through a null object.
+
+---
+
+</details>
+
+---
 
 #### Exceptions <sup>[docs.oracle.com](https://docs.oracle.com/javase/tutorial/essential/exceptions/index.html)</sup>
 
@@ -77,16 +91,7 @@ try {
 </details>
 
 
-<details>
-  <summary>What is the difference between exception and error in Java?</summary>
 
----
-
-Errors typically happen while an application is running. For instance, Out of Memory Error occurs in case the JVM runs out of memory. On the other hand, exceptions are mainly caused by the application. For instance, Null Pointer Exception happens when an app tries to get through a null object.
-
----
-
-</details>
 
 <details>
   <summary>Types of Exceptions in Java</summary>
