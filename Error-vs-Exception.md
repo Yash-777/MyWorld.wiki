@@ -38,7 +38,7 @@ Using exceptions to manage errors has some advantages over traditional error-man
 
 #### Exception Handling
 
-
+Exception handling is the process of responding to unwanted or unexpected events when a computer program runs. Exception handling deals with these events to avoid the program or system crashing, and without this process, exceptions would disrupt the normal operation of a program.
 <details>
   <summary>How do you handle exceptions in Java?</summary>
 
@@ -60,7 +60,7 @@ Exception handling can be performed using:
 
 ---
 
-
+Errors typically happen while an application is running. For instance, Out of Memory Error occurs in case the JVM runs out of memory. On the other hand, exceptions are mainly caused by the application. For instance, Null Pointer Exception happens when an app tries to get through a null object.
 
 ---
 
@@ -71,11 +71,14 @@ Exception handling can be performed using:
 
 ---
 
-Based on handling by JVM, there are typically two types of exceptions in Java:
+Exceptions can come in the following two exception classes:
 
 Checked: Occur during the compilation. Here, the compiler checks whether the exception is handled and throws an error accordingly.
 Unchecked: Occur during program execution. These are not detectable during the compilation process.
-> The class Exception and any subclasses that are **not also subclasses of RuntimeException are checked exceptions**
+
+> Checked exceptions. Also called compile-time exceptions, the compiler checks these exceptions during the compilation process to confirm if the exception is being handled by the programmer. If not, then a compilation error displays on the system. Checked exceptions include SQLException and ClassNotFoundException.
+
+ The class Exception and any subclasses that are **not also subclasses of RuntimeException are checked exceptions**
 
 ```
 class IOException extends Exception   [CharConversionException, EOFException, FileNotFoundException, SSLException, 
@@ -85,7 +88,9 @@ ObjectStreamException, ObjectStreamException]
  * SOAPException
 
 
-> RuntimeException and its subclasses are **unchecked exceptions**. <sup>`class RuntimeException extends Exception`</sup>
+> Unchecked exceptions. Also called runtime exceptions, these exceptions occur during program execution. These exceptions are not checked at compile time, so the programmer is responsible for handling these exceptions. Unchecked exceptions do not give compilation errors. Examples of unchecked exceptions include NullPointerException and IllegalArgumentException.
+
+RuntimeException and its subclasses are **unchecked exceptions**. <sup>`class RuntimeException extends Exception`</sup>
 
 ```
 class ArithmeticException extends RuntimeException
@@ -97,6 +102,31 @@ class IndexOutOfBoundsException extends RuntimeException  [ArrayIndexOutOfBounds
  * [ArithmeticException](https://docs.oracle.com/javase/7/docs/api/java/lang/ArithmeticException.html): Thrown when an exceptional arithmetic condition has occurred. When any integet/number is "divide by zero" throws an instance of this class.
  * [IndexOutOfBoundsException](https://docs.oracle.com/javase/7/docs/api/java/lang/IndexOutOfBoundsException.html): Thrown to indicate that an index of some sort (such as to an array, to a string, or to a vector) is out of range.
  * ClassCastException, ConcurrentModificationException, FileSystemNotFoundException, NoSuchElementException, UnsupportedOperationException, UnmodifiableSetException, DOMException
+
+---
+
+</details>
+
+<details>
+  <summary>Why do we need exception handling in Java?</summary>
+
+---
+
+If there is no try and catch block while an exception occurs, the program will terminate. Exception handling ensures the smooth running of a program without program termination.
+
+---
+
+</details>
+
+<details>
+  <summary>How can you handle exceptions in Java?</summary>
+
+---
+
+Exception handling can be performed using:
+ * Try: the set of statements or code which requires monitoring for an exception is kept under this block.
+ * Catch: this block catches all exceptions that were trapped in the try block.
+ * Finally: this block is always performed irrespective of the catching of exceptions in the try or catch block.
 
 ---
 
