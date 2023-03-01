@@ -251,3 +251,106 @@ public class ReverseObject {
 ---
 
 </details>
+
+<details>
+  <summary>Threads, MultiThreading, DeadLock, Join, Syncronized, volatile</summary>
+
+---
+
+> Thread: Group of statements that are executed saperately. 
+Thread is a "light weight processor" which share common features of a processor.
+
+UserDefined Thead can be created in 2 ways
+ 1. Extends Thread Class
+ 2. Implements Runnable interface: As we know java doesnot support multiple inheritance. If we extends thread class the we dont have chance to extend other class. In this sceneario we go for Runnable interface.
+ ```
+ Class MyClass extends Thread, SuperClass   {WRONG}
+ Class MyClass extends SuperClass implements Runnable
+ ```
+
+```java
+public class HelloThread extends Thread {
+    public void run() {
+        System.out.println("Hello from a thread!");
+    }
+
+    public static void main(String args[]) {
+        (new HelloThread()).start();
+    }
+}
+public class HelloRunnable implements Runnable {
+    public void run() {
+        System.out.println("Hello from a thread!");
+    }
+
+    public static void main(String args[]) {
+        (new Thread(new HelloRunnable())).start();
+    }
+}
+```
+
+Thread.sleep causes the current thread to suspend execution for a specified time period. `Thread.sleep(4000); //Pause for 4 seconds`
+
+The join method allows one thread to wait for the completion of another. If t is a Thread object whose thread is currently executing,`t.join();` causes the current thread to pause execution until t's thread terminates. Overloads of join allow the programmer to specify a waiting period. However, as with sleep, join is dependent on the OS for timing, so you should not assume that join will wait exactly as long as you specify.
+
+> Volatile: **Applicable to vaiables** If we do not declare variables as volatile then every thread will have their own copy.
+If T1 changes the value, T2 canot access the updated value which may lead to "Data-Inconsistency" [Ex: Bank amount tranfer form one account to another]
+Similar to Static variable(class level-Method Area) but volatile applicable of instance objects(Instance-Heap Area).
+
+
+> [Synchronization](https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html): Threads communicate primarily by sharing access to fields and the objects reference fields refer to.  **pplicable to Methods and Blocks.**
+Block/Method gets executed only by 1 thread at a time. If T1 takes control of Synchronized block T2 canot access it untill T1 releases the lock.
+[Ex: Bank tanstaction form ATM,NET Banking, UPI, etc..,)
+
+[Deadlock](https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html): Deadlock describes a situation where two or more threads are blocked forever, waiting for each other.
+
+Deadlock occurs when multiple threads need the same locks but obtain them in different order.
+
+```java
+public class TestThread {
+   public static Object Lock1 = new Object();
+   public static Object Lock2 = new Object();
+   
+   public static void main(String args[]) {
+      ThreadDemo1 T1 = new ThreadDemo1(); // Lock1, Lock2
+      ThreadDemo2 T2 = new ThreadDemo2(); // Lock2, Lock1
+      T1.start();
+      T2.start();
+   }
+   
+   private static class ThreadDemo1 extends Thread {
+      public void run() {
+         synchronized (Lock1) {
+            System.out.println("Thread 1: Holding lock 1...");
+            
+            try { Thread.sleep(10); } catch (InterruptedException e) {}
+            System.out.println("Thread 1: Waiting for lock 2...");
+            
+            synchronized (Lock2) {
+               System.out.println("Thread 1: Holding lock 1 & 2...");
+            }
+         }
+      }
+   }
+   private static class ThreadDemo2 extends Thread {
+      public void run() {
+         synchronized (Lock2) {
+            System.out.println("Thread 2: Holding lock 2...");
+            
+            try { Thread.sleep(10); } catch (InterruptedException e) {}
+            System.out.println("Thread 2: Waiting for lock 1...");
+            
+            synchronized (Lock1) {
+               System.out.println("Thread 2: Holding lock 1 & 2...");
+            }
+         }
+      }
+   } 
+}
+```
+
+
+
+---
+
+</details>
