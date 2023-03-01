@@ -5,12 +5,15 @@
  * public class [Exception](https://docs.oracle.com/javase/8/docs/api/java/lang/Exception.html) extends Throwable - Can be handle by the program
  * public class Error extends Throwable - Can't be handle by the program
 
+![image `https://seagence.com/blog/java-exceptions-handling/`](https://user-images.githubusercontent.com/17373064/222202370-20309ad2-b169-4a5c-8875-14c6ac549627.png)
 
 #### Exceptions <sup>[docs.oracle.com](https://docs.oracle.com/javase/tutorial/essential/exceptions/index.html)</sup>
 
 > [What Is an Exception?](https://docs.oracle.com/javase/tutorial/essential/exceptions/definition.html)
 
-An exception is an event, which occurs during the execution of a program, that disrupts the normal flow of the program's instructions.
+`An exception is an event, which occurs during the execution of a program, that disrupts the normal flow of the program's instructions.`
+
+Java exception is an unusual condition that generally occurs in a code sequence while the program is being executed. And, when an exception occurs in your code, it completely disrupts the normal flow of the program and abnormally terminates the process, so it must be handled correctly.
 
 <details>
   <summary>The term exception is shorthand for the phrase "exceptional event."</summary>
@@ -44,11 +47,30 @@ Exception handling is the process of responding to unwanted or unexpected events
 
 ---
 
-Exception handling can be performed using:
+Exception handling can be performed using `try, catch, and finally blocks`
 
- * Try: the set of statements or code which requires monitoring for an exception is kept under this block.
- * Catch: this block catches all exceptions that were trapped in the try block.
- * Finally: this block is always performed irrespective of the catching of exceptions in the try or catch block.
+Try blocks should include code that might throw an exception. If your code throws more than one exception, you can choose whether to:
+ * Use a separate try block for every statement that may throw an exception or
+ * Use one try block for several statements that could throw multiple exceptions.
+
+Each Catch block should handle exceptions thrown by the try blocks. The finally block gets executed whether or not an exception is thrown after the successful execution of the try block or after one of the catch blocks.
+
+There is no limit to add catch blocks, as you can include as many Catch blocks as you want. However, you can add only one finally block to each try block.
+
+The runtime system always executes the statements within the finally block regardless of what happens within the try block. So it's the perfect place to perform cleanup.
+
+```java
+try {
+
+} catch (IndexOutOfBoundsException e) { // catch (ExceptionType name)
+    System.err.println("IndexOutOfBoundsException: " + e.getMessage());
+} catch (IOException e) {
+    System.err.println("Caught IOException: " + e.getMessage());
+}
+```
+> Note: The finally block may not execute if the JVM exits while the try or catch code is being executed.
+
+
 
 ---
 
@@ -67,35 +89,39 @@ Errors typically happen while an application is running. For instance, Out of Me
 </details>
 
 <details>
-  <summary>Name the different types of exceptions in Java</summary>
+  <summary>Types of Exceptions in Java</summary>
 
 ---
 
-Exceptions can come in the following two exception classes:
+Generally, there are two kinds of Java exceptions, namely:
 
-Checked: Occur during the compilation. Here, the compiler checks whether the exception is handled and throws an error accordingly.
-Unchecked: Occur during program execution. These are not detectable during the compilation process.
+Checked exceptions (compile-time exceptions): compiler checks whether the exception is handled and throws an error accordingly.
+Unchecked exceptions (runtime exceptions): Occur during program execution. These are not detectable during the compilation process.
 
-> Checked exceptions. Also called compile-time exceptions, the compiler checks these exceptions during the compilation process to confirm if the exception is being handled by the programmer. If not, then a compilation error displays on the system. Checked exceptions include SQLException and ClassNotFoundException.
+> Checked exceptions. Also called compile-time exceptions, the compiler checks these exceptions during the compilation process to confirm if the exception is being handled by the programmer. If not, then a compilation error displays on the system. 
 
  The class Exception and any subclasses that are **not also subclasses of RuntimeException are checked exceptions**
 
+Some of the most common Checked exceptions in Java include: 
 ```
 class IOException extends Exception   [CharConversionException, EOFException, FileNotFoundException, SSLException, 
 ObjectStreamException, ObjectStreamException]
+ParseException, InterruptedException, InvocationTargetException, NoSuchMethodException, SQLException, ClassNotFoundException.
 ```
+
  * [IOException](https://docs.oracle.com/javase/7/docs/api/java/io/IOException.html): Signals that an I/O exception of some sort has occurred. This class is the general class of exceptions produced by failed or interrupted I/O operations.
  * SOAPException
 
 
-> Unchecked exceptions. Also called runtime exceptions, these exceptions occur during program execution. These exceptions are not checked at compile time, so the programmer is responsible for handling these exceptions. Unchecked exceptions do not give compilation errors. Examples of unchecked exceptions include NullPointerException and IllegalArgumentException.
+> Unchecked exceptions. Also called runtime exceptions, these exceptions occur during program execution. These exceptions are not checked at compile time, so the programmer is responsible for handling these exceptions. Unchecked exceptions do not give compilation errors.
 
 RuntimeException and its subclasses are **unchecked exceptions**. <sup>`class RuntimeException extends Exception`</sup>
 
+Some of the most common Unchecked exceptions in Java include:
 ```
 class ArithmeticException extends RuntimeException
 class IndexOutOfBoundsException extends RuntimeException  [ArrayIndexOutOfBoundsException, StringIndexOutOfBoundsException]
-
+NumberFormatException, ArithmeticException, ClassCastException, IllegalArgumentException, IllegalStateException
 ```
 
  * [NullPointerException](https://docs.oracle.com/javase/7/docs/api/java/lang/NullPointerException.html): Thrown when an application attempts to use null in a case where an object is required.
@@ -118,16 +144,21 @@ If there is no try and catch block while an exception occurs, the program will t
 
 </details>
 
+
 <details>
-  <summary>How can you handle exceptions in Java?</summary>
+  <summary>Throwing exceptions</summary>
 
 ---
 
-Exception handling can be performed using:
- * Try: the set of statements or code which requires monitoring for an exception is kept under this block.
- * Catch: this block catches all exceptions that were trapped in the try block.
- * Finally: this block is always performed irrespective of the catching of exceptions in the try or catch block.
+In Java, throwing exceptions is a specific programming technique. An exception can only be caught if it was thrown before, either by the Java platform or by custom code. In Java, exceptions are thrown with the throw statement. For example, ArrayIndexOutOfBoundsException, NullPointerException, and IOException were all thrown automatically by the Java platform.
 
+ 1. The Throw Statement
+ 
+Throwable objects that inherit from the Throwable class can be used with the throw statement. Any block of code explicitly throws an exception. A catch block must follow each throw statement inside a try block.
+
+ 2. The Throws Statement
+ 
+Java has a throws statement in addition to a throw. Any method that might throw a checked exception can use it in its signature. As an example, let’s say that the method doesn’t want to and cannot handle a checked exception that will prevent the code from compiling. With the throws keyword, you can indicate that the caller needs to handle this exception in its own try-catch block.
 ---
 
 </details>
