@@ -1,10 +1,16 @@
 
 ```
-String - Immutable why, Can we create Immutable class, as we have string then why String {Buffer and Builder}
-String Buffer(Sync], Builder
 
-Serialization - can be acheived in 2 way [Serializable and Externalizable]
+Thread pool
+how do make a method as thread safe using 
 
+
+
+
+Serialization - can be acheived in 2 way [Serializable and Externalizable] https://docs.oracle.com/javase/tutorial/jndi/objects/serial.html
+
+
+What is ConcurrentHashMap and Hashtable? In java, why is ConcurrentHashMap considered faster than Hashtable?
 
 DataStructure of Collection that you have worked : TreeMap, AL, LHM ...
 HashMap<> - Internals
@@ -25,7 +31,8 @@ bean scopes, default scope of a bean {s}
 bean Injection and can we use both at a time
 Auto Wiring vs manual wiring
 
-Exceptions
+
+Exceptions, handle exceptions, try catch finally
  - ClassDefinationNotFOund
  CompileTIme and Runtime(FileNotFound]
 
@@ -36,6 +43,11 @@ IOC Container, Dependency Injection
 ```
 
 -------
+
+
+
+----------
+
 
 #### Spring Framework
 
