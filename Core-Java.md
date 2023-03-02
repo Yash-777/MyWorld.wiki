@@ -12,6 +12,31 @@ Real-world objects contain state and behavior. state is stored in fields and beh
 </details>
 
 <details>
+  <summary>Different ways to create an Object? <code>new, class.getConstructor().newInstance(), Class.forname("EmpClass").newInstance()</code></summary>
+
+---
+
+Object Creation in 5 Ways;
+
+ * new operator
+ * EmpClass.class.newInstance() - LoadClass using `Class.forname("EmpClass").newInstance()` -- using newInstance() of a class forName() - Classnot found Exception, newInstance - IllegalAccessException
+ * `EmpClass.class.getConstructor().newInstance()` - unsing Constructor Class newInstance
+ * Object cloning - `Emp implements Clonable - @Override clone() { super.clone() }` - CloneNotSupportedException
+ * Creating using DeSerialisation - `Emp inplements Serialisable`
+    ```java
+    Serial- FileOutputSteam fos = new FOS("serial.txt"); - state storing to file fileNotfoundException
+    ObjectOutputStream oos = new OOS(fos);
+    oos.writeObject(new Emp());
+    Deserial - FileInputStream fis = new FIS("serial.txt");
+    ObjInputStream ois = OIS(fis);
+    Emp emp = ois.readObject();
+    ```
+
+---
+
+</details>
+
+<details>
   <summary>What Is a Class?</summary>
 
 ---
@@ -491,6 +516,256 @@ public class MainThread_Wait_TillWorkerThreadsComplete {
 }
 ```
 
+
+---
+
+</details>
+
+<details>
+  <summary>Widening, Narrowing Primitive Conversion, Autoboxing and Unboxing <code>primitives to Wrappers</code></summary>
+
+---
+
+> Widening(Implicit), Narrowing(Explicit) Primitive Conversion
+
+A widening conversion occurs when you convert from a type with smaller (or narrower) to type with larger (or wider) range. Because of this, there is no chance for data loss and the conversion is considered "safe."
+
+A narrowing conversion occurs when you convert from a type with larger (or wider) to type with smaller (or narrower) range. Since we are shrinking the range, there is a chance of data loss so this conversion is considered "unsafe"
+
+
+Widening Implicit converion from `int to float`, their is no loss of data.<br/>
+Narrowing explicit conversion form `float to int`, thier is loss of data
+```
+byte to short, int, long, float, or double
+```
+
+> [Autoboxing and Unboxing](https://docs.oracle.com/javase/tutorial/java/data/autoboxing.html)
+Autoboxing is the automatic conversion that the Java compiler makes between the primitive types and their corresponding object wrapper classes. For example, converting an int to an Integer, a double to a Double, and so on. If the conversion goes the other way, this is called unboxing.
+
+<!--StartFragment-->
+
+Primitive type | Wrapper class
+-- | --
+boolean | Boolean
+byte | Byte
+char | Character
+float | Float
+int | Integer
+long | Long
+short | Short
+double | Double
+
+<!--EndFragment-->
+
+---
+
+</details>
+
+
+<details>
+  <summary>Data Structures <code>Array, List</code></summary>
+
+---
+
+> What are Data Structures?
+
+Data Structure is used for organizing the data in memory. There are various ways of organizing the data in the memory, for eg. array, list, stack, queue, and many more.
+
+A data structure is defined as a format for arranging, processing, accessing, and storing data.
+
+> [Array](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/arrays.html)
+
+An array is a collection of similar data elements stored at contiguous memory locations. It is the simplest data structure where each data element can be accessed directly by only using its index number.
+
+The length of an array is established when the array is created. After creation, its length is fixed. 
+
+| An array of 10 elements |
+| :--: |
+| ![image](https://user-images.githubusercontent.com/17373064/222494943-5efa8e7a-4e89-4f52-8b9b-220eeb0354c9.png) |
+
+> Creating, Initializing, and Accessing an Array
+```java
+int[] anArray;         // declares an array of integers
+anArray = new int[10]; // allocates memory for 10 integers
+anArray[0] = 100;      // initialize first element
+
+System.out.println("Element 1 at index 0: " + anArray[0]);  // Accessing
+```
+
+
+> Copying Arrays  [`System.arraycopy(Object src, int srcPos, Object dest, int destPos, int length) : void`](https://docs.oracle.com/javase/7/docs/api/java/lang/System.html#arraycopy(java.lang.Object,%20int,%20java.lang.Object,%20int,%20int))
+
+The **_java.lang.System.arraycopy()_** method copies an array from the specified source array, beginning at the specified position, to the specified position of the destination array. A subsequence of array components are copied from the source array referenced by src to the destination array referenced by dest.The number of components copied is equal to the length argument.
+
+Exception thrown
+ * IndexOutOfBoundsException − if copying would cause access of data outside array bounds.
+ * ArrayStoreException − if an element in the src array could not be stored into the dest array because of a type mismatch.
+ * NullPointerException − if either src or dest is null.
+
+```java
+int arr1[] = { 0, 1, 2, 3, 4, 5 };
+int[] arr2 = new int[10];
+
+// copies an array from the specified source array
+System.arraycopy(arr1, 3, arr2, 2, 2);  // arr2 = { 0, 0, 3, 4, 0, 0, 0, 0, 0, 0} 
+```
+
+ArrayList internally uses System.arraycopy()  <sup>[sourcecode](https://github.com/Yash-777/jdk-source-code/blob/master/jdk1.4.2_src/java/util/ArrayList.java)</sup>
+
+> Array Manipulations `(common tasks, such as copying, sorting and searching arrays)`
+
+[java.util.Arrays](https://docs.oracle.com/javase/8/docs/api/java/util/Arrays.html) methods
+```
+equals(int[] a, int[] a2)                     : boolean  //Returns true if the two specified arrays of ints are equal to one another.
+copyOf(int[] original, int newLength)         : int[]    //Copies the specified array, truncating or padding with zeros (if necessary) so the copy has the specified length.
+copyOfRange(int[] original, int from, int to) : int[]    //Copies the specified range of the specified array into a new array.
+sort(int[] a)          : void     //Sorts the specified array into ascending numerical order.
+parallelSort(int[] a)  : void     //Sorts the specified array into ascending numerical order.
+```
+
+```java
+int[] copyFrom = { 0, 1, 2, 3, 4, 5 };
+int[] copyTo  = java.util.Arrays.copyOfRange(copyFrom, 2, 5);
+System.out.println(java.util.Arrays.toString(copyTo)); // [1,2,3,4]
+```
+
+Programs:
+```
+Find minimum and maximim value of an array
+Reverse of an Array, find duplicate numberes, largest and smallest value
+```
+
+---
+
+</details>
+
+<details>
+  <summary>Collection Framework <code>Collection Sub-Interfaces  List, Set, Map</code></summary>
+
+---
+
+> What is Collection in Java?
+
+A [collection ]()— sometimes called a container — is simply an object that groups multiple elements into a single unit. Collections are used to store, retrieve, manipulate, and communicate aggregate data. Typically, they represent data items that form a natural group, such as a poker hand (a collection of cards), a mail folder (a collection of letters), or a telephone directory (a mapping of names to phone numbers).
+
+Any group of individual objects which are represented as a single unit is known as the collection of the objects. In Java, a separate framework named the “Collection Framework” has been defined in JDK 1.2 which holds all the collection classes and interface in it. 
+The Collection interface (java.util.Collection) and Map interface (java.util.Map) are the two main “root” interfaces of Java collection classes.
+
+> What is the difference between Array and Collection in java?
+
+| Array | Collection |
+| :-- | :-- |
+| Arrays have a set size, which means that once we build one, we can't change it to meet our needs.	| Collection are naturally grow-able and can be customized to meet our needs. We can change its size as per our requirement. |
+| Objects and primitives can both be stored in arrays. |  Only object types can be stored in a collection. |
+
+> Explain the various interfaces used in the Collection framework.
+> [List Interface](https://docs.oracle.com/javase/tutorial/collections/interfaces/list.html)
+
+A List is an ordered Collection (sometimes called a sequence).
+Lists may contain duplicate elements.
+
+```
+ArrayList:
+DataStructure:ResiableArray
+Ordered by index(insertion order is preserved) - Intert and retreivew the data in same order Ex: 1,2,3
+Implements RandomAccess Interface. So that any rondom element can be accessed at same speed
+
+Dis Adv:- For insertion and deletion of elements it is slow because it needs several shifts among the array indexs.
+
+
+Vector: same as ArrayList but its synchronized (thread safe)
+stack: same as vector     {s.push(10), s.pop(10)}
+
+
+ArrayList al = new ArrayList( Arrays.asList("A", "B") );
+List synchronizedList = Collecitons.synchronizedList( al );
+
+```
+
+```
+LinkedList
+DataStructure: DoubleLinkedList
+ordered by index (means we can insert data between two nodes as well)  
+Ex:- Input:  3->5->8->10, data = 2, position = 2
+     Output: 3->2->5->8->10
+
+LinkedList list = new LinkedList();
+list.add(E element)
+lsit.add(int index,E element)
+```
+
+> Set interface implementations: HashSet, TreeSet, and LinkedHashSet.
+
+A Set is a Collection that cannot contain duplicate elements. 
+```
+HashSet: Elements inserted based on hashcode, insertion order is not maintained.
+DataStructure - HashTable
+
+LinkedHashSet: display in the order we insert
+DataStructure - HashTable + DoubleLinkedList
+
+TreeSet: Insertion order is not maintained as elements get sorted before insertion
+DataStructure - BalancedTree
+```
+
+> The Map Interface
+
+A Map is an object that maps keys to values. A map cannot contain duplicate keys: Each key can map to at most one value. It models the mathematical function abstraction. The Map interface includes methods for basic operations (such as put, get, remove, containsKey, containsValue, size, and empty), bulk operations (such as putAll and clear), and collection views (such as keySet, entrySet, and values).
+
+Map implementations: HashMap, TreeMap, and LinkedHashMap
+
+> Cursors are mainly used to access the elements of any collection. We have the following three types of cursors in Collection Framework:
+
+ * Iterator: This cursor is used to access the elements in the forward direction only. This cursor can be applied to any Collection Interfaces. While accessing the methods we can also delete the elements.
+```
+Syntax: Iterator it = c.iterator();
+
+Methods of Iterator:
+boolean hasNext(): returns true if there is a next element in the array list.
+Object next(): returns the next element in the array list.
+void remove(): removes an element from an array list.
+```
+
+ * ListIterator: This cursor is used to access the elements of Collection in both forward and backward directions. This cursor can be applied only for List category Collections. While accessing the methods we can also add, set, delete elements.
+
+```
+LinkedList < Integer > ll = new LinkedList < Integer > ();
+
+ListIterator < Integer > lit = ll.listIterator ();
+  System.out.println ("Elements in Forward Direction");
+  while (lit.hasNext ())
+  {
+   System.out.println (lit.next () + " ");
+  }
+
+    System.out.println ("\n elements in Backward direction");
+    while (lit.hasPrevious ())
+    {
+     System.out.println (lit.previous () + " ");
+    }
+```
+
+ * Enumeration: This cursor is used to access the elements of Collection only in a forward direction. This is a legacy cursor and can be applied only for legacy classes like Vector, Stack, Hashtable.
+```
+Methods of Enumeration
+boolean hasMoreElements(): When implemented, it must return true while there are still more elements to extract
+                           and false when all the elements have been enumerated.
+Object nextElement(): This returns the next object in the enumeration as a generic Object reference.
+
+Vector<Integer> v = new Vector<Integer>();
+Enumeration e = v.elements();
+  while(e.hasMoreElements()) {
+   System.out.println(e.nextElement()+" ");
+  }
+```
+
+Comparison Between Iterator, ListIterator and Enumeration Cursors in Java <sup>[ref](https://dotnettutorials.net/lesson/cursors-collection-framework-in-java/)</sup>
+
+![image](https://user-images.githubusercontent.com/17373064/222525611-f68999a5-ebf4-4ce3-865c-386c1b74ecc4.png)
+
+> ArrayList vs Vector
+> [HashMap vs Hashtable](https://stackoverflow.com/a/48094803/5081877)
+> HashMap vs ConcurentHashMap
 
 ---
 
