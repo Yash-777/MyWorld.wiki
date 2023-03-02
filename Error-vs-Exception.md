@@ -168,3 +168,30 @@ Java has a throws statement in addition to a throw. Any method that might throw 
 ---
 
 </details>
+
+<details>
+  <summary>Handling NullPointerException?</summary>
+
+---
+
+NullPointerException<sup>[seagence.com blog](https://seagence.com/blog/java-null-pointer-exception-how-to-avoid-and-fix/)</sup> is a kind of Runtime exception that occurs when you try to access a variable that doesn’t point to any object and refers to nothing or null.
+
+Following are the most common situations for the java null pointer exception occurrence.
+
+ * When null parameters are passed on to a method.
+ * Trying to access the properties or an index element of a null object.
+ * Calling methods on a null object. `String str = null;`  **`str.length();`** **`if ("Yash".equals(str))`**
+ * Following incorrect configuration for dependency injection frameworks such as Spring.
+
+
+```java
+public static int getLength(String s) {
+  if (s == null)
+    throw new IllegalArgumentException("The argument cannot be null");
+  return s.length();
+}
+```
+
+---
+
+</details>
