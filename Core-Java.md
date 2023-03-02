@@ -354,3 +354,144 @@ public class TestThread {
 ---
 
 </details>
+
+<details>
+  <summary>Thread - Runnable(<code>@run():void</code>) (vs) Callable(<code>@call():Object</code>) comes into point when we are using Executer framework.</summary>
+
+---
+
+> Executer framework<sup>[stack post](https://stackoverflow.com/a/56424946/5081877)</sup>
+
+Executor Interfaces<sup>[java tutorial](https://docs.oracle.com/javase/tutorial/essential/concurrency/exinter.html)</sup>
+
+The java.util.concurrent package defines three executor interfaces:
+
+ * Executor, a simple interface that supports launching new tasks.
+ * ExecutorService, a subinterface of Executor, which adds features that help manage the life cycle, both of the individual tasks and of the executor itself.
+ * ScheduledExecutorService, a subinterface of ExecutorService, supports future and/or periodic execution of tasks.
+
+ExecutorService is a subinterface of [**`Executor`**](https://docs.oracle.com/javase/tutorial/essential/concurrency/exinter.html), which accepts both Runnable and Callable tasks.
+
+Earlier Multi-Threading can be achieved using Interface **`Runnable`**<sup>*Since 1.0*</sup>, but here the problem is after completing the thread task we are unable to collect the Threads information. In-order to collect the data we may use Static fields.
+
+Example Separate threads to collect each student data.
+```java
+static HashMap<String, List> multiTasksData = new HashMap();
+public static void main(String[] args) {
+    Thread t1 = new Thread( new RunnableImpl(1), "T1" );
+    Thread t2 = new Thread( new RunnableImpl(2), "T2" );
+    Thread t3 = new Thread( new RunnableImpl(3), "T3" );
+
+    multiTasksData.put("T1", new ArrayList() ); // later get the value and update it.
+    multiTasksData.put("T2", new ArrayList() );
+    multiTasksData.put("T3", new ArrayList() );
+}
+```
+
+To resolve this problem they have introduced **`Callable<V>`**<sup>*Since 1.5*</sup> which returns a result and may throw an exception.
+
+ * **Single Abstract Method** : Both Callable and Runnable interface have a single abstract method, which means they can be used in lambda expressions in java 8.
+
+    ```java
+    public interface Runnable {
+    public void run();
+    }
+    
+    public interface Callable<Object> {
+        public Object call() throws Exception;
+    }
+    ```
+
+There are a few different ways to delegate tasks for execution to an [ExecutorService](http://tutorials.jenkov.com/java-util-concurrent/executorservice.html).
+
+ * `execute(Runnable task):void` crates new thread but not blocks main thread or caller thread as this method return void.
+ * `submit(Callable<?>):Future<?>`, `submit(Runnable):Future<?>` crates new thread and blocks main thread when you are using **future.get()**.
+
+Example of using Interfaces Runnable, Callable with Executor framework.
+
+```java
+class CallableTask implements Callable<Integer> {
+    private int num = 0;
+    public CallableTask(int num) {
+        this.num = num;
+    }
+    @Override
+    public Integer call() throws Exception {
+        String threadName = Thread.currentThread().getName();
+        System.out.println(threadName + " : Started Task...");
+        
+        for (int i = 0; i < 5; i++) {
+            System.out.println(i + " : " + threadName + " : " + num);
+            num = num + i;
+            MainThread_Wait_TillWorkerThreadsComplete.sleep(1);
+        }
+        System.out.println(threadName + " : Completed Task. Final Value : "+ num);
+        
+        return num;
+    }
+}
+class RunnableTask implements Runnable {
+    private int num = 0;
+    public RunnableTask(int num) {
+        this.num = num;
+    }
+    @Override
+    public void run() {
+        String threadName = Thread.currentThread().getName();
+        System.out.println(threadName + " : Started Task...");
+        
+        for (int i = 0; i < 5; i++) {
+            System.out.println(i + " : " + threadName + " : " + num);
+            num = num + i;
+            MainThread_Wait_TillWorkerThreadsComplete.sleep(1);
+        }
+        System.out.println(threadName + " : Completed Task. Final Value : "+ num);
+    }
+}
+public class MainThread_Wait_TillWorkerThreadsComplete {
+    public static void main(String[] args) throws InterruptedException, ExecutionException {
+        System.out.println("Main Thread start...");
+        Instant start = java.time.Instant.now();
+        
+        runnableThreads();
+        callableThreads();
+        
+        Instant end = java.time.Instant.now();
+        Duration between = java.time.Duration.between(start, end);
+        System.out.format("Time taken : %02d:%02d.%04d \n", between.toMinutes(), between.getSeconds(), between.toMillis()); 
+        
+        System.out.println("Main Thread completed...");
+    }
+    public static void runnableThreads() throws InterruptedException, ExecutionException {
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        Future<?> f1 = executor.submit( new RunnableTask(5) );
+        Future<?> f2 = executor.submit( new RunnableTask(2) );
+        Future<?> f3 = executor.submit( new RunnableTask(1) );
+        
+        // Waits until pool-thread complete, return null upon successful completion.
+        System.out.println("F1 : "+ f1.get());
+        System.out.println("F2 : "+ f2.get());
+        System.out.println("F3 : "+ f3.get());
+        
+        executor.shutdown();
+    }
+    public static void callableThreads() throws InterruptedException, ExecutionException {
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        Future<Integer> f1 = executor.submit( new CallableTask(5) );
+        Future<Integer> f2 = executor.submit( new CallableTask(2) );
+        Future<Integer> f3 = executor.submit( new CallableTask(1) );
+    
+        // Waits until pool-thread complete, returns the result.
+        System.out.println("F1 : "+ f1.get());
+        System.out.println("F2 : "+ f2.get());
+        System.out.println("F3 : "+ f3.get());
+        
+        executor.shutdown();
+    }
+}
+```
+
+
+---
+
+</details>
