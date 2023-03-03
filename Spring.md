@@ -1,5 +1,52 @@
 
 <details>
+  <summary>Http Protocol</summary>
+
+---
+
+> URL <sup>[javasript read URL](https://stackoverflow.com/a/38199254/5081877)</sup>
+
+| [URL](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_URL) |
+| :--: |
+| ![image](https://user-images.githubusercontent.com/17373064/222678978-a0372fcb-7841-408f-aac5-ad7161dea161.png) |
+| ![](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_URL/mdn-url-all.png) |
+
+The Hypertext Transfer Protocol (HTTP) is designed to enable communications between clients and servers.
+
+HTTP works as a request-response protocol between a client and server.
+
+Example: A client (browser) sends an HTTP request to the server; then the server returns a response to the client. The response contains status information about the request and may also contain the requested content.
+
+HTTP Methods: `GET, POST, PUT, HEAD, DELETE, PATCH, OPTIONS, CONNECT, TRACE`
+
+> GET vs POST vs PUT [w3schools.com](https://www.w3schools.com/tags/ref_httpmethods.asp)
+
+> HTTP Request Response <sup>[wiki](https://github.com/Yash-777/SteamingServlet/wiki/HTTP-Request-Response)</sup>
+ 
+HTTP requests are sent by a client to the server. The server sends back a response. The response could be HTML, or JSON, or whatever the server decides to send.
+
+The HTTP/1.0 specification defined the `GET, HEAD and POST` methods and the HTTP/1.1 specification added five new methods: `OPTIONS, PUT, DELETE, TRACE and CONNECT`.
+
+Status Code: provides meta information required in the response.
+
+> HTTP response status codes <sup>[mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)</sup>
+
+HTTP response status codes indicate whether a specific [HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP) request has been successfully completed. Responses are grouped in five classes:
+
+ * [Informational responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#information_responses) (100 – 199)
+ * [Successful responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#successful_responses) (200 – 299)
+ * [Redirection messages](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#redirection_messages) (300 – 399)
+ * [Client error responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#client_error_responses) (400 – 499)
+ * [Server error responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses) (500 – 599)
+
+
+
+---
+
+</details>
+
+
+<details>
   <summary>Jersey (JAX-RS)	@PathParam, @QueryParam</summary>
 
 ---
@@ -55,6 +102,9 @@ See
 
 
 ```
+
+https://www.interviewbit.com/angular-interview-questions/
+
 Control Flow Statements <sup>if-else, while, for, switch</sup>
 
 Thread pool
@@ -154,6 +204,11 @@ Yes, we can call destroy() from the service() « It will execute the code inside
 
 -----------
 
+
+> [Spring Bean Lifecycle](https://javabeginnerstutorial.com/spring-framework-tutorial/java-spring-bean-lifecycle/)
+Spring Beans are Instantiated / Managed by Spring IoC Container. These beans can be created by providing bean specific configuration metadata to the container. Configuration Metadata can be provided in any of below formats.
+
+XML, Annotation, Java Code
 
 #### Spring Framework
 
