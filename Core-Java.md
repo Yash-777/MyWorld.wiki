@@ -48,6 +48,24 @@ A class is a blueprint or prototype from which objects are created.
 </details>
 
 <details>
+  <summary>What are Access Modifiers in Java? <code>default, pubic, private, protected</code></summary>
+
+---
+
+You must have seen public, private, and protected keywords while practicing java programs, these are called access modifiers. The access modifiers in Java specifies the accessibility or scope of classes, interfaces, variables, methods, constructors, data members, and setter methods.
+
+There are two levels of access control:
+ * At the top-level— public, or package-private (no explicit modifier).
+ * At the member level— public, private, protected, or default (“default access“, “package-private” or “no modifier“).
+
+![image](https://user-images.githubusercontent.com/17373064/222674031-d63e3e6c-d6d1-425d-874e-51a0b170cea2.png)
+
+
+---
+
+</details>
+
+<details>
   <summary>Object-Oriented Programming Concepts</summary>
 
 ---
