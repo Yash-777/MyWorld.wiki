@@ -1,3 +1,9 @@
+
+> OOPs Concepts <sup>[scaler.com](https://www.scaler.com/topics/java/oops-concepts-in-java/)</sup>
+
+OOPs or Object-Oriented Programming is an approach to programming which organizes a program around its data and well-defined interfaces. We use it to make our code closer to the real world. Some of the popular OOP languages include Java, C++, and Python.
+
+
 <details>
   <summary>What Is an Object?</summary>
 
@@ -93,6 +99,92 @@ Method overloading is the ability of a class to have multiple methods with the s
 > What is the difference between an abstract class and an interface?
 
 An abstract class is a class that cannot be instantiated on its own and serves as a base for subclasses, while an interface is a blueprint for classes and defines a set of methods that must be implemented by the classes that implement the interface. Abstract classes can have instance variables and instance methods, while interfaces cannot. Interfaces can be used to define a common set of methods that can be implemented by multiple classes, while abstract classes are used to provide a common implementation of methods that can be inherited by subclasses.
+
+
+---
+
+</details>
+
+> Conditional Flow of Control
+
+<details>
+  <summary>switch, ternary operator<code>(exp?val:val2)</code>, for, foreach, while, do-while, switch</summary>
+
+---
+
+> Switch
+
+```java
+switch(expression) {
+  case x:
+    // code block
+    break; // optional
+  case y:
+    // code block
+    break; // optional
+  default: // optional
+    // code block to be executed if no cases match
+}
+```
+
+> Ternary Operator `Variable = Condition ? Expression1 : Expression2`
+
+> Loop `for, for-each, while, do-while`
+
+The Java `for-each loop` or `enhanced for loop` is introduced since J2SE 5.0. It provides an alternative approach to traverse the array or collection in Java. It is mainly used to traverse the array or collection elements.
+
+```
+for(Initialization ; Test Expression ; Updation){ //for(int i = 0; i >= 0; i++)
+    // Body of the Loop (Statement(s))
+}
+for(Identifier : Collection){
+    // Statements
+}
+Initialization;
+while(Test Expression){
+    // Body of the Loop (Statement(s))
+    Updation;
+}
+do {
+  // Body of the loop (Statement(s))
+  // Updation;
+}
+while(Test Expression);
+```
+
+> break, Continue Statement, System.exit(0)
+
+As mentioned earlier, `System.exit(0)` method terminates JVM which results in termination of the currently running program too. Status is the single parameter that the method takes. If the status is 0, it indicates the termination is successful.
+
+</details>
+
+> String Class, String Constant/intern Pool, String Buffer, String Builder
+
+<details>
+  <summary>Java - Stack Memory Allocation and Heap Memory Allocation, SCP/SIP</summary>
+
+---
+
+> String Constant/Intern Pool
+
+String pool is a storage space in the Java heap memory where string literals are stored. It is also known as String Constant Pool or String Intern Pool. It is privately maintained by the Java String class. By default, the String pool is empty. A pool of strings decreases the number of String objects created in the JVM, thereby reducing memory load and improving performance.
+
+Whenever a string literal is created, the JVM first checks the String Constant Pool before creating a new String object corresponding to it.
+
+Memory allocation methods used in Java - Stack Memory Allocation and Heap Memory Allocation.
+
+ * In **stack memory**, only the **primitive data types** like- `int, char, byte, short, boolean, long, float and double` are stored.
+ * Whereas, in the **heap memory**, **non-primitive data types** like strings are stored. A reference to this location is held by the stack memory.
+
+> Ways to Create Strings
+
+There are three popular ways of creating strings in Java:
+
+ * String literal
+ * Using new keyword
+ * Using `String.intern()` method
+
+
 
 
 ---
@@ -579,6 +671,7 @@ double | Double
 
 </details>
 
+> Arrays, Collection Framework
 
 <details>
   <summary>Data Structures <code>Array, List</code></summary>
