@@ -282,7 +282,7 @@ success(res) {
 
 > Explain Lazy Loading in Angular?
 
-Lazy loading meands on demand loading. Loading only the necessay HTML, css and javascript files so that you have better performance.
+Lazy loading means on demand loading. Loading only the necessary HTML, css and javascript files so that you have better performance.
 
 Divide your project into modules
 ```
@@ -293,4 +293,59 @@ In rouitng
 
 > Define services?
 
-Services helps you to share common logic across Angular projects.
+Services helps you to share common logic across Angular projects. `HTTP service, Log service`
+
+> What is Dependency Injection, how it is implemented, what is the benefits?
+
+Dependency Injection is an application design pattern where rather than creating object instance from with in the component, Angular injects it via the constructor.
+
+Inoder to implement DI in angualar we need to use providers  propertiy which belongs to @NgModule decorator/metadata.
+
+```
+@NgModule( {
+declarations: [  // Components
+
+],
+imports: [ // Modules
+
+],
+providers: [  // List all the DI services that need to constructor injected into the components
+  AuthGaurd,
+  {provide: BaseLogger, useClass: HttpLoger}
+
+],
+bootstrap: []
+})
+export class myApp {
+
+}
+
+
+@component({
+  selector: 'app-root',
+  templateUrl: './MasterPage.html'
+})
+export class MasterPageComponent{
+  constructor(public logger: BaseLogger){
+    this.logger.log();
+  }
+}
+```
+
+Depedency injection helps to deouple class dependencies, so that when you add new dependencies you do not have to change everywhere.
+ * loose coupling: only one instance is created and that object is share accross the project.
+
+> Differentiate between `ng serve` and `ng build`?
+
+`ng serve` serves the code inmemory used for Dev purpose.
+`ng build` serves the code in harddisck used for production purpose.  `myAngularApp > dist\myAngularApp\build js fils`
+
+
+> Explain the `--prod` parameter in ng build?
+
+```
+$ng build --prod
+```
+
+Ng build `--prod` flag compresses/minifes your JS file,removes comments, creates GUIDs of your js files and make your applicaiton ready for production. <sup>[youtube](https://www.youtube.com/watch?v=-jeoyDJDsSM&ab_channel=Questpond)</sup>
+	
