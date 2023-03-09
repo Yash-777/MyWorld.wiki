@@ -274,3 +274,87 @@ Spring Boot support the main three embedded containers:
 By default, it uses Tomcat as an embedded container.
 
 </details>
+
+<details>
+  <summary>I have an Interface(Car) and their are two implementation classes like(Tata, Martuthi). Now i am usig `@Autowired Car car` to interface<code>will it inject the proper obj or any exception (or) How will you solve the ambiguity problem</code></summary>
+
+---
+
+> ambiguity problem - `NoUniqueBeanDefinitionException`
+
+```java
+
+Interface Car {                   |  @Component                             |  @Configuration                
+                              |  @Qualifier("tataCar")                  |  public class Config {
+}                             |  public class Tata implements Car {     |   
+class Tata implements Car {      |      //...                              |      @Bean
+                              |  }                                      |      public Car tatCar() {
+}                             |                                         |          return new Tata();
+class Maruthi implements Car {   |  @Component                             |      }
+                              |  @Qualifier("maruthiCar")               |   
+}                             |  public class Maruthi implements Car {  |      @Bean
+                              |      //...                              |      @Primary
+                              |  }                                      |      public Car maruthiCar() {
+                              |                                         |          return new Maruthi();
+                              |                                         |      }
+                              |                                         |  }
+																	    | 
+@Component
+public class CarsService {
+     
+    @Autowired
+    private Car car; // Spring finds multiple beans of the same type
+}
+```
+
+If more than one bean of the same type is available in the container, the framework will **throw NoUniqueBeanDefinitionException**
+
+If we try to load CarsService into our context, the Spring framework will throw a NoUniqueBeanDefinitionException. This is because Spring doesn't know which bean to inject. To avoid this problem, there are several solutions;
+
+> @Qualifier, @Primary Annotation
+
+It's worth noting that if both the @Qualifier and @Primary annotations are present, then the @Qualifier annotation will have precedence. Basically, @Primary defines a default, while @Qualifier is very specific.
+
+> Autowiring by Name
+
+Another way to decide between multiple beans when autowiring, is by using the name of the field to inject. This is the default in case there are no other hints for Spring.
+
+```java
+@Component
+public class CarsService {
+     
+    @Autowired
+    private Car tata; // Spring injects tata since the field name is matched to the value that we used in the @Component annotation for that bean.
+}
+```
+
+-----
+
+</details>
+
+<details>
+  <summary>Bean scopes <code>singletone, prototype</code></summary>
+
+---
+
+```
+@Configuration
+public class AppConfig {
+
+    @Bean
+    //@Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    @Scope(value = "prototype")
+    public PrototypeBean prototypeBean() {
+        return new PrototypeBean();
+    }
+
+    @Bean
+    public SingletonBean singletonBean() {
+        return new SingletonBean();
+    }
+}
+```
+
+---
+
+</details>
