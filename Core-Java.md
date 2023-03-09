@@ -100,6 +100,47 @@ Method overloading is the ability of a class to have multiple methods with the s
 
 An abstract class is a class that cannot be instantiated on its own and serves as a base for subclasses, while an interface is a blueprint for classes and defines a set of methods that must be implemented by the classes that implement the interface. Abstract classes can have instance variables and instance methods, while interfaces cannot. Interfaces can be used to define a common set of methods that can be implemented by multiple classes, while abstract classes are used to provide a common implementation of methods that can be inherited by subclasses.
 
+<details>
+  <summary>Interface Java8</summary>
+
+---
+
+```java
+public class Test implements I1, I2{
+	public static void main(String[] args) {
+		
+		Test obj = new Test();
+		obj.print();
+		I1.i1();
+		I2.i2();
+	}
+
+	@Override
+	public void print() {
+		I1.super.print(); // Calling print of I1 interface
+	}
+}
+interface I1 {
+	static void i1() {
+		System.out.println("I1 static function");
+	}
+	default void print() {
+		System.out.println("I1 print");
+	}
+}
+interface I2 {
+	static void i2() {
+		System.out.println("I2 static function");
+	}
+	default void print() {
+		System.out.println("I2 print");
+	}
+}
+```
+
+---
+
+</details>
 
 ---
 
@@ -387,17 +428,53 @@ public class ReverseObject {
 
 </details>
 
+> Threads
+
 <details>
-  <summary>Threads, MultiThreading, DeadLock, Join, Syncronized, volatile</summary>
+  <summary>Can we call Thread.start() multiple times?</summary>
 
 ---
 
-> Thread: Group of statements that are executed saperately. 
+We can call but it leads to `java.lang.IllegalThreadStateException`. Its better not to call start() method multiple times.
+```Java
+public class ThreadTest {
+	public static void main(String[] args) {
+		ThreadCls t = new ThreadCls();
+		t.run();    // normal function call
+		t.start(); // Starts new Thread
+		t.start(); // java.lang.IllegalThreadStateException
+	}
+}
+class ThreadCls extends Thread {
+	@Override
+	public void run() {
+		while(true) {
+			System.out.println("---");
+			try {
+				Thread.sleep(1000 * 3);
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+}
+```
+
+-----
+
+</details>
+
+<details>
+  <summary>Threads, Multithreading, DeadLock, Join, Synchronized, volatile</summary>
+
+---
+
+> Thread: Group of statements that are executed separately. 
 Thread is a "light weight processor" which share common features of a processor.
 
-UserDefined Thead can be created in 2 ways
+User Defined Thread can be created in 2 ways
  1. Extends Thread Class
- 2. Implements Runnable interface: As we know java doesnot support multiple inheritance. If we extends thread class the we dont have chance to extend other class. In this sceneario we go for Runnable interface.
+ 2. Implements Runnable interface: As we know java doesnot support multiple inheritance. If we extends thread class the we dont have chance to extend other class. In this scenario we go for Runnable interface.
  ```
  Class MyClass extends Thread, SuperClass   {WRONG}
  Class MyClass extends SuperClass implements Runnable
@@ -671,212 +748,106 @@ double | Double
 
 </details>
 
-> Arrays, Collection Framework
+----
 
 <details>
-  <summary>Data Structures <code>Array, List</code></summary>
+  <summary>Comparable <code>java.lang.Comparable: int compareTo(Object o1)</code> vs Comparator <code>java.util.Comparator: int compare(Object o1, Object o2)</code></summary>
 
 ---
 
-> What are Data Structures?
+[**Comparable**][1] - `java.lang.Comparable: int compareTo(Object o1)`
 
-Data Structure is used for organizing the data in memory. There are various ways of organizing the data in the memory, for eg. array, list, stack, queue, and many more.
+A comparable object is capable of comparing itself with another object. The class itself must implements the java.lang.Comparable interface in order to be able to compare its instances.
 
-A data structure is defined as a format for arranging, processing, accessing, and storing data.
+* Capable of comparing current object with the provided object.
+* By using this we can implement **`only one sort sequence`** based on the instances properties.
+EX: `Person.id`
+* Some of the Predefined Classes like String, Wrapper classes, Date, Calendar has implemented Comparable<T> interface.
 
-> [Array](https://docs.oracle.com/javase/tutorial/java/nutsandbolts/arrays.html)
+-----
 
-An array is a collection of similar data elements stored at contiguous memory locations. It is the simplest data structure where each data element can be accessed directly by only using its index number.
+[**Comparator**][2] - `java.util.Comparator: int compare(Object o1, Object o2)`
 
-The length of an array is established when the array is created. After creation, its length is fixed. 
+A comparator object is capable of comparing two different objects. The class is not comparing its instances, but some other class’s instances. This comparator class must implement the java.util.Comparator interface.
 
-| An array of 10 elements |
-| :--: |
-| ![image](https://user-images.githubusercontent.com/17373064/222494943-5efa8e7a-4e89-4f52-8b9b-220eeb0354c9.png) |
+* Capable of comparing any two Objects of Same Type.
+* By using this we can implement **`many sort sequence`** and name each, based on the instances properties.
+EX: `Person.id, Person.name, Person.age`
+* We can implement Comparator<T> interface to our Pre-defined classes for Customized sorting.
 
-> Creating, Initializing, and Accessing an Array
-```java
-int[] anArray;         // declares an array of integers
-anArray = new int[10]; // allocates memory for 10 integers
-anArray[0] = 100;      // initialize first element
+-----
 
-System.out.println("Element 1 at index 0: " + anArray[0]);  // Accessing
-```
-
-
-> Copying Arrays  [`System.arraycopy(Object src, int srcPos, Object dest, int destPos, int length) : void`](https://docs.oracle.com/javase/7/docs/api/java/lang/System.html#arraycopy(java.lang.Object,%20int,%20java.lang.Object,%20int,%20int))
-
-The **_java.lang.System.arraycopy()_** method copies an array from the specified source array, beginning at the specified position, to the specified position of the destination array. A subsequence of array components are copied from the source array referenced by src to the destination array referenced by dest.The number of components copied is equal to the length argument.
-
-Exception thrown
- * IndexOutOfBoundsException − if copying would cause access of data outside array bounds.
- * ArrayStoreException − if an element in the src array could not be stored into the dest array because of a type mismatch.
- * NullPointerException − if either src or dest is null.
+Example:
 
 ```java
-int arr1[] = { 0, 1, 2, 3, 4, 5 };
-int[] arr2 = new int[10];
+public class Employee implements Comparable<Employee> {
+	
+	private int id;
+	private String name;
+	private int age;
+	private long salary;
+	
+	// Many sort sequences can be created with different names.
+	public static Comparator<Employee> NameComparator = new Comparator<Employee>() {		 
+		@Override
+		public int compare(Employee e1, Employee e2) {
+			return e1.getName().compareTo(e2.getName());
+		}
+	};
+	public static Comparator<Employee> idComparator = new Comparator<Employee>() {		 
+		@Override
+		public int compare(Employee e1, Employee e2) {
+			return Integer.valueOf(e1.getId()).compareTo(Integer.valueOf(e2.getId()));
+		}
+	};
+	
+	public Employee() {	}
+	public Employee(int id, String name, int age, long salary){
+		this.id = id;
+		this.name = name;
+		this.age = age;
+		this.salary = salary;
+	}
+	// setters and getters.
+	
+	// Only one sort sequence can be created with in the class.
+	@Override
+	public int compareTo(Employee e) {
+	//return Integer.valueOf(this.id).compareTo(Integer.valueOf(e.id));
+	//return Character.toString(this.name.charAt(0)).compareToIgnoreCase(Character.toString(e.name.charAt(0)));
+		if (this.id > e.id) {
+			return 1;
+		}else if(this.id < e.id){
+			return -1;
+		}else {
+			return Character.toString(this.name.charAt(0)).compareToIgnoreCase(Character.toString(e.name.charAt(0)));
+		}
+		
+	}	
 
-// copies an array from the specified source array
-System.arraycopy(arr1, 3, arr2, 2, 2);  // arr2 = { 0, 0, 3, 4, 0, 0, 0, 0, 0, 0} 
+	public static void main(String[] args) {
+		
+		Employee e1 = new Employee(5, "Yash", 22, 1000);
+		Employee e2 = new Employee(8, "Tharun", 24, 25000);
+		
+		List<Employee> list = new ArrayList<Employee>();
+		list.add(e1);
+		list.add(e2);
+		Collections.sort(list); // call @compareTo(o1)
+		Collections.sort(list, Employee.nameComparator); // call @compare (o1,o2)
+		Collections.sort(list, Employee.idComparator); // call @compare (o1,o2)
+	}
+}
 ```
 
-ArrayList internally uses System.arraycopy()  <sup>[sourcecode](https://github.com/Yash-777/jdk-source-code/blob/master/jdk1.4.2_src/java/util/ArrayList.java)</sup>
+ - For customized sorting we go for comparator @compare(o1, o2) for other scenarios we go for comparable @compareTo(o1),  with out changing code if we want to sort more than one field then we use comparator. 
 
-> Array Manipulations `(common tasks, such as copying, sorting and searching arrays)`
-
-[java.util.Arrays](https://docs.oracle.com/javase/8/docs/api/java/util/Arrays.html) methods
-```
-equals(int[] a, int[] a2)                     : boolean  //Returns true if the two specified arrays of ints are equal to one another.
-copyOf(int[] original, int newLength)         : int[]    //Copies the specified array, truncating or padding with zeros (if necessary) so the copy has the specified length.
-copyOfRange(int[] original, int from, int to) : int[]    //Copies the specified range of the specified array into a new array.
-sort(int[] a)          : void     //Sorts the specified array into ascending numerical order.
-parallelSort(int[] a)  : void     //Sorts the specified array into ascending numerical order.
-```
-
-```java
-int[] copyFrom = { 0, 1, 2, 3, 4, 5 };
-int[] copyTo  = java.util.Arrays.copyOfRange(copyFrom, 2, 5);
-System.out.println(java.util.Arrays.toString(copyTo)); // [1,2,3,4]
-```
-
-Programs:
-```
-Find minimum and maximim value of an array
-Reverse of an Array, find duplicate numberes, largest and smallest value
-```
-
----
-
-</details>
-
-<details>
-  <summary>Collection Framework <code>Collection Sub-Interfaces  List, Set, Map</code></summary>
-
----
-
-> What is Collection in Java?
-
-A [collection ]()— sometimes called a container — is simply an object that groups multiple elements into a single unit. Collections are used to store, retrieve, manipulate, and communicate aggregate data. Typically, they represent data items that form a natural group, such as a poker hand (a collection of cards), a mail folder (a collection of letters), or a telephone directory (a mapping of names to phone numbers).
-
-Any group of individual objects which are represented as a single unit is known as the collection of the objects. In Java, a separate framework named the “Collection Framework” has been defined in JDK 1.2 which holds all the collection classes and interface in it. 
-The Collection interface (java.util.Collection) and Map interface (java.util.Map) are the two main “root” interfaces of Java collection classes.
-
-> What is the difference between Array and Collection in java?
-
-| Array | Collection |
-| :-- | :-- |
-| Arrays have a set size, which means that once we build one, we can't change it to meet our needs.	| Collection are naturally grow-able and can be customized to meet our needs. We can change its size as per our requirement. |
-| Objects and primitives can both be stored in arrays. |  Only object types can be stored in a collection. |
-
-> Explain the various interfaces used in the Collection framework.
-> [List Interface](https://docs.oracle.com/javase/tutorial/collections/interfaces/list.html)
-
-A List is an ordered Collection (sometimes called a sequence).
-Lists may contain duplicate elements.
-
-```
-ArrayList:
-DataStructure:ResiableArray
-Ordered by index(insertion order is preserved) - Intert and retreivew the data in same order Ex: 1,2,3
-Implements RandomAccess Interface. So that any rondom element can be accessed at same speed
-
-Dis Adv:- For insertion and deletion of elements it is slow because it needs several shifts among the array indexs.
+For [Java 8 Lambda : Comparator][3] refer to my post.
 
 
-Vector: same as ArrayList but its synchronized (thread safe)
-stack: same as vector     {s.push(10), s.pop(10)}
-
-
-ArrayList al = new ArrayList( Arrays.asList("A", "B") );
-List synchronizedList = Collecitons.synchronizedList( al );
-
-```
-
-```
-LinkedList
-DataStructure: DoubleLinkedList
-ordered by index (means we can insert data between two nodes as well)  
-Ex:- Input:  3->5->8->10, data = 2, position = 2
-     Output: 3->2->5->8->10
-
-LinkedList list = new LinkedList();
-list.add(E element)
-lsit.add(int index,E element)
-```
-
-> Set interface implementations: HashSet, TreeSet, and LinkedHashSet.
-
-A Set is a Collection that cannot contain duplicate elements. 
-```
-HashSet: Elements inserted based on hashcode, insertion order is not maintained.
-DataStructure - HashTable
-
-LinkedHashSet: display in the order we insert
-DataStructure - HashTable + DoubleLinkedList
-
-TreeSet: Insertion order is not maintained as elements get sorted before insertion
-DataStructure - BalancedTree
-```
-
-> The Map Interface
-
-A Map is an object that maps keys to values. A map cannot contain duplicate keys: Each key can map to at most one value. It models the mathematical function abstraction. The Map interface includes methods for basic operations (such as put, get, remove, containsKey, containsValue, size, and empty), bulk operations (such as putAll and clear), and collection views (such as keySet, entrySet, and values).
-
-Map implementations: HashMap, TreeMap, and LinkedHashMap
-
-> Cursors are mainly used to access the elements of any collection. We have the following three types of cursors in Collection Framework:
-
- * Iterator: This cursor is used to access the elements in the forward direction only. This cursor can be applied to any Collection Interfaces. While accessing the methods we can also delete the elements.
-```
-Syntax: Iterator it = c.iterator();
-
-Methods of Iterator:
-boolean hasNext(): returns true if there is a next element in the array list.
-Object next(): returns the next element in the array list.
-void remove(): removes an element from an array list.
-```
-
- * ListIterator: This cursor is used to access the elements of Collection in both forward and backward directions. This cursor can be applied only for List category Collections. While accessing the methods we can also add, set, delete elements.
-
-```
-LinkedList < Integer > ll = new LinkedList < Integer > ();
-
-ListIterator < Integer > lit = ll.listIterator ();
-  System.out.println ("Elements in Forward Direction");
-  while (lit.hasNext ())
-  {
-   System.out.println (lit.next () + " ");
-  }
-
-    System.out.println ("\n elements in Backward direction");
-    while (lit.hasPrevious ())
-    {
-     System.out.println (lit.previous () + " ");
-    }
-```
-
- * Enumeration: This cursor is used to access the elements of Collection only in a forward direction. This is a legacy cursor and can be applied only for legacy classes like Vector, Stack, Hashtable.
-```
-Methods of Enumeration
-boolean hasMoreElements(): When implemented, it must return true while there are still more elements to extract
-                           and false when all the elements have been enumerated.
-Object nextElement(): This returns the next object in the enumeration as a generic Object reference.
-
-Vector<Integer> v = new Vector<Integer>();
-Enumeration e = v.elements();
-  while(e.hasMoreElements()) {
-   System.out.println(e.nextElement()+" ");
-  }
-```
-
-Comparison Between Iterator, ListIterator and Enumeration Cursors in Java <sup>[ref](https://dotnettutorials.net/lesson/cursors-collection-framework-in-java/)</sup>
-
-![image](https://user-images.githubusercontent.com/17373064/222525611-f68999a5-ebf4-4ce3-865c-386c1b74ecc4.png)
-
-> ArrayList vs Vector
-> [HashMap vs Hashtable](https://stackoverflow.com/a/48094803/5081877)
-> HashMap vs ConcurentHashMap
+  [1]: https://docs.oracle.com/javase/7/docs/api/java/lang/Comparable.html
+  [2]: https://docs.oracle.com/javase/7/docs/api/java/util/Comparator.html
+  [3]: https://stackoverflow.com/a/46075163/5081877
 
 ---
 
