@@ -427,7 +427,7 @@ IntStream oddNumbers =
 
 -----
 
-#### Java: Finding Duplicate Elements and their occurrence count in a Stream](https://stackabuse.com/java-finding-duplicate-elements-in-a-stream/)
+#### Java: Finding [Duplicate Elements and their occurrence count in a Stream](https://stackabuse.com/java-finding-duplicate-elements-in-a-stream/)
 
 > `Collectors.toMap()`
 
