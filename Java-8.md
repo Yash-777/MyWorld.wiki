@@ -1,6 +1,61 @@
+Here are the newly added features of Java 8:
 
+Feature Name | Description
+-- | --
+Lambda expression | A function that can be shared or referred to as an object.
+Functional Interfaces | Single abstract method interface.
+Method References | Uses function as a parameter to invoke a method.
+Default method | It provides an implementation of methods within interfaces enabling 'Interface evolution' facilities.
+Stream API | Abstract layer that provides pipeline processing of the data.
+Date Time API | New improved joda-time inspired APIs to overcome the drawbacks in previous versions
+Optional | Wrapper class to check the null values and helps in further processing based on the value.
+Nashorn, JavaScript Engine | An improvised version of JavaScript Engine that enables JavaScript executions in Java, to replace Rhino.
 
+<details><summary>What is MetaSpace? How does it differ from PermGen?</summary>
 
+---
+
+![](https://s3.ap-south-1.amazonaws.com/myinterviewtrainer-domestic/public_assets/assets/000/000/183/original/Java_8_MetaSpace.jpg?1615976965)
+
+ * PremGen: MetaData information of classes was stored in PremGen (Permanent-Generation) memory type before Java 8. PremGen is fixed in size and cannot be dynamically resized. It was a contiguous Java Heap Memory.
+
+ * MetaSpace: Java 8 stores the MetaData of classes in native memory called 'MetaSpace'. It is not a contiguous Heap Memory and hence can be grown dynamically which helps to overcome the size constraints. This improves the garbage collection, auto-tuning, and de-allocation of metadata.
+
+---
+
+</details>
+
+<details><summary>What are the core API classes for date and time in Java 8?</summary>
+
+---
+
+There are three main core API classes for date and time in Java 8 as given below:
+
+ * LocalDate `LocalDate currentDate = LocalDate.now();`
+ * LocalTime `LocalTime currentTime = LocalTime.now();`
+ * LocalDateTime
+
+---
+
+</details>
+
+<details><summary>What are the main components of a Stream?</summary>
+
+---
+
+Components of the stream are:
+
+ * A data source
+ * Set of Intermediate Operations to process the data source
+ * Single Terminal Operation that produces the result
+
+![image](https://user-images.githubusercontent.com/17373064/225425819-bb002305-a46b-484f-9ed3-7424d8b5d687.png)
+
+---
+
+</details>
+
+-----
 
 #### Method References <sup>[oracle tutorial](https://docs.oracle.com/javase/tutorial/java/javaOO/methodreferences.html)</sup>
 
