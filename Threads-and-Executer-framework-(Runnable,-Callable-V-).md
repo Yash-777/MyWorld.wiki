@@ -1,7 +1,7 @@
 
 > Threads
 
-> If an exception occurs in a Thread `t1`. JVM will terminate the `t1` and will not upforword the exception to `main-Deamon` thread. In order to catch the exception use [`t.setUncaughtExceptionHandler(h);`](https://stackoverflow.com/a/6548203/5081877)
+> If an exception occurs in a Thread `t1`. JVM will terminate the `t1` and will not carryforward the exception to `main-Deamon` thread. In order to catch the exception use [`t.setUncaughtExceptionHandler(h);`](https://stackoverflow.com/a/6548203/5081877)
 
 [Variable Volatile](https://docs.oracle.com/cd/E19683-01/806-5222/codingpractices-1/index.html): Volatile Keyword is applicable to variables. volatile keyword in Java guarantees that value of the volatile variable will always be read from main memory and not from Thread's local cache.
 
@@ -84,14 +84,14 @@ Thread.sleep causes the current thread to suspend execution for a specified time
 
 The join method allows one thread to wait for the completion of another. If t is a Thread object whose thread is currently executing,`t.join();` causes the current thread to pause execution until t's thread terminates. Overloads of join allow the programmer to specify a waiting period. However, as with sleep, join is dependent on the OS for timing, so you should not assume that join will wait exactly as long as you specify.
 
-> Volatile: **Applicable to vaiables** If we do not declare variables as volatile then every thread will have their own copy.
-If T1 changes the value, T2 canot access the updated value which may lead to "Data-Inconsistency" [Ex: Bank amount tranfer form one account to another]
+> Volatile: **Applicable to variables** If we do not declare variables as volatile then every thread will have their own copy.
+If T1 changes the value, T2 canot access the updated value which may lead to "Data-Inconsistency" [Ex: Bank amount transfer form one account to another]
 Similar to Static variable(class level-Method Area) but volatile applicable of instance objects(Instance-Heap Area).
 
 
-> [Synchronization](https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html): Threads communicate primarily by sharing access to fields and the objects reference fields refer to.  **pplicable to Methods and Blocks.**
+> [Synchronization](https://docs.oracle.com/javase/tutorial/essential/concurrency/sync.html): Threads communicate primarily by sharing access to fields and the objects reference fields refer to.  **applicable to Methods and Blocks.**
 Block/Method gets executed only by 1 thread at a time. If T1 takes control of Synchronized block T2 canot access it untill T1 releases the lock.
-[Ex: Bank tanstaction form ATM,NET Banking, UPI, etc..,)
+[Ex: Bank transaction form ATM,NET Banking, UPI, etc..,)
 
 [Deadlock](https://docs.oracle.com/javase/tutorial/essential/concurrency/deadlock.html): Deadlock describes a situation where two or more threads are blocked forever, waiting for each other.
 
