@@ -1,5 +1,32 @@
 
+<details><summary>Find the Number of Occurrences of a Substring in a String <sup><a href="https://stackoverflow.com/a/45496942/5081877">stackpost</a>: Fromula: <code>(source.split(Pattern.quote("aa"), -1).length - 1) or (str.length() - str.replaceAll(Pattern.quote(subStr), "").length()) / subStr.length()</code></sup></summary>
 
+---
+
+Instead of using direct subString in `str.replaceAll(subStr, "")` we are using `Pattern.quote(subStr)` in replaceAll `str.replaceAll(java.util.regex.Pattern.quote(subStr), "")` to support SpecialChars like (`+`).
+
+```java
+public static void main(String[] args) {
+    System.out.println( countOfOccurrences(source, charSeq) ); // 2
+    System.out.println( countOfOccurrences(source, "Yash") );  // 1
+    System.out.println( countOfOccurrences(source, "aa") );    // 6
+    
+    System.out.println( source.split(Pattern.quote(charSeq), -1).length-1 ); // 2
+    System.out.println( source.split(Pattern.quote("aa"), -1).length - 1 );  // 6
+}
+public static int countOfOccurrences(String str, String subStr) {
+    int strLength = str.length();
+    int replaceLength = str.replaceAll(java.util.regex.Pattern.quote(subStr), "").length();
+    int subStringLength = subStr.length();
+    
+    System.out.format("strLength:%d, replaceLength:%d, subStringLength:%d\n", strLength, replaceLength, subStringLength);
+    return (strLength - replaceLength) / subStringLength;
+}
+```
+
+---
+
+</details>
 
 <details><summary>String Reverse Java8 <sup><a href="https://stackoverflow.com/a/53814169/5081877">stackpost</a></sup></summary>
 
@@ -202,3 +229,30 @@ System.out.println("Map Entries: "+ result); // {7=z, 1=y, 10=y, 4=s, 5=c, 50=a}
  * [Object Serialization, Externalization  `transient`](https://stackoverflow.com/a/31651945/5081877)
  * [Thread volatile](https://stackoverflow.com/a/47695757/5081877)
  * [Runnable and Callable (`ExecutorService - Feature.get()`)](https://stackoverflow.com/a/56424946/5081877)
+
+----
+
+```java
+ArrayList<Integer> al = new ArrayList<Integer>(); // Generics - Type argument
+al.add(10);
+al.add(30);
+al.add(1, 20); // add(index, object)
+
+
+HashMap<Integer, String> map = new HashMap<Integer, String>(); // nulls are accepted for k,v
+map.put(null, null);
+map.put(10, null);
+map.put(10, "hai");
+map.putIfAbsent(10, "modi");
+System.out.println(map);
+
+ConcurrentHashMap<Integer, String> cmap = new ConcurrentHashMap();
+//cmap.put(10, null); //java.lang.NullPointerException
+cmap.put(10, "hai");
+System.out.println(cmap);
+
+Hashtable<Integer, String> ht = new Hashtable(); // Null is not allowing for K,V
+//ht.put(null, null); //java.lang.NullPointerException
+//ht.put(10, null);    //java.lang.NullPointerException
+System.out.println(ht);
+```
