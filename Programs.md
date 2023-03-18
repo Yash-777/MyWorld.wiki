@@ -106,7 +106,33 @@ System.out.println( Arrays.toString(reverseArr) );
 
 </details>
 
-<details><summary>Program which takes Input array [32, 323, 333, 444, 5551, 4454, 11222, 1] and generates output array [333, 444, 1]</summary>
+<details><summary>Common, Left, Right elements of two arrays <code>{1, 5, 7, 3, 4, 5, 5} {5, 6, 7, 2, 8, 0} : Left:[1, 3, 4], Right:[6, 2, 8, 0], Common:[5, 7]</code></summary>
+
+---
+
+```java
+// Join - Left, Common, Right
+Integer[] arr1 = {1, 5, 7, 3, 4, 5, 5};
+int[] arr2 = {5, 6, 7, 2, 8, 0};
+
+List<Integer> arr1List = Arrays.asList(arr1); // AutoBoxing is not allowed here.
+List<Integer> arr2List = Arrays.stream( arr2 )
+		.mapToObj( i -> i )  // int to Integer (AutoBoxing)
+		.collect(Collectors.toList());
+
+List<Integer> leftJoin = arr1List.stream().filter(i -> !arr2List.contains(i)).collect(Collectors.toList());
+List<Integer> rightJoin = arr2List.stream().filter(i -> !arr1List.contains(i)).collect(Collectors.toList());
+List<Integer> common = arr1List.stream().filter(i -> arr2List.contains(i)).distinct().collect(Collectors.toList());
+System.out.println("Left:"+leftJoin);   // [1, 3, 4]
+System.out.println("Right:"+rightJoin); // [6, 2, 8, 0]
+System.out.println("Common:"+common);   // [5, 7]
+```
+
+---
+
+</details>
+
+<details><summary>Program which takes Input array <code>[32, 323, 333, 444, 5551, 4454, 11222, 1]</code> and generates output array having common digits <code>[333, 444, 1]</code></summary>
 
 ---
 
@@ -226,11 +252,9 @@ System.out.println("Map Entries: "+ result); // {7=z, 1=y, 10=y, 4=s, 5=c, 50=a}
 
 </details>
 
- * [Object Serialization, Externalization  `transient`](https://stackoverflow.com/a/31651945/5081877)
- * [Thread volatile](https://stackoverflow.com/a/47695757/5081877)
- * [Runnable and Callable (`ExecutorService - Feature.get()`)](https://stackoverflow.com/a/56424946/5081877)
-
 ----
+
+
 
 ```java
 ArrayList<Integer> al = new ArrayList<Integer>(); // Generics - Type argument
