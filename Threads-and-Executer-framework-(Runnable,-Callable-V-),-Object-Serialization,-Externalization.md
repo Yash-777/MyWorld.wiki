@@ -1,5 +1,22 @@
+#### [Object Serialization, Externalization  `transient`](https://stackoverflow.com/a/31651945/5081877)
 
-> Threads
+[Serialization](https://docs.oracle.com/javase/7/docs/platform/serialization/spec/serial-arch.html) is a mechanism to transform a graph of Java objects into an array of bytes for storage(to disk file) or transmission(across a network), then by using deserialization we can restore the graph of objects. Graphs of objects are restored correctly using a reference sharing mechanism. But before storing, check whether `serialVersionUID` from input-file/network and .class file `serialVersionUID` are the same. If not, throw a `java.io.InvalidClassException`.
+
+![](https://i.stack.imgur.com/HkyNv.png)
+
+> Note - It is strongly recommended that all serializable classes explicitly declare a `serialVersionUID`, since the default `serialVersionUID` computation is highly sensitive to class details that may vary depending on compiler implementations, and can thus result in unexpected `serialVersionUID` conflicts during deserialization, causing deserialization to fail.
+
+----
+
+#### Threads
+
+> [Lifecycle of a Thread](https://docs.oracle.com/cd/E26502_01/html/E35303/gezis.html)
+
+When a thread is created, a new thread of control is added to the current process. Every process has at least one thread of control, in the program's main() routine. Each thread in the process runs simultaneously, and has access to the calling process's global data. In addition **`each thread has its own private attributes and call stack`**.
+
+
+ * [Thread volatile](https://stackoverflow.com/a/47695757/5081877)
+ * [Runnable and Callable (`ExecutorService - Feature.get()`)](https://stackoverflow.com/a/56424946/5081877)
 
 > If an exception occurs in a Thread `t1`. JVM will terminate the `t1` and will not carryforward the exception to `main-Deamon` thread. In order to catch the exception use [`t.setUncaughtExceptionHandler(h);`](https://stackoverflow.com/a/6548203/5081877)
 
@@ -297,97 +314,55 @@ public class MainThread_Wait_TillWorkerThreadsComplete {
  
 
 ```java
-interface MyRunnable {
-    void run();
-}
-class MyThread implements Runnable, MyRunnable {
-    private static final Object counterLock = new Object();
+class MyThread implements Runnable {
+    private final Object counterLock = new Object();
     
-    static String str_static = "";
-    String str_instance = "";
-    int i = 0; volatile int j = 0;
+    public static void threadSleep(int sec) {
+        try {
+            Thread.sleep(1000 * sec);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
     @Override
     public void run() {
         Thread currentThread = Thread.currentThread();
         String name = currentThread.getName();
-        
-        String tt = (name.split("-"))[1];
-        Integer valueOf = Integer.valueOf(tt);
-        StringBuffer output = new StringBuffer("\n");
-        int x = 0;
-        while(x < 10) { x++;
-            synchronized (counterLock) {
-                i += 1;
-                if (valueOf%2 ==0) {
-                    j += 10;
-                } else {
-                    j += 2;
-                }
-                
-                str_instance += "["+valueOf+"-"+x+"]";
-                str_static += "["+valueOf+"-"+x+"]";
-                
-                output.append(String.format("Current%s - [%d] - volatile:%d, %d, static:%s, instance:%s \n", name, x, i, j,
-                        str_static, str_instance));
-            }
-            
-                if (tt.equals("1") && x == 15 ) {
-                    System.err.println(output);
-                    System.out.println("Arthmetic Exception:"+ (1/0));
-                }
-                synchronized (currentThread) {
-                    try {
-                        currentThread.wait(1000 * 1);
-                    } catch (InterruptedException e) {
-                        e.printStackTrace();
-                    }
-                }
+        synchronized (counterLock) {
+            System.out.println("Object Lock wait: " +name);
+            threadSleep(2);
         }
-        
-        if (valueOf%2 ==0) {
-            System.out.println(output);
-        } else {
-            System.err.println(output);
+        synchronized (currentThread) {
+            System.out.println("Current Thread wait:" +name); //currentThread.wait(1000 * 1);
+            if(name.contains("0")) System.out.println("Thread-0 :: Arthmetic Excepiton:"+ 1/0); 
         }
     }
 }
-public class ThreadTest implements I1, I2 {
-    // T1.wait() - then T1.notify() - Wakes up a single thread that is waiting on this object's monitor.
-    // If no T1 is not in wait() state, If you are using T1.notify() then use java.lang.IllegalMonitorStateException
-    public static void main(String[] args) {
+public class ThreadTest  {
+    public static void main(String[] args) throws InterruptedException {
         
         System.out.println("Main Thread start...");
-        (new ThreadTest()).print();
         
         MyThread threadTest = new MyThread(); // Threads work on same object
         Thread th = new Thread( threadTest );    th.start();
         Thread th2 = new Thread( threadTest );    th2.start();
-        Thread th3 = new Thread( threadTest );    th3.start();
-        
+        th.join();
+        th2.join();
         System.out.println("Main Thread End.");
     }
-    
-    @Override
-    public void print() {
-        I1.super.print(); // Calling print of I1 interface
-    }
 }
-interface I1 {
-    static void i1() {
-        System.out.println("I1 static function");
-    }
-    default void print() {
-        System.out.println("I1 print");
-    }
-}
-interface I2 {
-    static void i2() {
-        System.out.println("I2 static function");
-    }
-    default void print() {
-        System.out.println("I2 print");
-    }
-}
+```
+output:
+```console
+Main Thread start...
+Object Lock wait: Thread-0
+Current Thread wait:Thread-0
+Exception in thread "Thread-0" Object Lock wait: Thread-1
+java.lang.ArithmeticException: / by zero
+	at com.github.yash777.Qualification.MyThread.run(ThreadTest.java:26)
+	at java.lang.Thread.run(Unknown Source)
+Current Thread wait:Thread-1
+Main Thread End.
 ```
 
 ----
