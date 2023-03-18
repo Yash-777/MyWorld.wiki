@@ -1,3 +1,54 @@
+> In Multiple Inheritance: two Interfaces are having the same <code>default print():void</code> 
+<table>
+  <tr>
+    <th>Interface 1 <code>default print():void</code></th>
+    <th>Interface 2 <code>default print():void</code></th>
+  </tr>
+<tr>
+<td><pre><code>
+interface I1 {
+    static void i1() {
+        System.out.println("I1 static function");
+    }
+    default void print() {
+        System.out.println("I1 print");
+    }
+}
+</code></pre></td>
+<td>
+<pre><code>
+interface I2 {
+    static void i2() {
+        System.out.println("I2 static function");
+    }
+    default void print() {
+        System.out.println("I2 print");
+    }
+}
+</code></pre>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<pre><code>
+public class MultipleInheritance implements I1, I2 {
+    public static void main(String[] args) {
+        System.out.println("Main Thread start...");
+        (new MultipleInheritance()).print();
+    }
+    @Override
+    public void print() {
+        I1.super.print(); // Calling print of I1 interface
+    }
+}
+</code></pre>
+</td>
+</tr>
+</table>
+
+---
+
+
 Here are the newly added features of Java 8:
 
 Feature Name | Description
