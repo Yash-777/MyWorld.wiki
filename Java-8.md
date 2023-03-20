@@ -1,4 +1,56 @@
+> [java.util.stream.Collectors](https://docs.oracle.com/javase/8/docs/api/java/util/stream/Collectors.html)
+
+You can just use the Collectors.groupingBy() by passing the grouping logic as function parameter and you will get the 
+splitted list with the key parameter mapping.
+Note that using Optional is used to avoid the unwanted NPE when the provided list is null
+
+```java
+Optional.ofNullable(list)
+            .orElseGet(ArrayList::new)
+            .stream()
+```
+
+```java
+@lombok.Data
+@lombok.AllArgsConstructor
+class Emp {
+    String name; int age;
+    String country, state, district;
+}
+public class Test4 {
+    public static void main(String[] args) {
+        List<Emp> empList = 
+                Arrays.asList( 
+                        (new Emp("A", 19, "IND", "TS", "HYD")),
+                        (new Emp("B", 9, "IND", "TS", "KNR")),
+                        (new Emp("AC", 21, "IND", "TS", "PDPL")),
+                        (new Emp("Ay", 21, "IND", "AP", "VZG")),
+                        (new Emp("C", 21, "IND", "AP", "KRNL")),
+                        (new Emp("Cg", 21, "IND", "UP", "MP")),
+                        (new Emp("yC", 21, "IND", "KL", "TRNPM")),
+                        (new Emp("po", 21, "IND", "TN", "CN")),
+                        (new Emp("yt", 21, "US", "NC", "NC"))
+                        );
+        
+        Map<String, List<Emp>> res = empList.stream()
+                .collect(Collectors.groupingBy(Emp::getCountry));
+                //.collect(Collectors.groupingBy(i -> i.getCountry()));
+        System.out.println(res);
+        
+        Map<String, Map<String, List<Emp>>> res2 = empList.stream()
+                .collect( Collectors.groupingBy(Emp::getCountry, Collectors.groupingBy(Emp::getState) ) );
+        System.out.println(res2);
+    }
+}
+```
+
+```bson
+{US=[Emp(name=yt, age=21, country=US, state=NC, district=NC)], IND=[Emp(name=A, age=19, country=IND, state=TS, district=HYD), Emp(name=B, age=9, country=IND, state=TS, district=KNR), Emp(name=AC, age=21, country=IND, state=TS, district=PDPL), Emp(name=Ay, age=21, country=IND, state=AP, district=VZG), Emp(name=C, age=21, country=IND, state=AP, district=KRNL), Emp(name=Cg, age=21, country=IND, state=UP, district=MP), Emp(name=yC, age=21, country=IND, state=KL, district=TRNPM), Emp(name=po, age=21, country=IND, state=TN, district=CN)]}
+{US={NC=[Emp(name=yt, age=21, country=US, state=NC, district=NC)]}, IND={KL=[Emp(name=yC, age=21, country=IND, state=KL, district=TRNPM)], TN=[Emp(name=po, age=21, country=IND, state=TN, district=CN)], UP=[Emp(name=Cg, age=21, country=IND, state=UP, district=MP)], AP=[Emp(name=Ay, age=21, country=IND, state=AP, district=VZG), Emp(name=C, age=21, country=IND, state=AP, district=KRNL)], TS=[Emp(name=A, age=19, country=IND, state=TS, district=HYD), Emp(name=B, age=9, country=IND, state=TS, district=KNR), Emp(name=AC, age=21, country=IND, state=TS, district=PDPL)]}}
+```
+
 > In Multiple Inheritance: two Interfaces are having the same <code>default print():void</code> 
+
 <table>
   <tr>
     <th>Interface 1 <code>default print():void</code></th>
