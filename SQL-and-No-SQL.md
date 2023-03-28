@@ -1,3 +1,35 @@
+#### SQL Questions
+
+```sql
+-- Second highest record
+SELECT first_name, MAX(age) FROM Customers 
+    WHERE age < (SELECT MAX(age) FROM Customers);
+
+select MAX(age) from Customers 
+    where age NOT IN ( select MAX(age) from Customers );
+
+SELECT MAX(salary) as second_highest_salary FROM employees
+    WHERE salary < ( SELECT MAX(salary) FROM employees );
+
+-- The orders the result set in descending order and selects the top 2 rows, which correspond to the second and third-highest salaries.
+SELECT salary FROM employees 
+    WHERE salary NOT IN ( SELECT MAX(salary) FROM employees )
+ORDER BY salary DESC
+LIMIT 2; -- Third highest using limit and sub-query
+
+-- Emp highest sal in each department  Emp[name, department, sal]
+-- SYNTAX: SELECT colunm_name, MAX(column_name) FROM table_name GROUP BY column_name;
+SELECT DEPT_ID, MAX(SALARY) FROM department GROUP BY DEPT_ID;
+
+-- Assuming you have an "employee" table with columns "id", "first_name", "middle_name", and "last_name", you can read the first, middle, and last names
+-- of employees whose middle name contains the substring "kumar" as a single column
+SELECT CONCAT(first_name, ' ', middle_name, ' ', last_name) AS full_name FROM employee
+    WHERE middle_name LIKE '%kumar%';
+
+```
+
+
+
 #### Introduction to Databases and SQL <sup>[programiz.com](https://www.programiz.com/sql/database-introduction)</sup>
 A database is an organized collection of data so that it can be easily accessed. To manage these databases, Database Management Systems (DBMS) are used.
 
