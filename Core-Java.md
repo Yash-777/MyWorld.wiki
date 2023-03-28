@@ -53,6 +53,73 @@ A class is a blueprint or prototype from which objects are created.
 
 </details>
 
+---
+
+<details>
+  <summary>JVM ClassLoader's <code>Bootstrap, Extensions, System/Application</code></summary>
+
+---
+
+#### [Class Loaders](https://docs.oracle.com/cd/E26576_01/doc.312/e24930/class-loaders.htm#GSDVG00003)
+In Java, a class loader is responsible for loading Java classes and resources from a file system, network or other sources into the Java Virtual Machine (JVM) at runtime.
+
+Different class loaders are used in Java to load classes from different sources. Here are some of the commonly used class loaders in Java:
+
+ * **Bootstrap class loader**: This is the default class loader in Java that is responsible for loading core Java classes from the **`JAVA_HOME/lib`** directory. It is implemented in native code and is not a Java class. _the runtime classes in `rt.jar`, internationalization classes in `i18n.jar`, and others._
+
+ * **Extension class loader** (`sun.misc.Launcher$ExtClassLoader`): This class loader is responsible for loading classes from the extensions directory (**`JAVA_HOME/lib/ext`**).
+
+ * **System class loader** (`sun.misc.Launcher$AppClassLoader`): This class loader loads classes from the classpath. It is also called the **application class loader** and is used to load classes from the current working directory or other user-specified locations.
+
+ * **Custom class loaders**: In addition to the above class loaders, custom class loaders can be created to load classes from custom locations or from remote servers.
+
+```java
+public class ClassLoaderTest {
+    public static void main(String[] args) {
+    	// print the class loaders for the current class and its parent classes
+        Class<?> clazz = ClassLoaderTest.class;
+        while (clazz != null) {
+            System.out.println(clazz.getName() + " is loaded by " + clazz.getClassLoader());
+            clazz = clazz.getSuperclass();
+        }
+        
+        System.out.println("JVM ClassLoader's");
+        
+        System.out.println("Bootstrap Class Loader: It loads JDK internal classes jre/lib/rt.jar");
+        System.out.println("lib/rt.jar : Abstract Interface « " + java.io.Serializable.class.getClassLoader());
+        System.out.println("lib/rt.jar : String  « " + java.lang.Object.class.getClassLoader());
+        System.out.println("lib/rt.jar : Object  « " + java.lang.String.class.getClassLoader());
+        System.out.println("lib/rt.jar : HashMap « " + java.util.HashMap.class.getClassLoader());
+        
+        
+        System.out.println("lib/rt.jar : NameService Abstract Interface « " + sun.net.spi.nameservice.NameService.class.getClassLoader());
+        System.out.println("lib/rt.jar : SensitivityWatchEventModifier Enum « " + com.sun.nio.file.SensitivityWatchEventModifier.class.getClassLoader());
+        
+        //usually $JAVA_HOME/lib/ext directory. « C:\Program Files (x86)\Java\jdk1.7.0_80\jre\lib\ext\dnsns.jar
+        System.out.println("Extensions Class Loader: It loads classes from the JDK extensions directory $JAVA_HOME/lib/ext/dnsns.jar");
+        System.out.println("lib/ext/dnsns.jar : DNSNameService « " + sun.net.spi.nameservice.dns.DNSNameService.class.getClassLoader());
+        
+        //System CL – It loads classes from the current classpath that can be set while invoking a program using -cp or -classpath command line options.
+        System.out.println("Application Class Loader: Build|Class Path libraries"); // sun.misc.Launcher$AppClassLoader@2a139a55
+        System.out.println("-cp : this class « " + ClassLoaderTest.class.getClassLoader());
+    }
+}
+/*
+lib/rt.jar : Object  « null
+
+lib/ext/dnsns.jar : DNSNameService « sun.misc.Launcher$ExtClassLoader@33909752
+
+-cp : this class « sun.misc.Launcher$AppClassLoader@2a139a55
+*/
+```
+
+
+---
+
+</details>
+
+---
+
 <details>
   <summary>What are Access Modifiers in Java? <code>default, pubic, private, protected</code></summary>
 
