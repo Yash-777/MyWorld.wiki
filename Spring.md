@@ -1,6 +1,25 @@
+> DispatcherServlet
+
+The **DispatcherServlet** is a part of the Spring Framework and is not available from the Servlet API itself.
+
+In a Spring-based web application, the DispatcherServlet serves as the **front controller** that receives all incoming requests and routes them to the appropriate handler methods. It also provides support for many key web application features, such as URL mapping, view resolution, and exception handling.
+
+Under the hood, the DispatcherServlet uses the Servlet API to interact with the web container and handle HTTP requests and responses. However, the DispatcherServlet itself is a Spring-specific component that provides additional functionality and features beyond what is available in the Servlet API alone.
 
 <details>
-  <summary>Http Protocol</summary>
+  <summary>servlet container vs spring container and which objects are get stored in which container.</summary>
+
+---
+
+
+---
+
+</details>
+
+---
+
+<details>
+  <summary>Http Protocol's</summary>
 
 ---
 
@@ -40,6 +59,15 @@ HTTP response status codes indicate whether a specific [HTTP](https://developer.
  * [Server error responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses) (500 – 599)
 
 
+```java
+@RequestMapping(value = "/user/{id}", method = RequestMethod.GET)
+public ResponseEntity<User> getUser(@PathVariable Long id) {
+    return Optional
+            .ofNullable( userRepository.findOne(id) )
+            .map( user -> ResponseEntity.ok().body(user) )          //200 OK
+            .orElseGet( () -> ResponseEntity.notFound().build() );  //404 Not found
+}
+```
 
 ---
 
