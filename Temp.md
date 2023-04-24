@@ -23,6 +23,32 @@ executor.shutdown();
 
 #### Java 8
 
+#### Stream API
+
+> **_The Streams API will internally decompose your query to leverage the multiple cores on your computer._**
+
+To summarize what we’ve learned so far, working with streams, in general, involves three things: 
+
+ * A datasource (such as a collection) on which to perform a query
+ * A chain of intermediate operations, which form a stream pipeline
+ * One terminal operation, which executes the stream pipeline and produces a result 
+
+> Intermediate Operation: map(predicate), filter(funciton), sorted(comparator)
+
+Comparator <sup>[Comparable vs comparator](https://stackoverflow.com/a/31244596/5081877), [java8 lambda](https://stackoverflow.com/a/46075163/5081877)</sup>
+```java
+Collections.sort(names, (s1, s2) -> s1.compareTo(s2));
+Collections.sort( empList, Comparator.comparing( Employee::getCreationTime )
+                                     .thenComparing( Employee::getName ));
+
+Comparator<Emp> byName = Comparator.comparing(Emp::getName);
+List<Emp> collect = list.stream().sorted( byName ).collect(Collectors.toList());
+
+list.steam().collect(
+    Collectors.maxBy( Comparator.comparingDouble( Emp::getSal ))
+    );
+```
+
 ```java
 String str    = "Hello World";
 int strLength = str.length();
