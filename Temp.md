@@ -41,12 +41,50 @@ Collections.sort(names, (s1, s2) -> s1.compareTo(s2));
 Collections.sort( empList, Comparator.comparing( Employee::getCreationTime )
                                      .thenComparing( Employee::getName ));
 
-Comparator<Emp> byName = Comparator.comparing(Emp::getName);
-List<Emp> collect = list.stream().sorted( byName ).collect(Collectors.toList());
+Comparator<Emp> comparingSal = Comparator.comparing( Emp::getSal );       // reversed()
+Comparator<Emp> comparingName = Comparator.comparing( Emp::getName );
+Comparator<Emp> thenComparing = comparingSal.thenComparing( comparingName ); // thenComparing( ... )
+List<Emp> collectNames = list.stream().sorted( comparingName ).collect( Collectors.toList() );
 
-list.steam().collect(
-    Collectors.maxBy( Comparator.comparingDouble( Emp::getSal ))
-    );
+List<Emp> collectSal = list.stream().sorted( comparingSal.reversed() )
+                                    .limit(3).collect(Collectors.toList());
+
+list.steam().collect( Collectors.maxBy( Comparator.comparingDouble( Emp::getSal ) ) );
+```
+
+Counts the frequencies of the given list of words.
+```java
+Map<String, Long>    mapGroup = wordsList.stream().collect( Collectors.groupingBy(Function.identity(), Collectors.counting() ));
+Map<String, Integer> mapGroup = wordsList.stream().collect( Collectors.groupingBy(Function.identity(), Collectors.summingInt(e -> 1) ));
+
+boolean hasDuplicates = mapGroup.entrySet().stream().anyMatch( entry -> entry.getValue() > 1 );
+```
+
+List of [Distinct Employees based on EMP-ID](https://stackoverflow.com/a/49744772/5081877)
+```java
+Set<Integer> idSet = new HashSet<>();
+List<Emp> employeesDistinctById = empList.stream()
+            .filter(e -> idSet.add(e.getId()))
+            .collect(Collectors.toList());
+System.out.println(employeesDistinctById);
+```
+
+Employee List - [Department wise max salary](https://stackoverflow.com/q/36040945/5081877)
+```java
+Map<String, Optional<Emp>> mapMaxSalByDept= empList.stream().collect(
+        Collectors.groupingBy( Emp::getDepartment, 
+                //Collectors.reducing( BinaryOperator.maxBy(Comparator.comparing(Emp::getSal)) )));
+                Collectors.maxBy( Comparator.comparingInt(Emp::getSal) )));
+
+Map<String, Emp> mapMaxSalByDept2= empList.stream().collect(
+        Collectors.groupingBy( Emp::getDepartment, 
+                Collectors.collectingAndThen( Collectors.maxBy( Comparator.comparingInt(Emp::getSal) ), Optional::get ) ));
+
+Map<String, Emp> topEmployees = empList.stream()
+                .collect( Collectors.toMap( e -> e.department, e -> e, BinaryOperator.maxBy(Comparator.comparingInt(e -> e.sal)) ) );
+
+Stream<Emp> mapMaxSal_Nth= empList.stream().sorted(Comparator.comparing(Emp::getSal).reversed()).limit(3).skip(2);
+
 ```
 
 ```java
