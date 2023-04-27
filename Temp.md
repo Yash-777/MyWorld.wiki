@@ -1,3 +1,4 @@
+
 #### Threads
 
  * `execute(Runnable task):void` crates new thread but not blocks main thread or caller thread as this method return void.
@@ -147,4 +148,37 @@ Map<Integer, String> result = map.entrySet().stream()
     
     //.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (oldValue, newValue) -> oldValue, LinkedHashMap::new)); // sorted stream map
     .collect(Collectors.toMap(k -> k.getKey(), e -> (String) e.getValue())); // Normal Map
+```
+
+> model name might appear anywhere in the review/feedback text, not just at the beginning.
+
+```java
+List<String> model = Arrays.asList("samsung", "Iphone", "LG");
+List<String> review = Arrays.asList( // Feedback
+        "samsung review ...", "jjdj LG review ...", "hai samsung review ...",
+        "d jjdjd LG review ...", "Iphone review ..."
+        );
+        
+Map<String, Long> reviewCounts = review.stream()
+        .filter(str -> model.stream().anyMatch(str::contains)) // keep only reviews related to models in the list
+        .collect(Collectors.groupingBy(
+                str -> model.stream().filter(str::contains).findFirst().get(), // extract the model name from the review text
+                HashMap::new, // use a HashMap as the result map
+                Collectors.counting())); // count the number of reviews for each model
+System.out.println(reviewCounts); // {samsung=2, Iphone=1, LG=2}
+
+Map<String, Long> reviewCounts2 = model.stream()
+        .filter(modelName -> review.stream().anyMatch(str -> str.contains(modelName))) // keep only models that have related reviews
+        .collect(Collectors.toMap(
+                modelName -> modelName,
+                modelName -> review.stream().filter(str -> str.contains(modelName)).count())); // count the number of reviews for each model
+System.out.println(reviewCounts2); // {samsung=2, Iphone=1, LG=2}
+
+Map<String, Long> sortedReviewCounts = reviewCounts.entrySet().stream()
+        //.sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+        .sorted(Map.Entry.<String, Long>comparingByValue().reversed()) // sort by value in reverse order
+        .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (oldValue, newValue) -> oldValue, LinkedHashMap::new));
+                      // put the entries in a LinkedHashMap to preserve the order
+
+System.out.println(sortedReviewCounts); // {samsung=2, LG=2, Iphone=1}
 ```
