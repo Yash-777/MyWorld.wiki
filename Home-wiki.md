@@ -1,0 +1,1 @@
+> [Spring Tool Suite (STS)](https://spring.io/guides/gs/sts) [4-4.18.0.RELEASE win32.x86_64](https://download.springsource.com/release/STS4/4.18.0.RELEASE/dist/e4.27/spring-tool-suite-4-4.18.0.RELEASE-e4.27.0-win32.win32.x86_64.self-extracting.jar) to extract the jar contents and to view the STS IDE `java -jar spring-tool-suite.jar`.
