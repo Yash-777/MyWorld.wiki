@@ -18,7 +18,12 @@ public class DatesTest {
     };
     public static void main(String[] args) throws ParseException {
         String dateStr = "2019-07-25T18:00:00.000Z";
-        parseDate(dateStr, datePatterns[0]);
+        Date parseDate = parseDate(dateStr, datePatterns[0]);
+        System.out.println("Date :"+parseDate);
+        
+        System.out.println("LocalDate: "+getLocalDate(parseDate));
+        System.out.println("OffsetDateTime: "+getOffsetDateTime(parseDate));
+        
         
         List<Product> productList = Arrays.asList(
             getProduct(1, 100, "Product 1", "2019-07-25T18:00:00.000Z", "2019-01-01T00:00:00.000Z"),
@@ -46,11 +51,18 @@ public class DatesTest {
                 .max(Comparator.comparing(Product::getManufacturedDate)).orElse(null);
         System.out.println("Most Recent Manufactured: " + mostRecentManufacturedProduct);
         
+        Product mostRecentManufacturedProductOffset = productList.stream()
+                .max(Comparator.comparing(Product::getOffsetDateTime)).orElse(null);
+        System.out.println("Most Recent Manufactured OffsetDateTime: " + mostRecentManufacturedProductOffset);
+        
     }
     public static Product getProduct(int id, int price, String name, String saleDate, String mnfDate) {
+        Date parseDate = parseDate(mnfDate, datePatterns[0]);
         return Product.builder().id(id).price(price)
                 .name(name).saleDate(saleDate)
-                .manufacturedDate( parseDate(mnfDate, datePatterns[0]) )
+                .manufacturedDate( parseDate )
+                .localDate( getLocalDate(parseDate) )
+                .offsetDateTime( getOffsetDateTime(parseDate) )
                 .build();
     }
     public static Date parseDate(String dateStr, String datePattern) {
@@ -65,12 +77,27 @@ public class DatesTest {
             return null;
         }
     }
+    static ZoneId defaultZone = ZoneId.systemDefault(); // ZoneId.of("UTC");
+    public static LocalDate getLocalDate(Date dateTime) {
+        return dateTime.toInstant().atZone( defaultZone ).toLocalDate();
+    }
+    public static LocalDateTime getLocalDateTime(Date dateTime) {
+        return dateTime.toInstant().atZone( defaultZone ).toLocalDateTime();
+    }
+    public static OffsetDateTime getOffsetDateTime(Date dateTime) {
+        LocalDateTime localDateTime = getLocalDateTime(dateTime);
+        ZoneOffset offset = defaultZone.getRules().getOffset( localDateTime );
+        //return dateTime.toInstant().atOffset(offset);
+        return OffsetDateTime.of(localDateTime, offset);
+    }
 }
 @Data @Builder
 class Product {
     int id, price;
     String name, saleDate;
     java.util.Date manufacturedDate;
+    java.time.LocalDate localDate;
+    java.time.OffsetDateTime offsetDateTime;
 }
 ```
 
