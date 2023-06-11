@@ -1,4 +1,63 @@
 
+
+
+<details><summary>Executing Streams in Parallel <code>java.util.concurrent.ForkJoinPool.common.<a href="https://docs.oracle.com/javase/tutorial/collections/streams/parallelism.html">parallelism</a></code> <sup><a href="https://stackoverflow.com/questions/21163108/custom-thread-pool-in-java-8-parallel-stream">Custom thread pool in Java 8 parallel stream</a></sup> </summary>
+
+----
+
+> For all the Streams use property field: `System.setProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "2");`
+
+```java
+Integer limit = 100000000;
+
+System.setProperty("java.util.concurrent.ForkJoinPool.common.parallelism", "2");
+Set<String> threadNames = Stream.iterate(0, n -> n + 1)
+        .parallel()
+        .limit( limit ) // .limit(100000000 0): java.lang.OutOfMemoryError: Java heap space  -- 100000000
+        .map(i -> Thread.currentThread().getName())
+        .collect(Collectors.toSet());
+System.out.println("threadNames:"+threadNames);
+// [main, ForkJoinPool.commonPool-worker-0, ForkJoinPool.commonPool-worker-1]
+```
+
+> For specific task use below
+
+```java
+Integer limit = 100000;
+final int parallelism = 8;
+ForkJoinPool forkJoinPool = null;
+try {
+	forkJoinPool = new ForkJoinPool(parallelism);
+	final Set<String> threadNamesPoolSized = java.util.concurrent.CompletableFuture.supplyAsync(() -> 
+		// Parallel task here, start ...
+	
+		Stream.iterate(0, n -> n + 1)
+		.parallel()
+		.limit( limit ) // 100000000 0
+		.map(i -> Thread.currentThread().getName())
+		.collect(Collectors.toSet())
+		
+		// Parallel task here, end
+		,forkJoinPool
+	)  // <- passes dedicated fork-join pool as executor
+	.join();  // <- Wait for result from forkJoinPool
+	System.out.println("threadNamesPoolSized:"+ threadNamesPoolSized);
+} finally {
+	if (forkJoinPool != null) {
+		forkJoinPool.shutdown();
+	}
+}
+```
+
+
+
+----
+
+</details>
+
+----
+
+
 <details><summary>Find the Number of Occurrences of a Substring in a String <sup><a href="https://stackoverflow.com/a/45496942/5081877">stackpost</a>: Fromula: <code>(source.split(Pattern.quote("aa"), -1).length - 1) or (str.length() - str.replaceAll(Pattern.quote(subStr), "").length()) / subStr.length()</code></sup></summary>
 
 ---
@@ -206,7 +265,108 @@ Explanation:
 
 ----
 
-<details><summary>Map Sort based on Keys and Values</summary>
+```java
+int[] intArr = {1, 2, 3, 4};
+List<int[]> intArrList = Arrays.asList( intArr );     // Wrong - [[I@7852e922]
+List<Integer> intList  = Arrays.asList( 1, 2, 3, 4 ); // [1, 2, 3, 4]
+List<String>  intStringList = Arrays.asList( intArr.toString() ); // Wrong - [[I@7852e922]
+```
+
+> <code>Map(collection)</code> vs <code>flatmap(collection of collection)</code>
+
+<details><summary><code>map(obj to obj)</code>: ex: <code>.mapToObj( i -> i )  // int to Integer (AutoBoxing)</code>, <code>map(i -> Thread.currentThread().getName())</code></summary>
+
+---
+
+```java
+// Arrays To List from the Stream interface
+List<Integer> intStreamList = 
+    //(List<Integer>) Arrays.stream( arr ); // java.lang.ClassCastException: java.util.stream.IntPipeline$Head cannot be cast to java.util.List
+        Arrays.stream( intArr )
+            .mapToObj( i -> i )  // int to Integer (AutoBoxing)
+            .collect(Collectors.toList());
+System.out.println("intStreamList:"+intStreamList); // [1, 2, 3, 4]
+```
+
+```java
+List<Student> slist = Arrays.asList(
+        new Student("A", 34), new Student("AB", 35), new Student("C", 33), new Student("Z", 74)
+        );
+
+List<String> plist =  slist.stream()
+        .filter(i -> i.getMarks() < 35)
+        .map(i -> i.getName() ) // From Student Object get Name
+        .collect(Collectors.toList());
+System.out.println(plist); // [A, C]
+
+@Data @AllArgsConstructor
+class Student {
+	String name; int marks;
+}
+```
+
+---
+
+</details>
+
+
+<details><summary><code>flatmap(collection of collection)</code>: from List&lt;List&lt;Integer&gt;&gt; collect numbers collection as (all, even, odd)</summary>
+
+---
+
+```java
+List<List<Integer>> oddEvenCollection = Arrays.asList(
+        Arrays.asList(12,5,6,8,9,10,14,6,7),
+        Arrays.asList(2,3,5,7,8,9)
+);
+List<Integer> allNumbers = oddEvenCollection.stream()
+        .flatMap(List::stream)
+        .sorted(java.util.Comparator.naturalOrder()) // Comparator.reverseOrder()
+        .distinct()
+        .collect(Collectors.toList());  // [2, 3, 5, 6, 7, 8, 9, 10, 12, 14]
+List<Integer> evenNumbers = allNumbers.stream().filter(n -> n % 2 == 0).collect(Collectors.toList());// [2, 6, 8, 10, 12, 14]
+List<Integer> oddNumbers = allNumbers.stream().filter(n -> n % 2 != 0).collect(Collectors.toList()); // [3, 5, 7, 9]
+
+```
+
+---
+
+</details>
+
+
+<details><summary><code>Map&lt;String, List&lt;String&gt;&gt;</code> data structure use <code>flatMap</code> and <code>forEach</code> methods from the Stream interface. To iterate over list values</summary>
+
+---
+
+```java
+Map<String, List<String>> mapValueList = new HashMap<>();
+mapValueList.put("key1", Arrays.asList("a", "b", "c"));
+mapValueList.put("key2", Arrays.asList("d", "e", "f", "g"));
+mapValueList.put("key3", Arrays.asList("h", "i", "j", "k", "l"));
+
+List<String> flattenedValues = mapValueList.values().stream()
+        .flatMap(List::stream)
+        .collect(Collectors.toList());
+System.out.println("flattenedValues list:"+ flattenedValues);
+
+mapValueList.values().stream()
+    .flatMap(List::stream) // .forEach(System.out::println);
+    .forEach( e -> {
+        System.out.println("List Value:"+e);
+    });
+```
+
+To use `flatMap` and `forEach`, we first call the `values()` method on the map to obtain a Collection view of the map's values. Then, we convert the collection to a stream using the stream() method.
+
+Next, we call `flatMap` on the stream, which takes a function that maps each list in the stream to its individual elements. In this case, we use List::stream to obtain a stream of the list's elements.
+
+---
+
+</details>
+
+
+
+<details><summary>Map datastructure Sort based on Keys and Values</summary>
 
 ---
 
@@ -216,12 +376,8 @@ SortedMap<String, Object> map = new TreeMap<>();
 
 ```java
 Map<Integer, String> map = new HashMap<>(); // TreeMap - Direct sort based on key
-map.put(10, "y");
-map.put(5, "c");
-map.put(50, "a");
-map.put(4, "s");
-map.put(7, "z");
-map.put(1, "y");
+map.put(10, "y"); map.put(5, "c"); map.put(50, "a");
+map.put(4, "s");  map.put(7, "z"); map.put(1, "y");
 System.out.println("Input Map: "+map);
 ```
 
@@ -246,6 +402,120 @@ Map<Integer, String> result = map.entrySet().stream()
     .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (oldValue, newValue) -> oldValue, LinkedHashMap::new)); // sorted stream map
     //.collect(Collectors.toMap(k -> k.getKey(), e -> (String) e.getValue())); // Normal Map
 System.out.println("Map Entries: "+ result); // {7=z, 1=y, 10=y, 4=s, 5=c, 50=a}
+```
+
+---
+
+</details>
+
+<details><summary><code>From <code>List&lt;Integer&gt;</code> objects fint repeated elements count <code>Arrays.asList(1,3,4,6,7,2,3,4,5,1,3,2,7,8,3,9,0,1,1,4 );</code> output as <code>{0=1, 1=4, 2=2, 3=4, 4=3, 5=1, 6=1, 7=2, 8=1, 9=1}</code></summary>
+
+---
+
+```java
+List<Integer> highestRepeated = Arrays.asList(1,3,4,6,7,2,3,4,5,1,3,2,7,8,3,9,0,1,1,4 );
+System.out.println( highestRepeated); // [1, 3, 4, 6, 7, 2, 3, 4, 5, 1, 3, 2, 7, 8, 3, 9, 0, 1, 1, 4]
+Map<Integer, Long> map = highestRepeated.stream()
+    //.collect(Collectors.toMap(Function.identity(), value -> 1, Integer::sum));
+    //.collect( Collectors.groupingBy(Function.identity(), Collectors.summingInt(c -> 1)) ); // Map<Integer, Integer>
+    .collect(Collectors.toMap(Function.identity(), value -> 1L, Long::sum, TreeMap::new));
+    //.collect( Collectors.groupingBy(Function.identity(), Collectors.counting()) ); // Map<Integer, Long>
+System.out.println("map:"+ map); // {0=1, 1=4, 2=2, 3=4, 4=3, 5=1, 6=1, 7=2, 8=1, 9=1}
+```
+
+----
+
+</details>
+
+<details><summary><code>Dates API</code> : <code>List&lt;Product&gt;</code> find most recent sale date and Sale product item info</summary>
+
+---
+
+```java
+public class DatesTest {
+    static String[] datePatterns = {
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", "yyyy-MM-dd'T'HH:mm:ss"
+    };
+    public static void main(String[] args) throws ParseException {
+        
+        String dateStr = "2019-07-25T18:00:00.000Z";
+        Date parseDate = parseDate(dateStr, datePatterns[0]);
+        System.out.println("Date :"+parseDate);
+        System.out.println("LocalDate: "+getLocalDate(parseDate));
+        System.out.println("OffsetDateTime: "+getOffsetDateTime(parseDate));
+        
+        List<Product> productList = Arrays.asList(
+            getProduct(1, 100, "Product 1", "2019-07-25T18:00:00.000Z", "2019-01-01T00:00:00.000Z"),
+            getProduct(2, 200, "Product 2", "2021-05-10T10:00:00.000Z", "2022-03-15T00:00:00.000Z"),
+            getProduct(3, 150, "Product 3", "2022-09-05T08:00:00.000Z", "2021-11-30T00:00:00.000Z"),
+            getProduct(4, 300, "Product 4", "2022-09-05T07:00:00.000Z", "2022-03-16T00:00:00.000Z")
+                );
+        
+        Map<String, Product> productsMap = productList.stream()
+        .filter(p -> p.price > 100)
+        .collect(Collectors.toMap(Product::getName, Function.identity()));
+        System.out.println("productsMap:"+productsMap);
+        
+        productList.stream().forEach(e -> { if (e.id==1) System.out.println(e.id); });
+        // Find the most recent sale date
+        String mostRecentSaleDate = productList.stream()
+                .map(Product::getSaleDate)
+                .max(Comparator.naturalOrder()).orElse(null);
+        System.out.println("Most Recent Sale Date: " + mostRecentSaleDate);
+        // Find the most recent manufactured date
+        Date mostRecentManufacturedDate = productList.stream()
+                .map(Product::getManufacturedDate)
+                .max(Comparator.naturalOrder()).orElse(null);
+        System.out.println("Most Recent Manufactured Date: " + mostRecentManufacturedDate);
+        
+        // Find the most recent Sale product item info
+        Product mostRecentSaledProduct = productList.stream()
+                .max(Comparator.comparing(p -> parseDate(p.getSaleDate(), datePatterns[0]) )).orElse(null);
+        System.out.println("Most Recent Sale: " + mostRecentSaledProduct);
+    }
+    public static Product getProduct(int id, int price, String name, String saleDate, String mnfDate) {
+        Date parseDate = parseDate(mnfDate, datePatterns[0]);
+        return Product.builder().id(id).price(price)
+                .name(name).saleDate(saleDate)
+                .manufacturedDate( parseDate )
+                .localDate( getLocalDate(parseDate) )
+                .offsetDateTime( getOffsetDateTime(parseDate) )
+                .build();
+    }
+    public static Date parseDate(String dateStr, String datePattern) {
+        try {
+            // Create a SimpleDateFormat object with the desired date format
+            DateFormat dateFormat = new SimpleDateFormat( datePattern );
+            // Parse the string date to obtain a Date object
+            Date date = dateFormat.parse(dateStr);
+            return date;
+        } catch (ParseException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+    static ZoneId defaultZone = ZoneId.systemDefault(); // ZoneId.of("UTC");
+    public static LocalDate getLocalDate(Date dateTime) {
+        return dateTime.toInstant().atZone( defaultZone ).toLocalDate();
+    }
+    public static LocalDateTime getLocalDateTime(Date dateTime) {
+        return dateTime.toInstant().atZone( defaultZone ).toLocalDateTime();
+    }
+    public static OffsetDateTime getOffsetDateTime(Date dateTime) {
+        LocalDateTime localDateTime = getLocalDateTime(dateTime);
+        ZoneOffset offset = defaultZone.getRules().getOffset( localDateTime );
+        //return dateTime.toInstant().atOffset(offset);
+        return OffsetDateTime.of(localDateTime, offset);
+    }
+}
+@Data @Builder
+class Product {
+    int id, price;
+    String name, saleDate;
+    java.util.Date manufacturedDate;
+    java.time.LocalDate localDate;
+    java.time.OffsetDateTime offsetDateTime;
+}
 ```
 
 ---
