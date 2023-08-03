@@ -1,3 +1,20 @@
+#### JOSN Object mapper
+
+JSON To Object
+```java
+File file = new File(payLoadJsonFile);
+ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+//mapper.setSerializationInclusion(Include.NON_NULL);
+Employee resultUser = mapper.readValue(file, new com.fasterxml.jackson.core.type.TypeReference<Employee>(){});
+```
+
+Object To JSON
+```java
+File file = new File(payLoadJsonFile);
+ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+//mapper.setSerializationInclusion(Include.NON_NULL);
+Employee resultUser = mapper.readValue(file, new com.fasterxml.jackson.core.type.TypeReference<Employee>(){});
+```
 
 #### Threads
 
