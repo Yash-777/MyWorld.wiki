@@ -1,0 +1,93 @@
+
+#### Pre-request Script <sup>[Add variable to JSON body](https://www.postman.com/postman/workspace/postman-answers/request/9215231-c85a1e86-f643-4648-b125-ebea1c5d782b)</sup> [`stackoverflow post`](https://stackoverflow.com/a/77182495/5081877)
+
+By using `pre-request scripts` we can change the variable values, parameters, headers, and body data before a request runs by execting JavaScript. 
+
+> Post URL : `http://postman-echo.com/post`  <sup>Code tested in [Postman-win64-8.12.4-Setup](https://quickstarts.postman.com/)</sup>
+
+> Request Body - raw 
+
+ ![](https://i.stack.imgur.com/H5mdL.png)
+
+```json
+{
+	"locale": "en_US",
+	"key"   : "{{dynamic_key}}",
+	"value" : "{{dynamic_val}}"
+}
+```
+
+------
+
+> `Writing pre-request scripts`
+
+  ![](https://i.stack.imgur.com/nHd1E.png)
+
+```
+pm.collectionVariables.set("dynamic_key", "key1");
+pm.collectionVariables.set("dynamic_val", "val1");
+
+console.log('Add variable to JSON body', pm.request.body);
+```
+
+> [postman - how to generate random number in specific range?](https://stackoverflow.com/questions/48750493/postman-how-to-generate-random-number-in-specific-range)
+
+```
+Pre-req
+pm.collectionVariables.set ("random_Number_per_Request", _.random (1,1000));
+
+Body
+"randomNumber": "{{random_Number_per_Request}}",
+```
+
+> Add Query Params `GET: ps://postman-echo.com/get`
+
+```
+pm.request.addQueryParams("foo=bar");
+```
+
+> Adding Variable to JOSN Body `POST: http://postman-echo.com/post`
+
+```
+// Setting the "Signature" collection variable to "encryption"
+pm.collectionVariables.set("Signature", "encryption");
+```
+
+-------
+
+#### TESTS - EnvironmentVariable
+
+```
+postman.setEnvironmentVariable("token", postman.getResponseHeader("authorization"));
+
+
+Header:
+Authorization: {{token))
+```
+
+```
+Auth: Basic
+    User Name: XXXXX
+    Password:  XXXXX
+
+Tests:
+var a = pm.response.headers.get("Set-Cookie");
+pm.environment.set("session ID", a);
+pm.test("response is ok", function () {
+    pm.response.to.have.status(200);
+});
+
+Header:
+Cookie : {{session ID}}
+```
+
+-----
+
+ * [Sending parameters](https://learning.postman.com/docs/sending-requests/requests/#sending-parameters) [*Query parameters*(`?id=1&type=new`), *Path parameters* (`/customer/:id`)]
+
+    ![](https://assets.postman.com/postman-docs/v10/path-param-v10.jpg)
+
+-----
+
+
+
