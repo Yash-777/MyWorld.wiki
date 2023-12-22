@@ -1,5 +1,7 @@
 #### JUNIT
 
+> [Squaretest - Java Unit Test Generator for IntelliJ IDEA](https://squaretest.com/)
+
 ```java
 @Controller public class UserController {
     @Autowired private UserService userService;
@@ -50,6 +52,63 @@ public class MyServiceTest {
 		
         int sum = (int) ReflectionTestUtils.invokeMethod(myService, "addNumbers", 2, 3);
         assertEquals(expectedSum, sum);
+    }
+}
+```
+
+----
+
+```java
+//String userName = (String) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+private void loggedInUser() { // org.mockito.Mockito
+	org.springframework.security.core.context.SecurityContext securityContext = mock(SecurityContext.class);
+	org.springframework.security.core.Authentication authentication = 
+             mock(org.springframework.security.authentication.UsernamePasswordAuthenticationToken.class);
+	when(authentication.getPrincipal()).thenReturn("JUnitTestUser");
+	when(securityContext.getAuthentication()).thenReturn(authentication);
+	org.springframework.security.core.context.SecurityContextHolder.setContext(securityContext);
+}
+```
+
+```java
+//Please remove unnecessary stubbings or use 'lenient' strictness. More info: javadoc for UnnecessaryStubbingException class.
+private void request(String payLoad) throws java.io.IOException {
+    // Mock behavior for HttpServletRequest
+    HttpServletRequest request = mock(HttpServletRequest.class);
+    JsonRequestWrapper jsonRequestWrapper = new JsonRequestWrapper(request, payLoad);
+    ServletInputStream servletInputStream = jsonRequestWrapper.getInputStream();
+    lenient().when(request.getInputStream()).thenReturn(servletInputStream);
+}
+
+public class JsonRequestWrapper extends HttpServletRequestWrapper {
+    private final String jsonRequestBody;
+    public JsonRequestWrapper(HttpServletRequest request, String jsonRequestBody) {
+        super(request); this.jsonRequestBody = jsonRequestBody;
+    }
+    @Override
+    public ServletInputStream getInputStream() throws IOException {
+        final ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(jsonRequestBody.getBytes());
+        return new ServletInputStream() {
+            public int read() throws IOException {
+                return byteArrayInputStream.read();
+            }
+            @Override
+            public boolean isFinished() {
+                return false;
+            }
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+            @Override
+            public void setReadListener(ReadListener readListener) {
+                // Implement as needed
+            }
+        };
+    }
+    @Override
+    public BufferedReader getReader() throws IOException {
+        return new BufferedReader(new InputStreamReader(this.getInputStream()));
     }
 }
 ```
