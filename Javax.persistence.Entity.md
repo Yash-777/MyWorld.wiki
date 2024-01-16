@@ -1,3 +1,59 @@
+#### Log4jdbc to Log SQL Queries <sup>[stackoverflow post](https://stackoverflow.com/q/52376778/5081877)</sup>
+
+ 1. [Candrews](https://github.com/candrews/log4jdbc-spring-boot-starter) `com.integralblue`
+
+```xml
+<dependency>
+  <groupId>com.integralblue</groupId>
+  <artifactId>log4jdbc-spring-boot-starter</artifactId>
+  <version>2.0.0</version>
+</dependency>
+```
+
+```properties
+hibernate.type:TRACE;
+hibernate.format_sql:true;
+hibernate.show_sql:true;
+logging.level.org.hibernate.SQL:DEBUG;
+logging.level.org.hibernate.type:TRACE;
+```
+
+> Loading class `com.mysql.jdbc.Driver'. This is deprecated. The new driver class is `com.mysql.cj.jdbc.Driver'. The driver is automatically registered via the SPI and manual loading of the driver class is generally unnecessary.
+
+you can set correct driver by the follwing properties.
+
+```properties
+log4jdbc.drivers=com.mysql.cj.jdbc.Driver  
+log4jdbc.auto.load.popular.drivers=false
+```
+
+ 2. `org.bgee.log4jdbc-log4j2`
+
+<table>
+  <tr>
+    <th>`org.bgee.log4jdbc-log4j2`</th>
+    <th>`net.disy.oss` [forked from org.bgee.log4jdbc-log4j2](https://github.com/DisyInformationssysteme/log4jdbc) </th>
+  </tr>
+  <tr>
+<td><pre><code>
+&lt;dependency&gt;
+  &lt;groupId&gt;org.bgee.log4jdbc-log4j2&lt;/groupId&gt;
+  &lt;artifactId&gt;log4jdbc-log4j2-jdbc4.1&lt;/artifactId&gt;
+  &lt;version&gt;[INSERT VERSION HERE]&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre></td>
+<td><pre><code>
+&lt;dependency&gt;
+  &lt;groupId&gt;net.disy.oss&lt;/groupId&gt;
+  &lt;artifactId&gt;log4jdbc&lt;/artifactId&gt;
+  &lt;version&gt;3.0.0&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre></td>
+  </tr>
+</table>
+
+----
+
 #### [Transaction Management in DBMS](https://www.du.ac.in/du/uploads/departments/Operational%20Research/24042020_Transaction%20Management%20in%20DBMS.pdf)
 
 A transaction is a set of logically related operations.
@@ -92,9 +148,116 @@ Caching is all about application performance optimization and it sits between yo
  
 One of the primary concerns of mappings between a database and our Java application is performance.  This is the common concern of the all guys who working with hibernate and spent the more time in ORM tools for performance-enhancing changes to particular queries and retrievals.
 
-| Hibernate cache | [Image](https://hazelcast.com/glossary/hibernate-second-level-cache/) |
+| Hibernate cache | [Image](https://hazelcast.com/glossary/hibernate-second-level-cache/), [stackoverflow](https://stackoverflow.com/a/23454195/5081877) |
 | :-- | :-- |
-| <ul> <li> **First Level Cache** (L1 cache): Hibernate first level cache is associated with the Session object. <br />    - This cache only works at a session level, meaning each session object caches data independently, so there is no sharing of cached data across sessions, and the cached data is deleted when the session closes. <br /> <li> **Second Level Cache** (L2 cache): Hibernate Second Level cache is disabled by default but we can enable it through configuration. **Ehcache** as a [plug-in second-level cache for Hibernate](https://www.ehcache.org/documentation/2.8/integrations/hibernate.html) – Automatically cache common queries in memory to substantially lower latency. <br />    - A second-level cache improves application performance with regard to persistence for all sessions created with the same session factory. With a second-level cache, a request for an object can be served by the cache, even if the request is executed from multiple sessions, with much lower latency than if the request went to the database. <br /> <li> **Query Cache**: Hibernate can also cache result set of a query. <br />    - This makes the cache only useful for repeated queries in the same session. </ul> | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/a3e96196-69ea-482b-af4e-e55dc8900492) |
+| <ul> <li> **First Level Cache** (L1 cache): Hibernate first level cache is associated with the Session object. <br />    - This cache only works at a session level, meaning each session object caches data independently, so there is no sharing of cached data across sessions, and the cached data is deleted when the session closes. <br /> <li> **Second Level Cache** (L2 cache): Hibernate Second Level cache is disabled by default but we can enable it through configuration. **Ehcache** as a [plug-in second-level cache for Hibernate](https://www.ehcache.org/documentation/2.8/integrations/hibernate.html) – Automatically cache common queries in memory to substantially lower latency. <br />    - A second-level cache improves application performance with regard to persistence for all sessions created with the same session factory. With a second-level cache, a request for an object can be served by the cache, even if the request is executed from multiple sessions, with much lower latency than if the request went to the database. <br /> <li> **Query Cache**: Hibernate can also cache result set of a query. <br />    - This makes the cache only useful for repeated queries in the same session. </ul> | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/a3e96196-69ea-482b-af4e-e55dc8900492)<br/><br/><br/><br/> ![](https://i.stack.imgur.com/HQ62Q.jpg) |
+
+<details>
+  <summary>DataBase - DataSourceConfig</summary>
+  
+```java
+@Configuration
+@EnableTransactionManagement
+@EnableJpaRepositories(
+  entityManagerFactoryRef = "rdbmsEntityManager",
+  transactionManagerRef = "transactionManager",
+  basePackages = { "com.github.myworld.repositories" }
+)
+@ConditionalOnProperty(value = "datasourceType", havingValue = "RDBMS", matchIfMissing = false)
+public class DataSourceConfig2 {
+    
+    static String packagesToScan = "com.github.myworld.entities";
+    static boolean useL2Cache = false, useQueryCache = false;
+    
+    @Autowired
+    Environment env;
+
+//    @Bean
+//    @ConfigurationProperties(prefix = "app.datasource.myworld")
+//    public DataSourceProperties getDataSourceProperties() {
+//        //spring.jpa.properties.hibernate.dialect = org.hibernate.dialect.MySQL8Dialect
+//        return new DataSourceProperties();
+//    }
+    
+    /*
+app.datasource.myworld.url=jdbc:mysql://localhost:3306/flywaydb?createDatabaseIfNotExist=true
+app.datasource.myworld.username=root
+app.datasource.myworld.password=root
+app.datasource.myworld.driver-class-name=com.mysql.cj.jdbc.Driver
+     */
+    @Bean(name = "hikariDataSource")
+    public DataSource getDataSourceHikariConfig() {
+        String propertiesPrefix = "app.datasource.myworld.";
+        String jdbcURL         = env.getProperty(propertiesPrefix+"url",               String.class);
+        String driverClassName = env.getProperty(propertiesPrefix+"driver-class-name", String.class);
+        String username = env.getProperty(propertiesPrefix+"username",                 String.class);
+        String password = env.getProperty(propertiesPrefix+"password",                 String.class);
+        
+        com.zaxxer.hikari.HikariConfig hikariConfig = new com.zaxxer.hikari.HikariConfig();
+        hikariConfig.setJdbcUrl( jdbcURL );
+        hikariConfig.setDriverClassName( driverClassName );
+        hikariConfig.setUsername( username );
+        hikariConfig.setPassword( password );
+        
+        hikariConfig.setConnectionTimeout(10000L); 
+        hikariConfig.setIdleTimeout(10000L); 
+        hikariConfig.setMaxLifetime(1000L); 
+        hikariConfig.setKeepaliveTime(1000L);
+        hikariConfig.setMaximumPoolSize(100);
+        hikariConfig.setMinimumIdle(30);
+        
+        return new com.zaxxer.hikari.HikariDataSource( hikariConfig );
+        // return getDataSourceProperties().initializeDataSourceBuilder().type(HikariDataSource.class).build();
+    }
+
+    @Bean
+    public LocalContainerEntityManagerFactoryBean rdbmsEntityManager() { // entityManagerFactoryRef = "rdbmsEntityManager"
+        LocalContainerEntityManagerFactoryBean em = new LocalContainerEntityManagerFactoryBean();
+        em.setDataSource(     getDataSourceHikariConfig() );
+        em.setPackagesToScan( packagesToScan );
+        
+        HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+        em.setJpaVendorAdapter(vendorAdapter);
+        
+        HashMap<String, Object> properties = new HashMap<>();
+        //properties.put("hibernate.allow_update_outside_transaction",true);
+        properties.put("hibernate.hbm2ddl.auto", env.getProperty("hibernate.hbm2ddl.auto"));
+        properties.put("hibernate.dialect", env.getProperty("hibernate.dialect"));
+        
+        // With the following two properties, we’ll tell Hibernate that L2 caching is enabled, and give it the name of the region factory class
+        if ( useL2Cache ) { // https://www.baeldung.com/hibernate-second-level-cache
+            properties.put("hibernate.cache.use_second_level_cache", true);
+            properties.put("hibernate.cache.region.factory_class", "org.hibernate.cache.ehcache.EhCacheRegionFactory");// Impl of RegionFactory
+            
+            if ( useQueryCache ) {
+                properties.put("hibernate.cache.use_query_cache", true);
+            }
+        }
+        
+        em.setJpaPropertyMap(properties);
+        return em;
+    }
+    @Bean
+    public PlatformTransactionManager transactionManager() { // transactionManagerRef = "transactionManager"
+        JpaTransactionManager transactionManager = new JpaTransactionManager();
+        transactionManager.setEntityManagerFactory( rdbmsEntityManager().getObject() );
+        return transactionManager;
+    }
+    
+    // JDBC style - Template's provide implementation of JdbcOperations
+    @Bean
+    public JdbcTemplate jdbcTemplate() {
+        return new JdbcTemplate( getDataSourceHikariConfig() );
+    }
+    
+    @Bean
+    public NamedParameterJdbcTemplate namedParameterJdbcTemplate() {
+        return new NamedParameterJdbcTemplate( getDataSourceHikariConfig() );
+    }
+}
+```
+
+</details>
 
 ----
 
