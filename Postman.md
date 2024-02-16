@@ -18,12 +18,13 @@ By using `pre-request scripts` we can change the variable values, parameters, he
 ```
 
 ------
+------
 
-> `Writing pre-request scripts`
+#### `Writing pre-request scripts`
 
   ![](https://i.stack.imgur.com/nHd1E.png)
 
-```
+```javascript
 pm.collectionVariables.set("dynamic_key", "key1");
 pm.collectionVariables.set("dynamic_val", "val1");
 
@@ -32,7 +33,7 @@ console.log('Add variable to JSON body', pm.request.body);
 
 > [postman - how to generate random number in specific range?](https://stackoverflow.com/questions/48750493/postman-how-to-generate-random-number-in-specific-range)
 
-```
+```javascript
 Pre-req
 pm.collectionVariables.set ("random_Number_per_Request", _.random (1,1000));
 
@@ -42,18 +43,43 @@ Body
 
 > Add Query Params `GET: ps://postman-echo.com/get`
 
-```
+```javascript
 pm.request.addQueryParams("foo=bar");
 ```
 
 > Adding Variable to JOSN Body `POST: http://postman-echo.com/post`
 
-```
+```javascript
 // Setting the "Signature" collection variable to "encryption"
 pm.collectionVariables.set("Signature", "encryption");
 ```
 
--------
+> pre-request script in Postman that removes comments (`uses a regular expression to remove both single-line (//) and multi-line (/* */)`) from a JSON payload:
+
+```javascript
+// Get the current request body
+var requestBody = pm.request.body;
+
+// Check if the content type is JSON
+if (requestBody && requestBody.mode === 'raw' && requestBody.options && requestBody.options.raw.language === 'json') {
+    // Remove comments from JSON payload
+    var sanitizedBody = removeCommentsFromJSON(requestBody.raw);
+
+    // Set the modified payload back to the request body
+    pm.request.body.raw = sanitizedBody;
+}
+
+// Function to remove comments from JSON
+function removeCommentsFromJSON(jsonString) {
+    // Use regular expression to remove single-line and multi-line comments
+    var sanitizedJSON = jsonString.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+
+    return sanitizedJSON;
+}
+```
+
+------
+------
 
 #### TESTS - EnvironmentVariable
 
