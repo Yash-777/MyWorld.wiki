@@ -57,16 +57,22 @@ pm.collectionVariables.set("Signature", "encryption");
 > pre-request script in Postman that removes comments (`uses a regular expression to remove both single-line (//) and multi-line (/* */)`) from a JSON payload:
 
 ```javascript
-// Get the current request body
-var requestBody = pm.request.body;
+// Get the Content-Type header value
+var contentTypeHeader = pm.request.headers.get('Content-Type');
 
-// Check if the content type is JSON
-if (requestBody && requestBody.mode === 'raw' && requestBody.options && requestBody.options.raw.language === 'json') {
-    // Remove comments from JSON payload
-    var sanitizedBody = removeCommentsFromJSON(requestBody.raw);
+// Check if the Content-Type is JSON
+if (contentTypeHeader && contentTypeHeader.includes('application/json')) {
+    // Get the current request body
+    var requestBody = pm.request.body;
 
-    // Set the modified payload back to the request body
-    pm.request.body.raw = sanitizedBody;
+    // Check if the request body is in raw mode
+    if (requestBody && requestBody.mode === 'raw') {
+        // Remove comments from JSON payload
+        var sanitizedBody = removeCommentsFromJSON(requestBody.raw);
+
+        // Set the modified payload back to the request body
+        pm.request.body.raw = sanitizedBody;
+    }
 }
 
 // Function to remove comments from JSON
