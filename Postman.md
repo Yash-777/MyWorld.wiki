@@ -7,54 +7,46 @@ By using `pre-request scripts` we can change the variable values, parameters, he
 
 > Request Body - raw 
 
- ![](https://i.stack.imgur.com/H5mdL.png)
+<table>
+  <tr>
+    <th>Writing pre-request scripts</th>
+    <th>Images</th>
+  </tr>
 
-```json
+  <tr>
+    <td>
+<pre><code>
 {
-	"locale": "en_US",
-	"key"   : "{{dynamic_key}}",
-	"value" : "{{dynamic_val}}"
+    "locale": "en_US",
+    "key"   : "{{dynamic_key}}",
+    "value" : "{{dynamic_val}}"
 }
-```
-
-------
-------
-
-#### `Writing pre-request scripts`
-
-  ![](https://i.stack.imgur.com/nHd1E.png)
-
-```javascript
+</code></pre>
+</td>
+    <td> <image src="https://i.stack.imgur.com/H5mdL.png" /></td>
+  </tr>
+  <tr>
+    <td>
+<pre><code>
 pm.collectionVariables.set("dynamic_key", "key1");
 pm.collectionVariables.set("dynamic_val", "val1");
 
 console.log('Add variable to JSON body', pm.request.body);
-```
+</code></pre>
+</td>
+    <td> <image src="https://i.stack.imgur.com/nHd1E.png" /></td>
+  </tr>
+</table>
 
-> [postman - how to generate random number in specific range?](https://stackoverflow.com/questions/48750493/postman-how-to-generate-random-number-in-specific-range)
+#### [Re-using pre-request scripts](https://learning.postman.com/docs/writing-scripts/pre-request-scripts/#re-using-pre-request-scripts)
 
-```javascript
-Pre-req
-pm.collectionVariables.set ("random_Number_per_Request", _.random (1,1000));
-
-Body
-"randomNumber": "{{random_Number_per_Request}}",
-```
-
-> Add Query Params `GET: ps://postman-echo.com/get`
-
-```javascript
-pm.request.addQueryParams("foo=bar");
-```
-
-> Adding Variable to JOSN Body `POST: http://postman-echo.com/post`
-
-```javascript
-// Setting the "Signature" collection variable to "encryption"
-pm.collectionVariables.set("Signature", "encryption");
-```
-
+> [!IMPORTANT]
 > pre-request script in Postman that removes comments (`uses a regular expression to remove both single-line (//) and multi-line (/* */)`) from a JSON payload:
+
+You can _**add pre-request scripts to entire collections and folders within collections**_. In both cases, your pre-request script will run before every request in the collection or direct child request in the folder. This allows you to define commonly used pre-processing or debugging steps you need to execute for multiple requests.
+
+<details>
+  <summary>pre-request scripts to entire collections and folders within collections</summary>
 
 ```javascript
 // Get the Content-Type header value
@@ -84,7 +76,33 @@ function removeCommentsFromJSON(jsonString) {
 }
 ```
 
-------
+</details>
+
+----
+
+> [postman - how to generate random number in specific range?](https://stackoverflow.com/questions/48750493/postman-how-to-generate-random-number-in-specific-range)
+
+```javascript
+Pre-req
+pm.collectionVariables.set ("random_Number_per_Request", _.random (1,1000));
+
+Body
+"randomNumber": "{{random_Number_per_Request}}",
+```
+
+> Add Query Params `GET: ps://postman-echo.com/get`
+
+```javascript
+pm.request.addQueryParams("foo=bar");
+```
+
+> Adding Variable to JOSN Body `POST: http://postman-echo.com/post`
+
+```javascript
+// Setting the "Signature" collection variable to "encryption"
+pm.collectionVariables.set("Signature", "encryption");
+```
+
 ------
 
 #### TESTS - EnvironmentVariable
@@ -92,26 +110,55 @@ function removeCommentsFromJSON(jsonString) {
 ```
 postman.setEnvironmentVariable("token", postman.getResponseHeader("authorization"));
 
-
 Header:
 Authorization: {{token))
 ```
 
-```
-Auth: Basic
+<table>
+  <tr>
+    <th>Request</th>
+    <th>Authorization</th>
+    <th>Headers</th>
+    <th>Body Formdata</th>
+	<th>Tests</th>
+  </tr>
+  <tr>
+  <td>POST</td>
+  <td>No Auth</td>
+  <td><pre><code>
+content-type 
+: 
+application/x-www-form-urlencoded
+  </code></pre></td>
+    <td><pre><code>
     User Name: XXXXX
     Password:  XXXXX
-
-Tests:
+</code></pre></td>
+    <td><pre><code>
 var a = pm.response.headers.get("Set-Cookie");
 pm.environment.set("session ID", a);
 pm.test("response is ok", function () {
     pm.response.to.have.status(200);
 });
 
-Header:
+postman.setEnvironmentVariable("token", postman.getResponseHeader("authorization"));
+</code></pre></td>
+  </tr>
+
+  <tr>
+  <td>GET | POST</td>
+  <td>Inherit Auth from parent</td>
+  <td><pre><code>
+content-type : application/json
 Cookie : {{session ID}}
-```
+
+Authorization : {{token}}
+</code></pre></td>
+  <td>-</td>
+    <td>-</td>
+
+  </tr>
+</table>
 
 -----
 
