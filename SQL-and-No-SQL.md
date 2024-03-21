@@ -409,3 +409,75 @@ Select * from Students s
     ON s.age = t.age;
 ```
 
+-----
+
+
+
+#### Update <sup>[`copilot.microsoft.com`](https://copilot.microsoft.com/)</sup>
+
+<table ><tbody ><tr></tr><tr><td><details >
+<summary><h6>Updating data in a MySQL table using a subquery. <sup>Vehicle Number Plates change from <b>TS to TG</b> </sup></h6>
+
+MySQL Error Code: 1093. You can't specify target table 'Title' for update in FROM clause: `The MySQL error code 1093 occurs when you try to update a table using a subquery that references the same table in the FROM clause.`
+```sql
+UPDATE `Title` SET `NextTitle_Id` = (select id from Title where code = 'ADV') WHERE (`Code` = 'TL')
+-- Solution
+UPDATE Title AS t1 JOIN Title AS t2 ON t2.Code = 'TL' SET t1.NextTitle_Id = t2.id WHERE t1.Code = 'ADV';
+```
+
+</summary><hr>
+<h6></h6>
+<OL>Workarounds to overcome this limitation:
+<li> Join the Table to Itself: <i>Instead of using a subquery, join the table to itself. This way, MySQL treats them as separate entities.</i>
+
+ ```sql
+UPDATE Title AS t1
+  JOIN Title AS t2 ON t1.Code = 'STL'
+    SET t1.SucceedingTitle_Id = t2.id
+  WHERE t1.Code = 'ADV';
+```
+
+<li> Nested Subquery in the FROM Clause: <i>Create a nested subquery in the FROM clause to create an implicit temporary table.</i> Example (not recommended for large datasets due to performance):
+
+```sql
+UPDATE Title
+SET SucceedingTitle_Id = (
+    SELECT id FROM (SELECT id FROM Title WHERE code = 'ADV') AS x
+)
+WHERE Code = 'STL';
+```
+
+
+<li> Adjust Optimizer Behavior (Not Recommended): <i>Starting from MySQL 5.7.6, the optimizer may still optimize out the subquery even with the nested subquery approach.</i> You can disable this behavior using the optimizer_switch variable, but it’s not recommended for long-term use:
+
+```sql
+SET optimizer_switch = 'derived_merge=off';
+UPDATE Title
+SET SucceedingTitle_Id = (
+    SELECT id FROM (SELECT id FROM Title WHERE code = 'ADV') AS x
+)
+WHERE Code = 'STL';
+```
+
+</details></td></tr></tbody>
+</table>
+
+
+----
+
+<table ><tbody ><tr></tr><tr><td><details >
+<summary><h6> Sample Code </h6>
+
+```sql
+```
+
+</summary><hr>
+<h6>Full Code</h6>
+
+ ```sql
+
+```
+</details></td></tr></tbody>
+</table>
+
+----
