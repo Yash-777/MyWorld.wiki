@@ -46,7 +46,7 @@ console.log('Add variable to JSON body', pm.request.body);
 You can _**add pre-request scripts to entire collections and folders within collections**_. In both cases, your pre-request script will run before every request in the collection or direct child request in the folder. This allows you to define commonly used pre-processing or debugging steps you need to execute for multiple requests.
 
 <details>
-  <summary>pre-request scripts to entire collections and folders within collections</summary>
+  <summary><b>pre-request scripts</b>: to entire collections and folders within collections. <b>Remove Comments in payload</b></summary>
 
 ```javascript
 // Get the Content-Type header value
@@ -68,6 +68,32 @@ if (contentTypeHeader && contentTypeHeader.includes('application/json')) {
 }
 
 // Function to remove comments from JSON
+function removeCommentsFromJSON(jsonString) {
+    // Use regular expression to remove single-line and multi-line comments
+    var sanitizedJSON = jsonString.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
+
+    return sanitizedJSON;
+}
+```
+
+</details>
+
+
+<details>
+  <summary><b>pre-request scripts</b>: <b>Remove Comments in payload and update payload with by adding properties</b></summary>
+
+```javascript
+// Parse the JSON string from the request body
+let jsonStr_withoutComments = removeCommentsFromJSON(pm.request.body.raw);
+let jsonObj = JSON.parse( jsonStr_withoutComments );
+
+// Add or update the property
+jsonObj["companyId"] = "VorwerkTMPL";
+
+// Convert the JSON object back to a string
+pm.request.body.raw = JSON.stringify(jsonObj);
+
+ // Function to remove comments from JSON
 function removeCommentsFromJSON(jsonString) {
     // Use regular expression to remove single-line and multi-line comments
     var sanitizedJSON = jsonString.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '');
