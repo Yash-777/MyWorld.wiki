@@ -45,6 +45,35 @@ _**@Entity UserTable**_ : _**If you are using `native SQL queries or the JDBC te
  * If any operation within the transaction fails, a rollback is triggered.
  * The first-level cache, which holds the persistent state of entities, is reverted to its previous state before the transaction started.
 
+
+-----
+
+> DeadLock and LockwaitTimeout
+
+```sql
+-- These will normally show you the full sql for the query that is locking.
+show full processlist;
+
+-- Check your database transaction isolation level in MySQL: ( REPEATABLE READ is the InnoDB default )
+SELECT @@GLOBAL.transaction_isolation, @@session.transaction_isolation, @@transaction_isolation;
+
+SHOW VARIABLES LIKE 'innodb_buffer_pool_size'; -- 134217728
+
+SHOW VARIABLES LIKE 'innodb_lock_wait_timeout'; --  By default, it’s set to 50 seconds.
+SELECT @@GLOBAL.innodb_lock_wait_timeout, @@session.innodb_lock_wait_timeout, @@innodb_lock_wait_timeout;
+-- You can modify the innodb_lock_wait_timeout value globally or per session.
+SET GLOBAL  innodb_lock_wait_timeout = 50; -- 300 seconds (5 minutes)
+SET SESSION innodb_lock_wait_timeout = 50;
+SET         innodb_lock_wait_timeout = 50;
+```
+
+In Java, the `@Transactional` annotation is typically used to mark a method, class, or interface as transactional, indicating that the method (or methods within the class or interface) should be executed within a **transaction context**.
+
+> [!important]
+> Deadlock found when trying to get lock; try restarting transaction <sup>[karbachinsky.medium.com](https://karbachinsky.medium.com/deadlock-found-when-trying-to-get-lock-try-restarting-transaction-54a3ed118068)</sup>
+
+![](https://miro.medium.com/v2/resize:fit:2000/format:webp/1*gLeZxH6KEjBoZ-CM92L5Ow.gif)
+
 #### Handling Deadlocks in Multi-Transaction Scenarios
 
 Deadlocks can occur when multiple transactions compete for the same resources (e.g., database rows) and end up blocking each other. To mitigate deadlocks, consider the following approaches:
@@ -73,3 +102,68 @@ Deadlocks can occur when multiple transactions compete for the same resources (e
    * If a transaction encounters a deadlock, retry it after a short delay.
    * Be cautious not to create an infinite loop of retries.
 
+<details>
+  <summary><b>RetryJdbcTemplate</b>: Use retry to reattempt to get the lock of DB-Record <sup><a href="https://github.com/Yash-777/MyWorld/wiki/Javax.persistence.Entity">DataSourceConfig</a></sup></summary>
+
+```java
+import org.springframework.dao.DeadlockLoserDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/*
+ * DataSourceConfig file add this to create RetryJdbcTemplate object into spring context.
+@Service
+public class YourService {
+	@Autowired JdbcTemplate      jdbcTemplate;
+	@Autowired RetryJdbcTemplate jdbcTemplate;
+}
+ */
+public class RetryJdbcTemplate extends JdbcTemplate {
+    private static final int MAX_RETRIES = 3;
+    private static final long WAIT_TIME_MS = 100; // Adjust as needed
+    
+    public RetryJdbcTemplate() {
+        super();
+    }
+
+    public RetryJdbcTemplate(javax.sql.DataSource dataSource) {
+        super(dataSource);
+    }
+
+    @Override
+    public int update(String sql) {
+        return doWithRetry(() -> super.update(sql));
+    }
+
+    @Override
+    public int update(String sql, Object... args) {
+        return doWithRetry(() -> super.update(sql, args));
+    }
+
+    private int doWithRetry(Operation operation) {
+        int retries = 0;
+        while (true) {
+            try {
+                return operation.execute();
+            } catch (DeadlockLoserDataAccessException e) {
+            	System.err.println("Retry :"+ e.getLocalizedMessage());
+            	//e.printStackTrace();
+                if (retries < MAX_RETRIES) {
+                    retries++;
+                    try {
+                        Thread.sleep(WAIT_TIME_MS);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else {
+                    throw e; // If retries exceeded, rethrow the exception
+                }
+            }
+        }
+    }
+    private interface Operation {
+        int execute();
+    }
+}
+```
+
+</details>
