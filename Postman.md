@@ -1,3 +1,23 @@
+#### [Defining variables in scripts](https://learning.postman.com/docs/sending-requests/variables/variables/#defining-variables-in-scripts)
+
+| [Variable scopes](https://learning.postman.com/docs/sending-requests/variables/variables/#variable-scopes) |  |
+| :--: | :--: |
+| <image src="https://github.com/Yash-777/MyWorld/assets/17373064/08d44d31-1f51-4afb-a0ea-eb608d220e8b" width=1500 height=300 /> | Postman supports variables at different scopes, allowing you to tailor your processing to a variety of development, testing, and collaboration tasks. Scopes in Postman relate to the different contexts that your requests run in, and different variable scopes are suited to different tasks. |
+
+<!--StartFragment-->
+
+You can set variables programmatically in your request scripts.
+
+Method | Use-case | Example
+-- | -- | --
+**`pm.globals`** | Use to define a global variable. | `pm.globals.set("variable_key", "variable_value");`
+**`pm.collectionVariables`** | Use to define a collection variable. | `pm.collectionVariables.set("variable_key", "variable_value");`
+**`pm.environment`** | Use to define an environment variable <br/>in the currently selected environment. | `pm.environment.set("variable_key", "variable_value");`
+**`pm.variables`** | Use to define a local variable. | `pm.variables.set("variable_key", "variable_value");`
+**`unset`** | You can use unset to remove a variable. | `pm.environment.unset("variable_key");`
+
+<!--EndFragment-->
+
 
 #### Pre-request Script <sup>[Add variable to JSON body](https://www.postman.com/postman/workspace/postman-answers/request/9215231-c85a1e86-f643-4648-b125-ebea1c5d782b)</sup> [`stackoverflow post`](https://stackoverflow.com/a/77182495/5081877)
 
@@ -196,3 +216,13 @@ Authorization : {{token}}
 
 
 
+
+[Defining variables in scripts](https://learning.postman.com/docs/sending-requests/variables/variables/#defining-variables-in-scripts)
+You can set variables programmatically in your request scripts.
+
+Method	Use-case	Example
+pm.globals	Use to define a global variable.	pm.globals.set("variable_key", "variable_value");
+pm.collectionVariables	Use to define a collection variable.	pm.collectionVariables.set("variable_key", "variable_value");
+pm.environment	Use to define an environment variable in the currently selected environment.	pm.environment.set("variable_key", "variable_value");
+pm.variables	Use to define a local variable.	pm.variables.set("variable_key", "variable_value");
+unset	You can use unset to remove a variable.	pm.environment.unset("variable_key");
