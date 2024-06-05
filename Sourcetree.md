@@ -1,5 +1,5 @@
 
-#### Generate SSH key locally. 
+#### Generate SSH key locally. `ssh-keygen -t rsa` or `ssh-keygen`
 
 ```
 $ ssh-keygen
@@ -36,10 +36,11 @@ Please make sure you have the correct access rights and the repository exists.
 
 ----
 
-> **GITLAB**
+> **GITLAB** `Edit Profile - SSH Keys - Add new key`
 
- * Add an SSH key(**`public key`**) for secure access to GitLab. Learn more.
+ * Add an SSH key(**`public key (yashGit.pub)`**) for secure access to GitLab. Learn more.
  * When you add private key leads to following error in GitLab UI
+
 	```
 	The form contains the following errors:
 	Key type is forbidden. Must be RSA, ECDSA, ED25519, ECDSA_SK, or ED25519_SK
@@ -61,4 +62,5 @@ When you get the following error make sure to add `SSH key` in GITLab UI.
   Please make sure you have the correct access rights and the repository exists.
   ```
 
+> **SourceTree** - Tools - Add SSH key - Select an SSH key file to load (OpenSSH key format) **`yashGit.pub`**
 
