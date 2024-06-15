@@ -1,38 +1,90 @@
 
-#### Generate SSH key locally. `ssh-keygen -t rsa` or `ssh-keygen`
+#### Git Clone
 
+| Sourcetree - Remote repositories + Add an Account |
+| -- |
+| ![image](https://github.com/Yash-777/MyWorld/assets/17373064/09e6eb2b-ce51-4c0c-bad9-92b41668ac10) |
+
+<details>
+  <summary>HTTPS - Clone using the web URL. <code>https://github.com/Yash-777/commons-lang</code></summary>
+  
+----
+
+| SourceTree - Tools -> Options -> Authentication |
+| -- |
+| ![image](https://github.com/Yash-777/MyWorld/assets/17373064/005e2f34-6aba-47ff-81b7-ae418d2b21f0) |
+
+----
+
+When you access Git Repository with this URL(_**` .git`**_): `https://github.com/Yash-777/commons-lang.git` leads to following error:
 ```
-$ ssh-keygen
-Generating public/private ed25519 key pair.
-Enter file in which to save the key (/c/Users/yash/.ssh/id_edXXXX): yashSSH
+Command: git -c diff.mnemonicprefix=false -c core.quotepath=false --no-optional-locks ls-remote https://github.com/Yash-777/commons-lang.git
+Output: 
+Error: fatal: unable to access 'https://github.com/Yash-777/commons-lang.git/': Failed to connect to github.com port 443 after 21110 ms: Timed out
+```
+----
+
+</details>
+
+
+<details>
+  <summary>SSH - Use a password-protected SSH key. <code>git@github.com:apache/dubbo.git</code>, <code>ssh-keygen -t rsa -f yash777 -C "your_email@example.com"</code></summary>
+
+----
+
+`If you don't have any public SSH keys in your GitHub account`. You can [add a new public key](https://github.com/settings/ssh/new), or try cloning this repository via HTTPS.
+
+**`SSH host key fingerprints`** : SSH keys allow you to establish a secure connection between your computer and GitLab. SSH fingerprints verify that the client is connecting to the correct host.
+
+If you're looking to generate an SSH key pair with a specific filename (yash777) and a passphrase (for added security), you can use the ssh-keygen command with the following steps:
+
+ 1. Open your terminal or command prompt.
+ 2. Use the ssh-keygen command with the -t rsa option to specify RSA as the key type, -f yash777 to specify the filename, and -C to add a comment for your key.
+```bash
+ssh-keygen -t rsa -f yash777 -C "your_email@example.com"
+```
+Replace "your_email@example.com" with your actual email address or any comment you want to add.
+
+ 3. It will prompt you to enter a passphrase. Type in a passphrase that you can remember but is strong enough to protect your private key.
+```mathematica
 Enter passphrase (empty for no passphrase):
 Enter same passphrase again:
-Your identification has been saved in yashSSH
-Your public key has been saved in yashSSH.pub
+```
+ 4. After entering the passphrase, the key pair will be generated, and you'll see output similar to the following:
+```vbnet
+Your identification has been saved in yash777.
+Your public key has been saved in yash777.pub.
 The key fingerprint is:
-SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX yash777@MyID
+SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX user@hostname
 The key's randomart image is:
-+--[ED25519 256]--+
-|  .    ....      |
-|oB+=X .          |
++---[RSA 3072]----+
+|    . .          |
++----[SHA256]-----+
+```
+ 5. The private key (yash777) and public key (yash777.pub) will be saved in the current directory. The private key (yash777) should be kept secure and not shared, while the public key (yash777.pub) can be distributed to systems where you need to authenticate via SSH.
+
+```cmd
+C:\Yashwanth\.ssh>ssh-keygen -t rsa -f yash777 -C "your_email@example.com"
+Generating public/private rsa key pair.
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in yash777
+Your public key has been saved in yash777.pub
+The key fingerprint is:
+SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX your_email@example.com
+The key's randomart image is:
++---[RSA 3072]----+
+|   . .     .oo   |
+|  o . .    .+..  |
+| o ++        o o.|
+|  .oo       .   o|
 +----[SHA256]-----+
 ```
 
-SSH host key fingerprints : SSH keys allow you to establish a secure connection between your computer and GitLab. SSH fingerprints verify that the client is connecting to the correct host.
+----
 
-```
-git -c diff.mnemonicprefix=false -c core.quotepath=false --no-optional-locks fetch --no-tags origin
-remote: 
-remote: ========================================================================
-remote: 
-remote: Your SSH key has expired.
-remote: 
-remote: ========================================================================
-remote: 
-fatal: Could not read from remote repository.
+</details>
 
-Please make sure you have the correct access rights and the repository exists.
-```
 
 ----
 
