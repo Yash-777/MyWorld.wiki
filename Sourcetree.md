@@ -1,6 +1,20 @@
 
 #### Git Clone
 
+When you clone a repository, the files from the remote repository are downloaded to your computer, and a connection is created.
+This connection requires you to add credentials. You can either use SSH or HTTPS. SSH is recommended.
+
+Clone with SSH/HTTPS:
+
+```cmd
+SSH:   git clone git@gitlab.com:gitlab-tests/sample-project.git
+HTTPS: git clone https://gitlab.com/gitlab-tests/sample-project.git
+
+# Clone to Specific Branch # With user as `Yash-777`
+git clone -b <feature-branch-Name> git@gitlab.com:gitlab-tests/sample-project.git
+git clone -b <feature-branch-Name> https://Yash-777@gitlab.com/gitlab-tests/sample-project.git
+```
+
 | Sourcetree - Remote repositories + Add an Account |
 | -- |
 | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/09e6eb2b-ce51-4c0c-bad9-92b41668ac10) |
@@ -102,13 +116,28 @@ The key's randomart image is:
 
 ----
 
+#### [Create New Public and Private Keys](https://www.ionos.com/digitalguide/server/configuration/use-ssh-keys-with-putty/)
+
+Launch `PuTTYgen` from the Windows Programs list and proceed with the following steps.
+
+ * Under "Parameters", increase the "Number of bits in a generated key:" to a minimum value of `2048`.
+ * Under "Actions" / "Generate a public/private key pair", click "Generate".
+ * You will be instructed to move the mouse cursor around within the PuTTY Key Generator window as a randomizer to generate the private key.
+ * Once the key information appears, click "Save private key" under "Actions" / "Save the generated key".
+ * Save the private key to the desktop as "id_rsa.ppk".
+ * The box under "Key" / "Public key for pasting into OpenSSH authorized_keys file:" contains the public key.
+
+ ![](https://www.ionos.com/digitalguide/fileadmin/DigitalGuide/Screenshots_2022/create-new-public-and-private-keys.png)
+
+-----
+
 > **SourceTree** - Tools - Options - SSH Client configuration - **`yashGit.ppk`**
 
-When you get the following error make sure to add `SSH key` in GITLab UI.
+When you get the following error make sure to add `SSH key` in GITLab UI. or Might be `Okta login issue`
 
   ```
   git -c diff.mnemonicprefix=false -c core.quotepath=false --no-optional-locks fetch --prune --no-tags origin
-  git@gitlab.tmecosys.net: Permission denied (publickey).
+  git@gitlab.example.net: Permission denied (publickey).
   fatal: Could not read from remote repository.
   
   Please make sure you have the correct access rights and the repository exists.
