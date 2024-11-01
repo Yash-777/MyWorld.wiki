@@ -1,3 +1,6 @@
+
+----
+
 #### [Defining variables in scripts](https://learning.postman.com/docs/sending-requests/variables/variables/#defining-variables-in-scripts)
 
 | [Variable scopes](https://learning.postman.com/docs/sending-requests/variables/variables/#variable-scopes) |  |
@@ -226,3 +229,251 @@ pm.collectionVariables	Use to define a collection variable.	pm.collectionVariabl
 pm.environment	Use to define an environment variable in the currently selected environment.	pm.environment.set("variable_key", "variable_value");
 pm.variables	Use to define a local variable.	pm.variables.set("variable_key", "variable_value");
 unset	You can use unset to remove a variable.	pm.environment.unset("variable_key");
+
+----
+
+#### Script/Code to generate a Postman collection from a CSV file.
+
+Input file Inbound_Logs.csv
+
+```csv
+"OBJECT ID","REQUEST"
+"123", "{""json"":{""country"":""PL""}"
+"234", "{""json"":{""country"":""PL""}"
+```
+
+<details>
+  <summary><b>Java Code</b> to generate a Postman collection from a CSV file.</summary>
+
+Java, you can use libraries like Apache POI for reading CSV files and Gson for JSON handling
+
+Steps:
+ * Add dependencies for Apache Commons CSV and Gson in your project.
+ * Create a PostmanCollectionGenerator.java file and use the following code.
+
+Required Libraries: You can add these dependencies to your `Maven pom.xml` if using Maven:
+
+```xml
+<dependencies>
+    <!-- Apache Commons CSV -->
+    <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-csv</artifactId>
+        <version>1.9.0</version>
+    </dependency>
+    <!-- Gson -->
+    <dependency>
+        <groupId>com.google.code.gson</groupId>
+        <artifactId>gson</artifactId>
+        <version>2.8.8</version>
+    </dependency>
+</dependencies>
+```
+
+```java
+public class PostmanCollectionGenerator {
+    public static final String PROTOCOL_HTTP = "http", PROTOCOL_HTTPS = "https";
+    
+    static String protocal = PROTOCOL_HTTP;
+    static String headers[] = {"OBJECT ID", "REQUEST"}; // Define expected headers
+    
+    public static void main(String[] args) {
+        String path = "D:\\Python_DataMigration\\";
+        String csvFilePath  = path + "Inbound_Logs.csv";    // Path to your CSV file
+        String jsonFilePath = path + "my_collection.json";  // Output JSON file path
+
+        try {
+            List<Map<String, Object>> requests = readCSV(csvFilePath);
+            Map<String, Object> postmanCollection = createPostmanCollection(requests);
+            writeToJsonFile(postmanCollection, jsonFilePath);
+            System.out.println("Postman collection generated: " + jsonFilePath);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+    
+    // Read CSV file and parse the data
+    private static List<Map<String, Object>> readCSV(String filePath) throws IOException {
+        //CSVFormat csvFormat = CSVFormat.DEFAULT.withHeader(headers);
+        //CSVFormat csvFormat = CSVFormat.DEFAULT.withFirstRecordAsHeader();
+        // Configure CSVFormat to handle headers and skip the header row in data
+        CSVFormat csvFormat = CSVFormat.EXCEL.builder() // Use Excel CSV formatting
+                .setHeader(headers)                     // Define headers manually
+                .setSkipHeaderRecord(true)              // Skip the header row in parsing
+                .build();
+        
+        List<Map<String, Object>> requests = new ArrayList<>();
+        try (FileReader reader = new FileReader(filePath);
+             CSVParser csvParser = new CSVParser(reader, csvFormat)
+        ) {
+            for (CSVRecord record : csvParser) {
+                Map<String, Object> requestData = new LinkedHashMap<>();
+                String objectId = record.get("OBJECT ID");
+                String requestPayload = record.get("REQUEST");
+                requestData.put("object_id", objectId);
+                requestData.put("request_payload", requestPayload);
+                requests.add(requestData);
+            }
+        }
+        return requests;
+    }
+
+    // Create the Postman collection structure
+    private static Map<String, Object> createPostmanCollection(List<Map<String, Object>> requests) {
+        Map<String, Object> postmanCollection = new LinkedHashMap<>(); // To Maintain Insertion Order
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("name", "Generated Collection");
+        info.put("schema", "https://schema.getpostman.com/json/collection/v2.1.0/collection.json");
+        postmanCollection.put("info", info);
+
+        List<Map<String, Object>> items = new ArrayList<>();
+        for (Map<String, Object> requestData : requests) {
+            String objectId = (String) requestData.get("object_id");
+            String requestPayload = (String) requestData.get("request_payload");
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("name", "Request for Header " + headers[0]);
+
+            Map<String, Object> request = new LinkedHashMap<>();
+
+            // Headers
+            List<Map<String, String>> headers = new ArrayList<>();
+            addHeader(headers, "Authorization", "{{token}}",        "text");
+            addHeader(headers, "Cookie",        "{{session ID}}",   "text");
+            addHeader(headers, "Content-Type",  "application/json", "text");
+            //addHeader(headers, "User-Agent",    "PostmanRuntime/7.42.0", "text");
+
+            // URL
+            Map<String, Object> url = new LinkedHashMap<>();
+            url.put("raw", "{{host}}/client/participant/" + objectId);
+            url.put("protocol", Arrays.asList( protocal ));
+            url.put("host",     Arrays.asList("{{host}}"));
+            url.put("path",     Arrays.asList("client", "participant", objectId));
+
+            // Body
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("mode", "raw");
+            body.put("raw", requestPayload);
+            
+            request.put("method", protocal);
+            request.put("header", headers);
+            request.put("url", url);
+            request.put("body", body);
+
+            item.put("request", request);
+            
+            item.put("response", new ArrayList<>()); // Empty response array
+            items.add(item);
+        }
+
+        postmanCollection.put("item", items);
+        return postmanCollection;
+    }
+    private static void addHeader(List<Map<String, String>> headers, String key, String value, String type) {
+        Map<String, String> header = new LinkedHashMap<>();
+        header.put("key", key);
+        header.put("value", value);
+        header.put("type", type);
+        
+        headers.add(header);
+    }
+    // Write the generated Postman collection to a JSON file
+    private static void writeToJsonFile(Map<String, Object> postmanCollection, String filePath) throws IOException {
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        try (FileWriter writer = new FileWriter(filePath)) {
+            gson.toJson(postmanCollection, writer);
+        }
+    }
+}
+```
+
+
+</details>
+
+<details>
+  <summary><b>Python script’s</b> functionality to generate a Postman collection from a CSV file.</summary>
+
+1. Installed Python (x64) (3.12.0)
+2. Environment Path = 
+   * C:\Program Files\Python312
+   * C:\Program Files\Python312\Scripts
+3. Install the required
+  * pip install pandas
+  * pip install json
+4. Executed the python script from the file inbound.py
+
+```py
+import pandas as pd
+import json
+
+def generate_postman_collection(excel_file):
+    # Read the Excel file
+    df = pd.read_csv(excel_file)
+    
+    # Initialize the Postman collection structure
+    postman_collection = {
+        "info": {
+            "name": "Generated Collection",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+        },
+        "item": []
+    }
+    
+    # Loop through the rows in the Excel file
+    for index, row in df.iterrows():
+        object_id = row['OBJECT ID']
+        request_payload = row['REQUEST']
+        # You can include more fields based on your columns
+
+        # Construct the API URL
+        api_url = f"{{host}}/client/participant/{object_id}"
+
+        # Construct the Postman request
+        request_data = {
+            "name": f"Request for OBJECT ID {object_id}",
+            "request": {
+                "method": "PUT",  # Assuming POST request, adjust based on your need
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "{{token}}",
+                        "type": "text"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json",
+                        "type": "text"
+                    }
+                ],
+                "url": {
+                    "raw": api_url,
+                    "host": ["{{host}}"],
+                    "path": ["client", "participant", f"{object_id}"]
+                },
+                "body": {
+                    "mode": "raw",
+                    "raw":request_payload  # Use the raw JSON directly
+                }
+            }
+        }
+
+        # Append each request to the Postman collection
+        postman_collection['item'].append(request_data)
+    
+    # Save the Postman collection as a JSON file
+    with open('postman_collection.json', 'w') as f:
+        json.dump(postman_collection, f, indent=4)
+
+    print("Postman collection generated: postman_collection.json")
+
+# Usage example:
+excel_file = 'D:\\Python_DataMigration\\Inbound_Logs.csv'  # Path to your Excel file
+generate_postman_collection(excel_file)
+```
+
+5. Executed the python file using command `python filename.py`
+
+
+</details>
+
+-----
