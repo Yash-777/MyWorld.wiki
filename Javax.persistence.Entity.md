@@ -152,8 +152,10 @@ One of the primary concerns of mappings between a database and our Java applicat
 | :-- | :-- |
 | <ul> <li> **First Level Cache** (L1 cache): Hibernate first level cache is associated with the Session object. <br />    - This cache only works at a session level, meaning each session object caches data independently, so there is no sharing of cached data across sessions, and the cached data is deleted when the session closes. <br /> <li> **Second Level Cache** (L2 cache): Hibernate Second Level cache is disabled by default but we can enable it through configuration. **Ehcache** as a [plug-in second-level cache for Hibernate](https://www.ehcache.org/documentation/2.8/integrations/hibernate.html) – Automatically cache common queries in memory to substantially lower latency. <br />    - A second-level cache improves application performance with regard to persistence for all sessions created with the same session factory. With a second-level cache, a request for an object can be served by the cache, even if the request is executed from multiple sessions, with much lower latency than if the request went to the database. <br /> <li> **Query Cache**: Hibernate can also cache result set of a query. <br />    - This makes the cache only useful for repeated queries in the same session. </ul> | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/a3e96196-69ea-482b-af4e-e55dc8900492)<br/><br/><br/><br/> ![](https://i.stack.imgur.com/HQ62Q.jpg) |
 
+------
+
 <details>
-  <summary>DataBase - DataSourceConfig</summary>
+  <summary>DataBase - <b>DataSourceConfig</b></summary>
   
 ```java
 @Configuration
@@ -253,6 +255,73 @@ app.datasource.myworld.driver-class-name=com.mysql.cj.jdbc.Driver
     @Bean
     public NamedParameterJdbcTemplate namedParameterJdbcTemplate() {
         return new NamedParameterJdbcTemplate( getDataSourceHikariConfig() );
+    }
+}
+```
+
+</details>
+
+<details>
+  <summary>DataBase - <b>RetryJdbcTemplate extends JdbcTemplate</b></summary>
+ 
+ 
+```java
+import org.springframework.dao.DeadlockLoserDataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/*
+ * DataSourceConfig file add this to create RetryJdbcTemplate object into spring context.
+@Service
+public class YourService {
+	@Autowired JdbcTemplate      jdbcTemplate;
+	@Autowired RetryJdbcTemplate jdbcTemplate;
+}
+ */
+public class RetryJdbcTemplate extends JdbcTemplate {
+    private static final int MAX_RETRIES = 3;
+    private static final long WAIT_TIME_MS = 100; // Adjust as needed
+    
+    public RetryJdbcTemplate() {
+        super();
+    }
+
+    public RetryJdbcTemplate(javax.sql.DataSource dataSource) {
+        super(dataSource);
+    }
+
+    @Override
+    public int update(String sql) {
+        return doWithRetry(() -> super.update(sql));
+    }
+
+    @Override
+    public int update(String sql, Object... args) {
+        return doWithRetry(() -> super.update(sql, args));
+    }
+
+    private int doWithRetry(Operation operation) {
+        int retries = 0;
+        while (true) {
+            try {
+                return operation.execute();
+            } catch (DeadlockLoserDataAccessException e) {
+            	System.err.println("Retry :"+ e.getLocalizedMessage());
+            	//e.printStackTrace();
+                if (retries < MAX_RETRIES) {
+                    retries++;
+                    try {
+                        Thread.sleep(WAIT_TIME_MS);
+                    } catch (InterruptedException ignored) {
+                        Thread.currentThread().interrupt();
+                    }
+                } else {
+                    throw e; // If retries exceeded, rethrow the exception
+                }
+            }
+        }
+    }
+    private interface Operation {
+        int execute();
     }
 }
 ```
