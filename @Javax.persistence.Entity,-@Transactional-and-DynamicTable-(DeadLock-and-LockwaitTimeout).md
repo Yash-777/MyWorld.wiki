@@ -353,7 +353,7 @@ public class RetryJdbcTemplate extends JdbcTemplate {
 ------
 
 <details>
-  <summary>DataBase - <b>DataSourceConfig</b></summary>
+  <summary>DataBase - <b>DataSourceConfig.getDataSourceHikariConfig()</b></summary>
   
 ```java
 @Configuration
@@ -454,6 +454,37 @@ app.datasource.myworld.driver-class-name=com.mysql.cj.jdbc.Driver
     public NamedParameterJdbcTemplate namedParameterJdbcTemplate() {
         return new NamedParameterJdbcTemplate( getDataSourceHikariConfig() );
     }
+}
+```
+
+</details>
+
+<details>
+  <summary>DataBase - <b>DataSourceConfig.getHikariCP( timing out Config )</b></summary>
+
+```java
+/*
+* The issue with HikariCP timing out and potential memory leaks when migrating from Java 8 to Java 17 can often be traced to configuration mismatches,
+* changes in Java’s garbage collection and memory management, or compatibility issues with dependencies. By reviewing and adjusting configurations,
+* updating libraries, and diagnosing memory usage, you can address these issues effectively.
+*/
+//@Bean(name = "dataSource")
+public DataSource getHikariCP() { // Configuration Adjustments for HikariCP
+    HikariConfig config = new HikariConfig();
+    config.setJdbcUrl("jdbc:mysql://localhost:3306/dspro?createDatabaseIfNotExist=true"); //("jdbc:mysql://localhost:3306/mydatabase");
+    config.setDriverClassName("com.mysql.cj.jdbc.Driver");
+    config.setUsername("root"); //("user");
+    config.setPassword("root"); //("password");
+    
+    config.setMaximumPoolSize(10); // Adjust based on your needs      100   / 10
+    config.setConnectionTimeout(30000); // Increase timeout if needed 10000 / 30000
+    config.setIdleTimeout(600000); // Adjust idle timeout             10000 / 600000
+    config.setMaxLifetime(1800000); // Adjust max lifetime            1000  / 1800000
+    config.setKeepaliveTime(1000); // MaxLifetime                     1000
+    config.setMinimumIdle(30);
+    
+    HikariDataSource dataSource = new HikariDataSource(config);
+    return dataSource;
 }
 ```
 
