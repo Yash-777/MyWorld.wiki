@@ -2,12 +2,31 @@
 
 `<img src="https://hazelcast.com/wp-content/themes/hazelcast/assets/img/hazelcast-logo.svg" alt="Hazelcast" height="22px" width="169px">`
 
-Hazelcast is an in-memory computing platform that provides distributed data structures and computing capabilities. It allows you to manage large-scale, high-performance data across multiple servers, which can be used for caching, distributed computing, and other in-memory solutions. **Hazelcast supports both `client-server models` and `single-machine` configurations, enabling flexible and scalable architecture designs.**
+Hazelcast <sup>[mvnrepository com.hazelcast:`5.3.6`](https://mvnrepository.com/artifact/com.hazelcast/hazelcast)</sup> is an in-memory computing platform that provides distributed data structures and computing capabilities. It allows you to manage large-scale, high-performance data across multiple servers, which can be used for caching, distributed computing, and other in-memory solutions. **Hazelcast supports both `client-server models` and `single-machine` configurations, enabling flexible and scalable architecture designs.**
 
  1. **Client-Server Model**
 In the client-server model, you have a Hazelcast cluster running on the server-side (with multiple nodes), and one or more clients can connect to the cluster for data access and computation.
      * **Scenario**: A web application that needs to access distributed cache for faster retrieval of frequently accessed data (e.g., user sessions, product catalogs, etc.).
      * **Usage**: The client sends requests for data or computation, and the server-side Hazelcast cluster processes these requests and returns the result. The client does not need to have all data in memory but relies on the server cluster for distributed storage.
+
+```java
+// Server-side Hazelcast configuration (cluster setup)
+Config config = new Config();
+config.getNetworkConfig().setPublicAddress("localhost:5701");
+HazelcastInstance server = Hazelcast.newHazelcastInstance(config);
+
+// Client-side Hazelcast configuration
+ClientConfig clientConfig = new ClientConfig();
+clientConfig.getNetworkConfig().addAddress("localhost:5701");
+HazelcastClient.newHazelcastClient(clientConfig);
+
+// Access distributed map on the client
+IMap<String, String> map = client.getMap("myMap");
+map.put("key", "value");
+String value = map.get("key");
+```
+
+> In this configuration, the client communicates with the Hazelcast server instance for data. The cluster can scale horizontally by adding more nodes, and Hazelcast takes care of data distribution and fault tolerance.
 
  2. **Single-Machine Model**
 In the single-machine model, all Hazelcast instances run on a single node, and there's no need for clustering. This is often used for development, testing, or low-traffic environments where the overhead of clustering isn't necessary.
@@ -15,12 +34,16 @@ In the single-machine model, all Hazelcast instances run on a single node, and t
      * **Usage**: Hazelcast runs on a single machine, and all data and operations are contained within that machine. This simplifies deployment but limits scalability.
 
 ```java
+String imapName = "myMap";
 // Single node setup
-Config config = new Config();
+MapConfig iMapConfig = new MapConfig().setName( imapName );
+Config config = new Config()
+                .setInstanceName("HAZELCAST_INSTANCE")
+                .addMapConfig( iMapConfig );
 HazelcastInstance instance = Hazelcast.newHazelcastInstance(config);
 
 // Access a distributed map
-IMap<String, String> map = instance.getMap("myMap");
+IMap<String, String> map = instance.getMap( imapName ); // instance.getMap("myMap")
 map.put("key", "value");
 String value = map.get("key");
 ```
@@ -29,6 +52,9 @@ String value = map.get("key");
 
 <details>
   <summary>HazelcastConfiguration to get HazelcastInstance <code><b>(Single-Machine Setup)</b></code></summary>
+
+
+> `hazelcast-<VERSION>.jar ~ Community Edition`
 
 ```xml
 <dependency>
@@ -46,7 +72,7 @@ private HazelcastInstance hazelcastInstance;
 ```java
 @Configuration
 public class HazelcastConfiguration {
-  static String imapName = "MLM_CACHE_MAP";
+  static String imapName = "MLM_CACHE_MAP"; // myDistributedMap
   /*
   Maximum number of seconds for each entry to stay in the map. Entries that are
   older than `time-to-live-seconds` and are not updated for `time-to-live-seconds` are automatically evicted from the map.
@@ -55,14 +81,23 @@ public class HazelcastConfiguration {
   static int timeToLiveSeconds = 0;
 
   public Config hazelCastConfig() {
-    int maxSizeOfMap = 200; // 
+/*
+This is used to limit the size of the map. It is helpful for setting a threshold on how much memory your map will use. When the map exceeds this size, an eviction policy (like LRU or LFU) can be applied to remove entries.
+
+MaxSizePolicy can be either FREE_HEAP_SIZE (based on available heap memory) or PER_NODE (based on the number of entries per node).
+
+You commented out the MaxSizeConfig, but it could be useful if you want to control the maximum size of your map. For instance, if you want to limit it to 200 entries and use the heap size policy:
+*/
+    int maxSizeOfMap = 200;
     MaxSizeConfig maxSizeConfig = new MaxSizeConfig(maxSizeOfMap, com.hazelcast.config.MaxSizeConfig.MaxSizePolicy.FREE_HEAP_SIZE);
     
     MapConfig setTimeToLiveSeconds = new MapConfig()
+//This defines the name of the map. Every distributed map in Hazelcast has a unique name, and it's important to set this for identification.
         .setName( imapName )
         .setMaxSizeConfig( maxSizeConfig )
-        .setEvictionPolicy( com.hazelcast.config.EvictionPolicy.LRU )
-        .setTimeToLiveSeconds( timeToLiveSeconds );
+// This specifies how entries will be removed when the map exceeds the defined MaxSize
+        .setEvictionPolicy( com.hazelcast.config.EvictionPolicy.LRU ) // Receiver: Least Recently Used
+        .setTimeToLiveSeconds( timeToLiveSeconds ); // 3600 seconds = 1 hour
     
     Config config = new Config()
         .setInstanceName("HAZELCAST_INSTANCE")
@@ -84,6 +119,16 @@ public class HazelcastConfiguration {
 ```
 
 </details>
+
+-----
+
+**IMap** Class package changed in the following versions. [hazelcast-config-3.10.xsd](https://raw.githubusercontent.com/hazelcast/hazelcast/v3.10.6/hazelcast/src/main/resources/hazelcast-config-3.10.xsd), [hazelcast-config-5.3.xsd](https://raw.githubusercontent.com/hazelcast/hazelcast/v5.3.6/hazelcast/src/main/resources/hazelcast-config-5.3.xsd)
+```
+/hazelcast-config-3.10.xsd (3.10.6) -> import com.hazelcast.core.IMap;
+/hazelcast-config-5.3.xsd (5.3.6)   -> import com.hazelcast.map.IMap;
+
+In case of performance `3.10.6` is much faster than `5.3.6` in Single-Machine Model
+```
 
 -----
 
