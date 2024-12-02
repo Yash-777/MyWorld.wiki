@@ -102,14 +102,104 @@ public interface CustomerMapper {
 
 ----
 
+#### [MapStruct with Maven and Lombok]()
+
+```
+Java Build Path - Sources -  select following Mapstruct folders
+
+Generated annotations - target/generated-sources/annotations
+```
+
+```java
+@Mapper(
+    componentModel = org.mapstruct.MappingConstants.ComponentModel.SPRING,
+    unmappedTargetPolicy = org.mapstruct.ReportingPolicy.IGNORE
+    uses = {BaseMapper.class, GroupMapper.class, MenuMapper.class})
+public interface UserMapper {
+    //@Mapping(target = "password" ,source = "user.password", ignore = true)
+    @Mapping(target = "version", source = "version", defaultValue = "0")
+    @Mapping(target = "mailStatus", source = "user.mailStatusFlag")
+    User entityToModel(com.vorwerk.dspro.entities.User user);
+    @Mapping(target = "mailStatusFlag", source = "mailStatus")
+    com.vorwerk.dspro.entities.User modelToEntity(User user);
+    default Status mapToStatusEnum(int value)  {  return Status.get(value);   }
+    default Integer mapToInteger(Status status) {  return status != null ? status.getId() : null;  }
+}
+```
+
+<details>
+  <summary>Click to expand! (Maven <b>POM.xml</b> build configuration for <b>MapStruct</b>)</summary>
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>org.projectlombok</groupId>
+        <artifactId>lombok</artifactId>
+    </dependency>
+    <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct</artifactId>
+        <version>1.5.3.Final</version> 
+    </dependency>
+    <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct-processor</artifactId>
+        <version>1.5.3.Final</version>
+    </dependency>
+</dependencies>
+
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-compiler-plugin</artifactId>
+            <version>3.8.1</version>
+            <configuration>
+                <source>1.8</source>
+                <target>1.8</target>
+                <annotationProcessorPaths>
+                    <path>
+                        <groupId>org.projectlombok</groupId>
+                        <artifactId>lombok</artifactId>
+                        <version>1.18.16</version>
+                    </path>
+                    <path>
+                        <groupId>org.mapstruct</groupId>
+                        <artifactId>mapstruct-processor</artifactId>
+                        <version>1.5.3.Final</version>
+                    </path>
+                </annotationProcessorPaths>
+                <compilerArgs>
+                    <compilerArg>
+                        -Amapstruct.defaultComponentModel=spring
+                    </compilerArg>
+                </compilerArgs>
+            </configuration>
+        </plugin>
+    </plugins>
+</build>
+```
+
+</details>
+
+----
+
 Apache Maven<sup>[1.5 reference-guide](https://mapstruct.org/documentation/1.5/reference/pdf/mapstruct-reference-guide.pdf)</sup>: If you’re using Maven to build your project add the following to your [**`pom.xml`** to use MapStruct](https://mapstruct.org/documentation/installation/#apache-maven):
 
 [mapstruct-lombok](https://github.com/mapstruct/mapstruct-examples/blob/main/mapstruct-lombok): Shows how to use MapStruct together with Lombok (with both a Maven pom.xml); to build the example project, run either `mvn clean install` on the command line
 
+Spring migration:
+
+```
+ * org.apache.maven.plugins : maven-compiler-plugin : 3.8.1 -> 3.10.1
+ * org.projectlombok : lombok : 1.18.22 -> 1.18.30
+ * org.mapstruct : mapstruct-processor : 1.5.3.Final -> 1.6.3
+```
+
 ```xml
 ...
 <properties>
-    <org.mapstruct.version>1.6.0</org.mapstruct.version> <!-- 1.5.3.Final -->
+    <org.mapstruct.version>1.6.3</org.mapstruct.version> <!-- 1.5.3.Final -->
     <org.projectlombok.version>1.18.30</org.projectlombok.version> <!-- 1.18.22 -->
     <lombok-mapstruct-binding.version>0.2.0</lombok-mapstruct-binding.version>
 </properties>
@@ -134,10 +224,10 @@ Apache Maven<sup>[1.5 reference-guide](https://mapstruct.org/documentation/1.5/r
     <plugin>
       <groupId>org.apache.maven.plugins</groupId>
       <artifactId>maven-compiler-plugin</artifactId>
-      <version>3.8.1</version>
+      <version>3.10.1</version> <!-- 3.8.1 / 3.10.1 -->
       <configuration>
-       <source>1.8</source> <!-- depending on your project -->
-       <target>1.8</target> <!-- depending on your project -->
+       <source>17</source> <!-- depending on your project 1.8 / 17 -->
+       <target>17</target> <!-- depending on your project -->
         <annotationProcessorPaths>
           <path>
             <groupId>org.mapstruct</groupId>
@@ -172,9 +262,10 @@ Apache Maven<sup>[1.5 reference-guide](https://mapstruct.org/documentation/1.5/r
 </build>
 ```
 
+
 ----
 
-IDE Support: One of the big advantages of MapStruct is the early feedback on problems with the mapping configuration. To fully leverage this in your IDE, make sure the annotation processor runs with each compilation.
+**IDE Support**: One of the big advantages of MapStruct is the early feedback on problems with the mapping configuration. To fully leverage this in your IDE, make sure the annotation processor runs with each compilation.
 
 > Eclipse - Maven Integration
 
