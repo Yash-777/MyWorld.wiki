@@ -35,6 +35,210 @@ Code smells are indicators of problems that can be addressed during refactoring.
 <details>
   <summary>Refactoring Techniques</summary>
 
+Refactoring techniques describe actual refactoring steps. Most refactoring techniques have their pros and cons. Therefore, each refactoring should be properly motivated and applied with caution.
+
+| **Diagrammatic** representation | **Theoretical** _refers to something based on theory or abstract reasoning._ |
+| :-- | :-- |
+| ![image](https://github.com/user-attachments/assets/f7129d03-58ee-40ab-91ee-e9ff69efb75d) | [**Composing Methods**](https://refactoring.guru/refactoring/techniques/composing-methods) Much of refactoring is devoted to correctly composing methods. In most cases, excessively long methods are the root of all evil. The vagaries of code inside these methods conceal the execution logic and make the method extremely hard to understand—and even harder to change.<br/>The refactoring techniques in this group streamline methods, remove code duplication, and pave the way for future improvements. |
+
+<table>
+  <tr>
+    <th>Composing Methods</th>
+    <th>Problem</th>
+    <th>Solution</th>
+  </tr>
+
+<tr>
+<td><a href="https://refactoring.guru/extract-method">Extract Method</a></td>
+<td>You have a code fragment that can be grouped together.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">printOwing</span>() {
+  <span class="cm-variable">printBanner</span>();
+
+  <span class="cm-comment">// Print details.</span>
+  <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-string">"name: "</span> <span class="cm-operator">+</span> <span class="cm-variable">name</span>);
+  <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-string">"amount: "</span> <span class="cm-operator">+</span> <span class="cm-variable">getOutstanding</span>());
+}</pre></td>
+<td>Move this code to a separate new method (or function) and replace the old code with a call to the method.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">printOwing</span>() {
+  <span class="cm-variable">printBanner</span>();
+  <span class="cm-variable">printDetails</span>(<span class="cm-variable">getOutstanding</span>());
+}
+
+<span class="cm-type">void</span> <span class="cm-def">printDetails</span>(<span class="cm-type">double</span> <span class="cm-variable">outstanding</span>) {
+  <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-string">"name: "</span> <span class="cm-operator">+</span> <span class="cm-variable">name</span>);
+  <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-string">"amount: "</span> <span class="cm-operator">+</span> <span class="cm-variable">outstanding</span>);
+}</pre></td>
+</tr>
+
+
+<tr>
+<td><a href="https://refactoring.guru/inline-method">Inline Method</a></td>
+<td>When a method body is more obvious than the method itself, use this technique.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-keyword">class</span> <span class="cm-def">PizzaDelivery</span> {
+  <span class="cm-comment">// ...</span>
+  <span class="cm-type">int</span> <span class="cm-variable">getRating</span>() {
+    <span class="cm-keyword">return</span> <span class="cm-variable">moreThanFiveLateDeliveries</span>() <span class="cm-operator">?</span> <span class="cm-number">2</span> : <span class="cm-number">1</span>;
+  }
+  <span class="cm-type">boolean</span> <span class="cm-variable">moreThanFiveLateDeliveries</span>() {
+    <span class="cm-keyword">return</span> <span class="cm-variable">numberOfLateDeliveries</span> <span class="cm-operator">&gt;</span> <span class="cm-number">5</span>;
+  }
+}</pre></td>
+<td>Replace calls to the method with the method’s content and delete the method itself.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-keyword">class</span> <span class="cm-def">PizzaDelivery</span> {
+  <span class="cm-comment">// ...</span>
+  <span class="cm-type">int</span> <span class="cm-variable">getRating</span>() {
+    <span class="cm-keyword">return</span> <span class="cm-variable">numberOfLateDeliveries</span> <span class="cm-operator">&gt;</span> <span class="cm-number">5</span> <span class="cm-operator">?</span> <span class="cm-number">2</span> : <span class="cm-number">1</span>;
+  }
+}</pre></td>
+</tr>
+
+<tr>
+<td><a href="https://refactoring.guru/extract-variable">Extract Variable</a></td>
+<td>You have an expression that’s hard to understand.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">renderBanner</span>() {
+  <span class="cm-keyword">if</span> ((<span class="cm-variable">platform</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"MAC"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>) <span class="cm-operator">&amp;&amp;</span>
+       (<span class="cm-variable">browser</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"IE"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>) <span class="cm-operator">&amp;&amp;</span>
+        <span class="cm-variable">wasInitialized</span>() <span class="cm-operator">&amp;&amp;</span> <span class="cm-variable">resize</span> <span class="cm-operator">&gt;</span> <span class="cm-number">0</span> )
+  {
+    <span class="cm-comment">// do something</span>
+  }
+}</pre></td>
+<td>Place the result of the expression or its parts in separate variables that are self-explanatory.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">renderBanner</span>() {
+  <span class="cm-keyword">final</span> <span class="cm-type">boolean</span> <span class="cm-variable">isMacOs</span> <span class="cm-operator">=</span> <span class="cm-variable">platform</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"MAC"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>;
+  <span class="cm-keyword">final</span> <span class="cm-type">boolean</span> <span class="cm-variable">isIE</span> <span class="cm-operator">=</span> <span class="cm-variable">browser</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"IE"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>;
+  <span class="cm-keyword">final</span> <span class="cm-type">boolean</span> <span class="cm-variable">wasResized</span> <span class="cm-operator">=</span> <span class="cm-variable">resize</span> <span class="cm-operator">&gt;</span> <span class="cm-number">0</span>;
+
+  <span class="cm-keyword">if</span> (<span class="cm-variable">isMacOs</span> <span class="cm-operator">&amp;&amp;</span> <span class="cm-variable">isIE</span> <span class="cm-operator">&amp;&amp;</span> <span class="cm-variable">wasInitialized</span>() <span class="cm-operator">&amp;&amp;</span> <span class="cm-variable">wasResized</span>) {
+    <span class="cm-comment">// do something</span>
+  }
+}</pre></td>
+</tr>
+
+<tr>
+<td><a href="https://refactoring.guru/inline-temp">Inline Temp</a></td>
+<td>You have a temporary variable that’s assigned the result of a simple expression and nothing more.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-type">boolean</span> <span class="cm-def">hasDiscount</span>(<span class="cm-variable">Order</span> <span class="cm-variable">order</span>) {
+  <span class="cm-type">double</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">=</span> <span class="cm-variable">order</span>.<span class="cm-variable">basePrice</span>();
+  <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>;
+}</pre></td>
+<td>Replace the references to the variable with the expression itself.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-type">boolean</span> <span class="cm-def">hasDiscount</span>(<span class="cm-variable">Order</span> <span class="cm-variable">order</span>) {
+  <span class="cm-keyword">return</span> <span class="cm-variable">order</span>.<span class="cm-variable">basePrice</span>() <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>;
+}</pre></td>
+</tr>
+
+
+<tr>
+<td><a href="https://refactoring.guru/replace-temp-with-query">Replace Temp with Query</a></td>
+<td>You place the result of an expression in a local variable for later use in your code.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 252px;"><span class="cm-type">double</span> <span class="cm-def">calculateTotal</span>() {
+  <span class="cm-type">double</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">=</span> <span class="cm-variable">quantity</span> <span class="cm-operator">*</span> <span class="cm-variable">itemPrice</span>;
+  <span class="cm-keyword">if</span> (<span class="cm-variable">basePrice</span> <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>) {
+    <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">*</span> <span class="cm-number">0.95</span>;
+  }
+  <span class="cm-keyword">else</span> {
+    <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">*</span> <span class="cm-number">0.98</span>;
+  }
+}</pre></td>
+<td>Move the entire expression to a separate method and return the result from it. Query the method instead of using a variable. Incorporate the new method in other methods, if necessary.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 252px;"><span class="cm-type">double</span> <span class="cm-def">calculateTotal</span>() {
+  <span class="cm-keyword">if</span> (<span class="cm-variable">basePrice</span>() <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>) {
+    <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span>() <span class="cm-operator">*</span> <span class="cm-number">0.95</span>;
+  }
+  <span class="cm-keyword">else</span> {
+    <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span>() <span class="cm-operator">*</span> <span class="cm-number">0.98</span>;
+  }
+}
+<span class="cm-type">double</span> <span class="cm-def">basePrice</span>() {
+  <span class="cm-keyword">return</span> <span class="cm-variable">quantity</span> <span class="cm-operator">*</span> <span class="cm-variable">itemPrice</span>;
+}</pre></td>
+</tr>
+
+
+<tr>
+<td><a href="https://refactoring.guru/split-temporary-variable">Split Temporary Variable</a></td>
+<td>You have a local variable that’s used to store various intermediate values inside a method (except for cycle variables).<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-type">double</span> <span class="cm-variable">temp</span> <span class="cm-operator">=</span> <span class="cm-number">2</span> <span class="cm-operator">*</span> (<span class="cm-variable">height</span> <span class="cm-operator">+</span> <span class="cm-variable">width</span>);
+<span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">temp</span>);
+<span class="cm-variable">temp</span> <span class="cm-operator">=</span> <span class="cm-variable">height</span> <span class="cm-operator">*</span> <span class="cm-variable">width</span>;
+<span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">temp</span>);</pre></td>
+<td>Use different variables for different values. Each variable should be responsible for only one particular thing.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-keyword">final</span> <span class="cm-type">double</span> <span class="cm-variable">perimeter</span> <span class="cm-operator">=</span> <span class="cm-number">2</span> <span class="cm-operator">*</span> (<span class="cm-variable">height</span> <span class="cm-operator">+</span> <span class="cm-variable">width</span>);
+<span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">perimeter</span>);
+<span class="cm-keyword">final</span> <span class="cm-type">double</span> <span class="cm-variable">area</span> <span class="cm-operator">=</span> <span class="cm-variable">height</span> <span class="cm-operator">*</span> <span class="cm-variable">width</span>;
+<span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">area</span>);</pre></td>
+</tr>
+
+<tr>
+<td><a href="https://refactoring.guru/remove-assignments-to-parameters">Remove Assignments to Parameters</a></td>
+<td>Some value is assigned to a parameter inside method’s body.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 187.333px;"><span class="cm-type">int</span> <span class="cm-def">discount</span>(<span class="cm-type">int</span> <span class="cm-variable">inputVal</span>, <span class="cm-type">int</span> <span class="cm-variable">quantity</span>) {
+  <span class="cm-keyword">if</span> (<span class="cm-variable">quantity</span> <span class="cm-operator">&gt;</span> <span class="cm-number">50</span>) {
+    <span class="cm-variable">inputVal</span> <span class="cm-operator">-=</span> <span class="cm-number">2</span>;
+  }
+  <span class="cm-comment">// ...</span>
+}</pre></td>
+<td>Use a local variable instead of a parameter.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 187.333px;"><span class="cm-type">int</span> <span class="cm-def">discount</span>(<span class="cm-type">int</span> <span class="cm-variable">inputVal</span>, <span class="cm-type">int</span> <span class="cm-variable">quantity</span>) {
+  <span class="cm-type">int</span> <span class="cm-variable">result</span> <span class="cm-operator">=</span> <span class="cm-variable">inputVal</span>;
+  <span class="cm-keyword">if</span> (<span class="cm-variable">quantity</span> <span class="cm-operator">&gt;</span> <span class="cm-number">50</span>) {
+    <span class="cm-variable">result</span> <span class="cm-operator">-=</span> <span class="cm-number">2</span>;
+  }
+  <span class="cm-comment">// ...</span>
+}</pre></td>
+</tr>
+
+
+<tr>
+<td><a href="https://refactoring.guru/replace-method-with-method-object">Replace Method with Method Object</a></td>
+<td>You have a long method in which the local variables are so intertwined that you can’t apply Extract Method.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 467.333px;"><span class="cm-keyword">class</span> <span class="cm-def">Order</span> {
+  <span class="cm-comment">// ...</span>
+  <span class="cm-keyword">public</span> <span class="cm-type">double</span> <span class="cm-variable">price</span>() {
+    <span class="cm-type">double</span> <span class="cm-variable">primaryBasePrice</span>;
+    <span class="cm-type">double</span> <span class="cm-variable">secondaryBasePrice</span>;
+    <span class="cm-type">double</span> <span class="cm-variable">tertiaryBasePrice</span>;
+    <span class="cm-comment">// Perform long computation.</span>
+  }
+}</pre></td>
+<td>Transform the method into a separate class so that the local variables become fields of the class. Then you can split the method into several methods within the same class.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 467.333px;"><span class="cm-keyword">class</span> <span class="cm-def">Order</span> {
+  <span class="cm-comment">// ...</span>
+  <span class="cm-keyword">public</span> <span class="cm-type">double</span> <span class="cm-variable">price</span>() {
+    <span class="cm-keyword">return</span> <span class="cm-keyword">new</span> <span class="cm-variable">PriceCalculator</span>(<span class="cm-keyword">this</span>).<span class="cm-variable">compute</span>();
+  }
+}
+
+<span class="cm-keyword">class</span> <span class="cm-def">PriceCalculator</span> {
+  <span class="cm-keyword">private</span> <span class="cm-type">double</span> <span class="cm-variable">primaryBasePrice</span>;
+  <span class="cm-keyword">private</span> <span class="cm-type">double</span> <span class="cm-variable">secondaryBasePrice</span>;
+  <span class="cm-keyword">private</span> <span class="cm-type">double</span> <span class="cm-variable">tertiaryBasePrice</span>;
+  
+  <span class="cm-keyword">public</span> <span class="cm-variable">PriceCalculator</span>(<span class="cm-variable">Order</span> <span class="cm-variable">order</span>) {
+    <span class="cm-comment">// Copy relevant information from the</span>
+    <span class="cm-comment">// order object.</span>
+  }
+  
+  <span class="cm-keyword">public</span> <span class="cm-type">double</span> <span class="cm-variable">compute</span>() {
+    <span class="cm-comment">// Perform long computation.</span>
+  }
+}</pre></td>
+</tr>
+
+<tr>
+<td><a href="https://refactoring.guru/substitute-algorithm">Substitute Algorithm</a></td>
+<td>So you want to replace an existing algorithm with a new one?<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;"><span class="cm-type">String</span> <span class="cm-def">foundPerson</span>(<span class="cm-type">String</span>[] <span class="cm-variable">people</span>){
+  <span class="cm-keyword">for</span> (<span class="cm-type">int</span> <span class="cm-variable">i</span> <span class="cm-operator">=</span> <span class="cm-number">0</span>; <span class="cm-variable">i</span> <span class="cm-operator">&lt;</span> <span class="cm-variable">people</span>.<span class="cm-variable">length</span>; <span class="cm-variable">i</span><span class="cm-operator">++</span>) {
+    <span class="cm-keyword">if</span> (<span class="cm-variable">people</span>[<span class="cm-variable">i</span>].<span class="cm-variable">equals</span>(<span class="cm-string">"Don"</span>)){
+      <span class="cm-keyword">return</span> <span class="cm-string">"Don"</span>;
+    }
+    <span class="cm-keyword">if</span> (<span class="cm-variable">people</span>[<span class="cm-variable">i</span>].<span class="cm-variable">equals</span>(<span class="cm-string">"John"</span>)){
+      <span class="cm-keyword">return</span> <span class="cm-string">"John"</span>;
+    }
+    <span class="cm-keyword">if</span> (<span class="cm-variable">people</span>[<span class="cm-variable">i</span>].<span class="cm-variable">equals</span>(<span class="cm-string">"Kent"</span>)){
+      <span class="cm-keyword">return</span> <span class="cm-string">"Kent"</span>;
+    }
+  }
+  <span class="cm-keyword">return</span> <span class="cm-string">""</span>;
+}</pre></td>
+<td>Replace the body of the method that implements the algorithm with a new algorithm.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;"><span class="cm-type">String</span> <span class="cm-def">foundPerson</span>(<span class="cm-type">String</span>[] <span class="cm-variable">people</span>){
+  <span class="cm-variable">List</span> <span class="cm-variable">candidates</span> <span class="cm-operator">=</span>
+    <span class="cm-variable">Arrays</span>.<span class="cm-variable">asList</span>(<span class="cm-keyword">new</span> <span class="cm-type">String</span>[] {<span class="cm-string">"Don"</span>, <span class="cm-string">"John"</span>, <span class="cm-string">"Kent"</span>});
+  <span class="cm-keyword">for</span> (<span class="cm-type">int</span> <span class="cm-variable">i</span><span class="cm-operator">=</span><span class="cm-number">0</span>; <span class="cm-variable">i</span> <span class="cm-operator">&lt;</span> <span class="cm-variable">people</span>.<span class="cm-variable">length</span>; <span class="cm-variable">i</span><span class="cm-operator">++</span>) {
+    <span class="cm-keyword">if</span> (<span class="cm-variable">candidates</span>.<span class="cm-variable">contains</span>(<span class="cm-variable">people</span>[<span class="cm-variable">i</span>])) {
+      <span class="cm-keyword">return</span> <span class="cm-variable">people</span>[<span class="cm-variable">i</span>];
+    }
+  }
+  <span class="cm-keyword">return</span> <span class="cm-string">""</span>;
+}</pre></td>
+</tr>
+
+</table>
 
 </details>
 
