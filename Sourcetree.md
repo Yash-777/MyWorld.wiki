@@ -19,14 +19,29 @@ git clone -b <feature-branch-Name> https://Yash-777@gitlab.com/gitlab-tests/samp
 | -- |
 | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/09e6eb2b-ce51-4c0c-bad9-92b41668ac10) |
 
+
+> [Configure SSH and two-step verification](https://support.atlassian.com/bitbucket-cloud/docs/configure-ssh-and-two-step-verification/#SetupanSSHkey-Step2.Addthekeytothessh-agent.1) SSH Client Keys
+
+The URL you use to access a repository depends on the connection protocol (HTTPS or SSH) and the distributed version control system. You can find your repository-specific URLs from the repository Source page. The following table shows these URL formats:
+
+
+<!--StartFragment-->
+HTTPS | `https://<repo_owner>@bitbucket.org/<accountname>/<reponame>.git`
+-- | --
+SSH | `git@bitbucket.org:<repo_owner>/<reponame>.gitor`<br/>(or)<br/>`ssh://git@bitbucket.org/<repo_owner>/<reponame>.git`
+
+<!--EndFragment-->
+
+
 <details>
   <summary>HTTPS - Clone using the web URL. <code>https://github.com/Yash-777/commons-lang</code></summary>
   
 ----
 
-| SourceTree - Tools -> Options -> Authentication |
-| -- |
-| ![image](https://github.com/Yash-777/MyWorld/assets/17373064/005e2f34-6aba-47ff-81b7-ae418d2b21f0) |
+| Git Repo- Clone - with HTTPS | SourceTree - Tools -> Options -> Authentication |
+| -- | -- |
+| ![image](https://github.com/user-attachments/assets/55b3f801-9b0a-4689-afb3-be61021983c8) | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/005e2f34-6aba-47ff-81b7-ae418d2b21f0) |
+
 
 ----
 
@@ -46,6 +61,14 @@ Error: fatal: unable to access 'https://github.com/Yash-777/commons-lang.git/': 
 
 ----
 
+| Git Repo- Clone - with SSH | SourceTree - Tools -> Options -> General -> SSH Client Configuration |
+| :-- | :-- |
+| ![image](https://github.com/user-attachments/assets/ad1a76dd-c96a-4321-9d4e-529d63221583) <br/> You don't have any public SSH keys in your GitHub account. You can [add a new public key](https://github.com/settings/ssh/new), or try cloning this repository via HTTPS. | <ol><li>SSH Key: Give path to your SSH key</li><li>SSH Client: Change to <b>OpenSSH(/id_rsa)</b> or <b>PuTTY/Plink(/*.ppk)</b></li></ol> ![image](https://github.com/user-attachments/assets/2a0a57fc-8672-4915-98e6-f5675e0ae427) |
+
+----
+
+> Ensure you have a SSH key first.  Or create one on the command line:
+
 `If you don't have any public SSH keys in your GitHub account`. You can [add a new public key](https://github.com/settings/ssh/new), or try cloning this repository via HTTPS.
 
 **`SSH host key fingerprints`** : SSH keys allow you to establish a secure connection between your computer and GitLab. SSH fingerprints verify that the client is connecting to the correct host.
@@ -53,7 +76,7 @@ Error: fatal: unable to access 'https://github.com/Yash-777/commons-lang.git/': 
 If you're looking to generate an SSH key pair with a specific filename (yash777) and a passphrase (for added security), you can use the ssh-keygen command with the following steps:
 
  1. Open your terminal or command prompt.
- 2. Use the ssh-keygen command with the -t rsa option to specify RSA as the key type, -f yash777 to specify the filename, and -C to add a comment for your key.
+ 2. Use the ssh-keygen command with the `-t rsa` option to specify RSA as the key type, `-f yash777` to specify the filename, and `-C to add a comment for your key`.
 ```bash
 ssh-keygen -t rsa -f yash777 -C "your_email@example.com"
 ```
@@ -99,6 +122,7 @@ The key's randomart image is:
 
 </details>
 
+SSH tends to be a bit faster, so I'd advise using SSH for your primary account and HTTPS for any other accounts if you're having issues with multiple SSH keys.
 
 ----
 
