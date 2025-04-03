@@ -1,6 +1,29 @@
 Spring Boot modular project structure for your MyWorld project, following a modular approach with myworld-api, myworld-common, myworld-db, myworld-security, and other modules.
 
-> Project Structure
+> Project Structure & [Multi module project using eclipse](https://hetaram37.medium.com/multi-module-spring-boot-application-572fd2c2857c)
+
+📌 `File -> new -> Project -> Maven project` - **`New Maven Project`** select **`Create a simple project`**, which will only create a **`pom file`** and skip all other unnecessary folders for multi module project. 
+
+1️⃣ **Project Name and Workspace Location**: `C:\Yashwanth\WorkSetup\WorkSpace\myworld`. Here, I have already created a folder named as `myworld` where we will create our multi module project which I have selected as workspace location.
+
+2️⃣ **Configure Project**: [Group Id:`com.github.yash777`, Artifact Id: `myworld`, packaging: `pom`]
+
+```xml
+<project xmlns="http://maven.apache.org/POM/4.0.0" 
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  
+  <groupId>com.github.yash777</groupId>
+  <artifactId>myworld</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+
+  <packaging>pom</packaging>
+
+  <name>MyWorld modular projec</name>
+  <description>Spring Boot modular project structure for your MyWorld project</description>
+</project>
+```
 
 Description of Each Module
  * myworld-api → Contains API interfaces and DTOs (Data Transfer Objects).
@@ -44,6 +67,15 @@ myworld/
 │
 │── pom.xml (Parent POM)
 ```
+
+📌 We are done with our parent, now let’s add **child module**. Right click on the project `myworld` `-> new -> project -> Maven Module`
+
+1️⃣ **Module Name**: `myworld-api`
+
+2️⃣ **Configure Project**: [Group Id:`com.github.yash777`, Artifact Id: `myworld-api`, packaging: `jar`/`war`, Name: `API Endpoints`]
+
+
+------
 
 📌 Sample Flow
 
