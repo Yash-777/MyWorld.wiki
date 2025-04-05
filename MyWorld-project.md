@@ -77,6 +77,148 @@ myworld/
 
 ------
 
+Here's a clear, structured explanation showing how only the main module's application.properties is automatically loaded by Spring Boot — and how you can manually load submodule-specific configuration files (like log-config.properties) from a child module (myapp-common)
+
+✅ Multi-Module Maven Project Structure
+
+```plaintext
+myapp-parent/
+│
+├── myapp-common/                         # Shared module with common utilities
+│   ├── pom.xml
+│   ├── src/main/java/com/example/common/
+│   │   └── LogConfig.java
+│   │   └── LogProperties.java
+│   └── src/main/resources/
+│       ├── application.properties        ❌ (NOT auto-loaded)
+│       └── log-config.properties         ✅ Custom properties file for logging
+│
+├── myapp-application/                    # Main application module
+│   ├── pom.xml
+│   ├── src/main/java/com/example/app/
+│   │   └── MyAppApplication.java         ✅ Main class
+│   └── src/main/resources/
+│       └── application.properties        ✅ Loaded automatically by Spring Boot
+│
+└── pom.xml                               # Parent POM
+```
+
+> 🧠 Spring Boot Behavior (Important!)
+
+✅ Only one `application.properties` is automatically loaded — the one in the module where the `@SpringBootApplication main class` lives (**myapp-application**).
+
+❌ `application.properties` in `myapp-common` will be _**ignored unless you explicitly load it**_.
+
+✅ If you want to load **module-specific configs** (like for logging), create a **_custom-named properties_** file like `log-config.properties` or `application-log.properties`.
+
+> ✅ Solution: Load Submodule-Specific Config Manually
+
+🔸 `log-config.properties` (inside `myapp-common/src/main/resources/`):
+
+```properties
+log.file-path=D:/temp
+log.file-name=common-module.log
+log.pattern=%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n
+log.max-size-mb=10
+log.max-backups=5
+log.file-extension=gz
+```
+⚠ Use hyphen-case in properties if you're using `@ConfigurationProperties`, unless you bind with relaxed naming. Spring Boot will bind `log.file-path` to `filePath`.
+
+🔸 `LogProperties.java` (in `myapp-common`)
+
+```java
+package com.example.common;
+
+// Loads logging configuration from a custom properties file in the common module.
+@lombok.Data @lombok.ToString
+@org.springframework.stereotype.Component
+
+@EnableConfigurationProperties(LogProperties.class) // Make sure to enable configuration binding - In your main class or config
+@org.springframework.boot.context.properties.ConfigurationProperties(prefix = "log")
+@org.springframework.context.annotation.PropertySource("classpath:log-config.properties")  // ✅ Load manually
+public class LogProperties {
+    private String filePath, fileName, pattern;
+    private long maxSizeMb;
+    private int maxBackups;
+    private String fileExtension = "gz"; // default to gz if not set
+}
+```
+
+🔸 `LogConfig.java` (in myapp-common)
+
+
+```java
+@Configuration @Slf4j
+public class LogConfig {
+
+    @Autowired
+    private LogProperties logProperties;
+
+    @PostConstruct
+    public void setupLogger() {
+        log.info("📂 Loaded Logging Properties from log-config/application-log.properties: {}", logProperties);
+        System.out.println("LogProperties: " + logProperties);
+
+        LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+
+        // Setup the encoder
+        PatternLayoutEncoder encoder = new PatternLayoutEncoder();
+        encoder.setContext(context);
+        encoder.setPattern(logProperties.getPattern());
+        encoder.start();
+
+        // Setup the rolling file appender
+        RollingFileAppender<ILoggingEvent> fileAppender = new RollingFileAppender<>();
+        fileAppender.setContext(context);
+        fileAppender.setFile(logProperties.getFilePath() + "/" + logProperties.getFileName());
+
+        fileAppender.setAppend(true); // ✅ Ensure it appends to the existing log file
+
+        fileAppender.setEncoder(encoder);
+
+        // Determine extension
+        String extension = logProperties.getFileExtension().toLowerCase().startsWith(".")
+                ? logProperties.getFileExtension()
+                : "." + logProperties.getFileExtension();
+        
+        // Rolling policy
+        FixedWindowRollingPolicy rollingPolicy = new FixedWindowRollingPolicy();
+        rollingPolicy.setContext(context);
+        rollingPolicy.setParent(fileAppender);
+        rollingPolicy.setFileNamePattern(logProperties.getFilePath() + "/" + logProperties.getFileName() + ".%i" + extension); // .gz or .zip
+        rollingPolicy.setMinIndex(1);
+        rollingPolicy.setMaxIndex(logProperties.getMaxBackups());
+        rollingPolicy.start();
+
+        // Triggering policy
+        SizeBasedTriggeringPolicy<ILoggingEvent> triggeringPolicy = new SizeBasedTriggeringPolicy<>();
+        triggeringPolicy.setContext(context);
+        triggeringPolicy.setMaxFileSize(new FileSize(logProperties.getMaxSizeMb() * 1024 * 1024)); // Convert MB to bytes
+        triggeringPolicy.start();
+
+        fileAppender.setRollingPolicy(rollingPolicy);
+        fileAppender.setTriggeringPolicy(triggeringPolicy);
+        fileAppender.start();
+
+        // Register this appender with root logger
+        Logger rootLogger = context.getLogger(Logger.ROOT_LOGGER_NAME);
+        rootLogger.addAppender(fileAppender);
+    }
+}
+```
+By default, `RollingFileAppender` does not append unless you explicitly set:
+
+```java
+fileAppender.setAppend(true);
+```
+Without this, it overwrites the existing file every time your app starts.
+
+
+
+-------
+
+
 📌 Sample Flow
 
 1️⃣ myworld-api (API Layer)
