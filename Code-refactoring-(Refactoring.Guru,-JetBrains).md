@@ -1,8 +1,13 @@
-[**Refactoring.Guru**](https://refactoring.guru/) makes it easy for you to discover everything you need to know about refactoring, design patterns, SOLID principles, and other smart programming topics.
 
+#### Code refactoring  <sup>[jetbrains.com](https://www.jetbrains.com/help/idea/refactoring-source-code.html)</sup>
 
+_[Refactoring](https://en.wikipedia.org/wiki/Code_refactoring) is a process of improving your source code without creating a new functionality. Refactoring helps you keep your code solid , [dry](https://en.wikipedia.org/wiki/Don%27t_repeat_yourself), and easy to maintain._
 
 -----
+-----
+
+
+[**Refactoring.Guru**](https://refactoring.guru/) makes it easy for you to discover everything you need to know about refactoring, design patterns, SOLID principles, and other smart programming topics.
 
 #### Refactoring
 
@@ -37,19 +42,21 @@ Code smells are indicators of problems that can be addressed during refactoring.
 
 Refactoring techniques describe actual refactoring steps. Most refactoring techniques have their pros and cons. Therefore, each refactoring should be properly motivated and applied with caution.
 
+> :+1: Composing Methods
+
 | **Diagrammatic** representation | **Theoretical** _refers to something based on theory or abstract reasoning._ |
 | :-- | :-- |
 | ![image](https://github.com/user-attachments/assets/f7129d03-58ee-40ab-91ee-e9ff69efb75d) | [**Composing Methods**](https://refactoring.guru/refactoring/techniques/composing-methods) Much of refactoring is devoted to correctly composing methods. In most cases, excessively long methods are the root of all evil. The vagaries of code inside these methods conceal the execution logic and make the method extremely hard to understand—and even harder to change.<br/>The refactoring techniques in this group streamline methods, remove code duplication, and pave the way for future improvements. |
 
 <table>
   <tr>
-    <th>Composing Methods</th>
     <th>Problem</th>
     <th>Solution</th>
   </tr>
 
+<tr><td colspan="2"><a href="https://refactoring.guru/extract-method">Extract Method</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/extract-method">Extract Method</a></td>
+
 <td>You have a code fragment that can be grouped together.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">printOwing</span>() {
   <span class="cm-variable">printBanner</span>();
 
@@ -68,9 +75,9 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
-
+<tr><td colspan="2"><a href="https://refactoring.guru/inline-method">Inline Method</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/inline-method">Inline Method</a></td>
+
 <td>When a method body is more obvious than the method itself, use this technique.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-keyword">class</span> <span class="cm-def">PizzaDelivery</span> {
   <span class="cm-comment">// ...</span>
   <span class="cm-type">int</span> <span class="cm-variable">getRating</span>() {
@@ -88,8 +95,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
+<tr><td colspan="2"><a href="https://refactoring.guru/extract-variable">Extract Variable</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/extract-variable">Extract Variable</a></td>
 <td>You have an expression that’s hard to understand.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 227.333px;"><span class="cm-type">void</span> <span class="cm-def">renderBanner</span>() {
   <span class="cm-keyword">if</span> ((<span class="cm-variable">platform</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"MAC"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>) <span class="cm-operator">&amp;&amp;</span>
        (<span class="cm-variable">browser</span>.<span class="cm-variable">toUpperCase</span>().<span class="cm-variable">indexOf</span>(<span class="cm-string">"IE"</span>) <span class="cm-operator">&gt;</span> <span class="cm-operator">-</span><span class="cm-number">1</span>) <span class="cm-operator">&amp;&amp;</span>
@@ -109,8 +116,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
+<tr><td colspan="2"><a href="https://refactoring.guru/inline-temp">Inline Temp</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/inline-temp">Inline Temp</a></td>
 <td>You have a temporary variable that’s assigned the result of a simple expression and nothing more.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-type">boolean</span> <span class="cm-def">hasDiscount</span>(<span class="cm-variable">Order</span> <span class="cm-variable">order</span>) {
   <span class="cm-type">double</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">=</span> <span class="cm-variable">order</span>.<span class="cm-variable">basePrice</span>();
   <span class="cm-keyword">return</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>;
@@ -120,9 +127,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
-
+<tr><td colspan="2"><a href="https://refactoring.guru/replace-temp-with-query">Replace Temp with Query</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/replace-temp-with-query">Replace Temp with Query</a></td>
 <td>You place the result of an expression in a local variable for later use in your code.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 252px;"><span class="cm-type">double</span> <span class="cm-def">calculateTotal</span>() {
   <span class="cm-type">double</span> <span class="cm-variable">basePrice</span> <span class="cm-operator">=</span> <span class="cm-variable">quantity</span> <span class="cm-operator">*</span> <span class="cm-variable">itemPrice</span>;
   <span class="cm-keyword">if</span> (<span class="cm-variable">basePrice</span> <span class="cm-operator">&gt;</span> <span class="cm-number">1000</span>) {
@@ -145,9 +151,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
-
+<tr><td colspan="2"><a href="https://refactoring.guru/split-temporary-variable">Split Temporary Variable</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/split-temporary-variable">Split Temporary Variable</a></td>
 <td>You have a local variable that’s used to store various intermediate values inside a method (except for cycle variables).<pre class="code cm-s-default CodeMirror" lang="java" style="height: 127.333px;"><span class="cm-type">double</span> <span class="cm-variable">temp</span> <span class="cm-operator">=</span> <span class="cm-number">2</span> <span class="cm-operator">*</span> (<span class="cm-variable">height</span> <span class="cm-operator">+</span> <span class="cm-variable">width</span>);
 <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">temp</span>);
 <span class="cm-variable">temp</span> <span class="cm-operator">=</span> <span class="cm-variable">height</span> <span class="cm-operator">*</span> <span class="cm-variable">width</span>;
@@ -158,8 +163,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 <span class="cm-variable">System</span>.<span class="cm-variable">out</span>.<span class="cm-variable">println</span>(<span class="cm-variable">area</span>);</pre></td>
 </tr>
 
+<tr><td colspan="2"><a href="https://refactoring.guru/remove-assignments-to-parameters">Remove Assignments to Parameters</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/remove-assignments-to-parameters">Remove Assignments to Parameters</a></td>
 <td>Some value is assigned to a parameter inside method’s body.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 187.333px;"><span class="cm-type">int</span> <span class="cm-def">discount</span>(<span class="cm-type">int</span> <span class="cm-variable">inputVal</span>, <span class="cm-type">int</span> <span class="cm-variable">quantity</span>) {
   <span class="cm-keyword">if</span> (<span class="cm-variable">quantity</span> <span class="cm-operator">&gt;</span> <span class="cm-number">50</span>) {
     <span class="cm-variable">inputVal</span> <span class="cm-operator">-=</span> <span class="cm-number">2</span>;
@@ -175,9 +180,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
-
+<tr><td colspan="2"><a href="https://refactoring.guru/replace-method-with-method-object">Replace Method with Method Object</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/replace-method-with-method-object">Replace Method with Method Object</a></td>
 <td>You have a long method in which the local variables are so intertwined that you can’t apply Extract Method.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 467.333px;"><span class="cm-keyword">class</span> <span class="cm-def">Order</span> {
   <span class="cm-comment">// ...</span>
   <span class="cm-keyword">public</span> <span class="cm-type">double</span> <span class="cm-variable">price</span>() {
@@ -210,8 +214,8 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 }</pre></td>
 </tr>
 
+<tr><td colspan="2"><a href="https://refactoring.guru/substitute-algorithm">Substitute Algorithm</a></td></tr>
 <tr>
-<td><a href="https://refactoring.guru/substitute-algorithm">Substitute Algorithm</a></td>
 <td>So you want to replace an existing algorithm with a new one?<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;"><span class="cm-type">String</span> <span class="cm-def">foundPerson</span>(<span class="cm-type">String</span>[] <span class="cm-variable">people</span>){
   <span class="cm-keyword">for</span> (<span class="cm-type">int</span> <span class="cm-variable">i</span> <span class="cm-operator">=</span> <span class="cm-number">0</span>; <span class="cm-variable">i</span> <span class="cm-operator">&lt;</span> <span class="cm-variable">people</span>.<span class="cm-variable">length</span>; <span class="cm-variable">i</span><span class="cm-operator">++</span>) {
     <span class="cm-keyword">if</span> (<span class="cm-variable">people</span>[<span class="cm-variable">i</span>].<span class="cm-variable">equals</span>(<span class="cm-string">"Don"</span>)){
@@ -239,6 +243,322 @@ Refactoring techniques describe actual refactoring steps. Most refactoring techn
 </tr>
 
 </table>
+
+-----
+
+> :+1: Moving Features between Objects
+
+| **Diagrammatic** representation | **Theoretical** _refers to something based on theory or abstract reasoning._ |
+| :-- | :-- |
+| ![image](https://github.com/user-attachments/assets/9ecb3c6d-448e-4f90-9425-894cc8734855) | [**Moving Features between Objects**](https://refactoring.guru/refactoring/techniques/composing-methods) Even if you have distributed functionality among different classes in a less-than-perfect way, there’s still hope.<br/><br/>These refactoring techniques show how to safely move functionality between classes, create new classes, and hide implementation details from public access. |
+
+<table>
+  <tr>
+    <th>Problem</th>
+    <th>Solution</th>
+  </tr>
+
+<tr><td colspan="2"><a href="https://refactoring.guru/move-method">Move Method</a></td></tr>
+<tr>
+<td>A method in a class is used more in another class than in its own class, indicating that it would be better placed in the class where it is used more frequently.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: OrderService.java
+public class OrderService {
+    public double calculateDiscount(Order order) {
+        // Some complex discount calculation logic
+        return order.getTotal() * 0.1;
+    }
+}
+
+// File: InvoiceService.java
+public class InvoiceService {
+    OrderService order = new OrderService();
+    
+    public void generateInvoice(Order order) {
+// Uses the method from OrderService more 
+// frequently than OrderService itself
+        double discount 
+           = order.calculateDiscount(order);
+        // Additional invoice generation logic
+    }
+}
+</pre></td>
+<td>The method is moved to the class where it is used more. The original method is either removed or replaced with a call to the new method in the other class.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: OrderService.java
+public class OrderService {
+    // No longer has calculateDiscount(),
+    // since it's moved to InvoiceService
+}
+
+// File: InvoiceService.java
+public class InvoiceService {
+    double calculateDiscount(Order order) {
+        // Moved the discount calculation logic here
+        return order.getTotal() * 0.1;
+    }
+
+    public void generateInvoice(Order order) {
+// Now directly calls cD() in the same class
+        double discount = calculateDiscount(order);
+        // Additional invoice generation logic
+    }
+}
+</pre></td>
+</tr>
+
+<tr><td colspan="2"><a href="https://refactoring.guru/move-field">Move Field</a></td></tr>
+<tr>
+<td>A field is used more in another class than in its own class.</td>
+<td>Create a field in a new class and redirect all users of the old field to it.</td>
+</tr>
+
+<tr><td colspan="2"><a href="https://refactoring.guru/extract-class">Extract Class</a><br/><br/>This refactoring method will help maintain adherence to the Single Responsibility Principle. The code of your classes will be more obvious and understandable.</td></tr>
+<tr>
+<td>When one class does the work of two, awkwardness results.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+public class Invoice {
+    private String customerName;
+    private List<String> items;
+    private List<Double> prices;
+
+    public Invoice(String customerName) {
+        this.customerName = customerName;
+        items = new ArrayList<>();
+        prices = new ArrayList<>();
+    }
+
+    public void addItem(String item, double price) {
+        items.add(item);
+        prices.add(price);
+    }
+    public double getTotalAmount() {
+        return prices.stream().mapToDouble(Double::doubleValue).sum();
+    }
+    public void printInvoice() {
+        //...
+    }
+}
+</pre></td>
+<td>Instead, create a new class and place the fields and methods responsible for the relevant functionality in it.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// InvoiceItems.java
+public class InvoiceItems {
+    private List<String> items = new ArrayList<>();
+    private List<Double> prices = new ArrayList<>();
+
+    public void addItem(String item, double price) {
+        items.add(item);
+        prices.add(price);
+    }
+    public double getTotalAmount() {
+        return prices.stream().mapToDouble(Double::doubleValue).sum();
+    }
+}
+
+// Invoice.java
+public class Invoice {
+    private String customerName;
+    private InvoiceItems invoiceItems = new InvoiceItems();
+
+    public void addItem(String item, double price) {
+        invoiceItems.addItem(item, price);
+    }
+    public double getTotalAmount() {
+        return invoiceItems.getTotalAmount();
+    }
+    public void printInvoice() {
+        //...
+    }
+}
+</pre></td>
+</tr>
+
+<tr><td colspan="2"><a href="https://refactoring.guru/inline-class">Inline Class</a><br/><br/><b>Simplifies the design</b>: The Address class was only used by Employee, so it doesn't need to exist on its own.<br/><b>Reduces complexity</b>: Fewer classes mean easier code maintenance and understanding</td></tr>
+<tr>
+<td>The Inline Class refactoring is used when a class is no longer useful on its own and can be merged into another class to simplify the design. The class is small, used in only one place, and does not add enough value to justify its existence.<br/><br/>In the example below, <code>Address</code> is a small class that is only used in the <code>Employee</code> class. Since it's not doing much, it might be a candidate for inlining.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: Address.java
+public class Address {
+    private String street;
+    private String city;
+}
+
+// File: Employee.java
+public class Employee {
+    private String name;
+    private Address address;
+
+    public String getAddressDetails() {
+        return address.getStreet() + ", " + address.getCity();
+    }
+}
+</pre></td>
+<td>You can eliminate the class by moving its functionality into the class that uses it.<br/><br/>We will <b>inline</b> the </code>Address</code> class into <code>Employee</code> by removing <code>Address</code> and directly adding its fields to <code>Employee</code>.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: Employee.java (after refactoring)
+public class Employee {
+    private String name;
+    private String street;
+    private String city;
+
+    public Employee(String name, String street, String city) {
+        this.name = name;
+        this.street = street;
+        this.city = city;
+    }
+
+    public String getAddressDetails() {
+        return street + ", " + city;
+    }
+}
+</pre></td>
+</tr>
+
+
+<tr><td colspan="2"><a href="https://refactoring.guru/hide-delegate">Hide Delegate</a><br/><p>Delegate in simple words means to assign or entrust a task or responsibility to someone else, usually someone who is more suited or specialized to handle it.<br/>For example, if you're in charge of a team project and ask a team member to take care of a specific task, you are delegating that task to them.</p></td></tr>
+<tr>
+<td>In some cases, a class delegates a lot of work to another class, and the client of the class is aware of this delegation. This can lead to unnecessary exposure of the delegation relationship to the client. The refactoring "Hide Delegate" aims to eliminate the need for the client to be aware of the intermediary delegate class.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: CustomerAddress.java
+public class CustomerAddress {
+    public String getAddress() {
+        return "123 Main St";
+    }
+}
+
+// File: Customer.java
+public class Customer {
+    private CustomerAddress address;
+
+    public Customer(CustomerAddress address) {
+        this.address = address;
+    }
+
+    public CustomerAddress getAddress() {
+        return address;
+    }
+}
+
+// File: Client.java
+public class Client {
+    public static void main(String[] args) {
+        CustomerAddress customerAddress = new CustomerAddress();
+        Customer customer = new Customer(customerAddress);
+
+        // The client knows about CustomerAddress and directly accesses it
+        String address = customer.getAddress().getAddress();
+        System.out.println(address);  // Output: 123 Main St
+    }
+}
+</pre></td>
+<td>Instead of making the client call methods on the delegate class directly, you can hide the delegate behind a method in the delegating class. This allows the delegating class to maintain control over the interaction, making the delegate class less visible to the client.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: CustomerAddress.java
+public class CustomerAddress {
+    // No longer needs to be exposed
+    public String getAddress() {
+        return "123 Main St";
+    }
+}
+
+// File: Customer.java
+public class Customer {
+    private CustomerAddress address;
+
+    public Customer(CustomerAddress address) {
+        this.address = address;
+    }
+
+    // Hiding the delegate method
+    public String getAddress() {
+        return address.getAddress();  // Delegate the call internally
+    }
+}
+
+// File: Client.java
+public class Client {
+    public static void main(String[] args) {
+        CustomerAddress customerAddress = new CustomerAddress();
+        Customer customer = new Customer(customerAddress);
+
+        // Now the client interacts directly with the Customer class, without knowing about CustomerAddress
+        String address = customer.getAddress();  // Direct access to getAddress() method
+        System.out.println(address);  // Output: 123 Main St
+    }
+}
+
+</pre></td>
+</tr>
+
+
+<tr><td colspan="2"><a href="https://refactoring.guru/remove-middle-man"><b>Remove Middle Man</b></a>  <sup><a href="https://www.jetbrains.com/help/idea/remove-middleman.html">JetBrains</a></sup><p>Removing the "middle man" by simplifying the method calls and eliminating unnecessary indirection.</p><br/><p>The "Remove Middleman" refactoring simplifies the design by eliminating unnecessary intermediary method calls.<p></td></tr>
+<tr>
+<td>A class has too many methods that simply delegate to other objects.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">// Original call hierarchy:
+applicationServiceImpl.validate() 
+  -> applicationDaoImpl.recordExists()
+     -> jdbcTemplateHelper.recordExists()
+</pre></td>
+<td>Delete these methods and force the client to call the end methods directly.<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">// After refactoring:
+applicationServiceImpl.validate()
+      -> jdbcTemplateHelper.recordExists()</pre><p>By removing <code>ApplicationDaoImpl.recordExists()</code>, you're making the code more direct and reducing unnecessary layers of abstraction.</p></td>
+</tr>
+
+
+<tr><td colspan="2"><a href="https://refactoring.guru/introduce-foreign-method">Introduce Foreign Method</a><br/>The Introduce Foreign Method refactoring is used when you want to move a method from one class to another class where it is more relevant. This is helpful when a method in a class doesn't logically belong to it but is frequently used in another class.</td></tr>
+<tr>
+<td>You have a method that logically belongs to another class, but it is currently located in the wrong class.<br/><br/><b>Example Before Refactoring</b>: Let’s say we have a Customer class that checks if the customer is eligible for a discount. But logically, this method should belong in the DiscountCalculator class.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: Customer.java
+public class Customer {
+    private String name;
+    private int age;
+    private boolean isPremium;
+
+    // The method should logically belong to DiscountCalculator, not Customer
+    public boolean isEligibleForDiscount() {
+        return age > 60 || isPremium;  // Discount rule
+    }
+}
+
+// File: DiscountCalculator.java
+public class DiscountCalculator {
+    // This class should have the method to calculate discounts, but it's not there
+}
+</pre></td>
+<td>Move the method to the correct class and change the calling code accordingly.<br/><br/><b>After Refactoring (Introduce Foreign Method)</b>: We will move the isEligibleForDiscount() method from Customer to DiscountCalculator class.
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+// File: DiscountCalculator.java (after refactoring)
+public class DiscountCalculator {
+
+  public boolean isEligibleForDiscount(Customer customer) {
+    return customer.getAge() > 60 || customer.isPremium();
+  // Discount rule
+  }
+}
+
+// File: Customer.java (after refactoring)
+public class Customer {
+  private String name;
+  private int age;
+  private boolean isPremium;
+
+}
+</pre></td>
+</tr>
+
+<tr><td colspan="2"><a href="https://refactoring.guru/introduce-local-extension">Introduce Local Extension</a></td></tr>
+<tr>
+<td>
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+
+</pre></td>
+<td>
+<pre class="code cm-s-default CodeMirror" lang="java" style="height: 327.333px;">
+
+</pre></td>
+</tr>
+
+</table>
+
 
 </details>
 
