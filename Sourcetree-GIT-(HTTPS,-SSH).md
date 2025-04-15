@@ -15,9 +15,21 @@ git clone -b <feature-branch-Name> git@gitlab.com:gitlab-tests/sample-project.gi
 git clone -b <feature-branch-Name> https://Yash-777@gitlab.com/gitlab-tests/sample-project.git
 ```
 
-| Sourcetree - Remote repositories + Add an Account |
-| -- |
-| ![image](https://github.com/Yash-777/MyWorld/assets/17373064/09e6eb2b-ce51-4c0c-bad9-92b41668ac10) |
+<details>
+  <summary>Sourcetree <code>Add Account</code>, <code>File Status - filter</code>, <code>Max Diff - Size Limit</code></summary>
+  
+----
+
+  | <img src="https://wac-cdn.atlassian.com/dam/jcr:f32681c1-355d-4806-b29c-319b0c6ecb06/Sourcetree-blue.svg?cdnVersion=346" loading="lazy" height="30px" alt="Sourcetree logo"> |
+  | :-- |
+  | Sourcetree - Remote repositories + Add an Account |
+  | ![image](https://github.com/Yash-777/MyWorld/assets/17373064/09e6eb2b-ce51-4c0c-bad9-92b41668ac10) |
+  | The File Status tab shows all changes as observed by Git. Additionally, you can filter this tab & check your current filter. |
+  | ![](https://i.sstatic.net/KmOQK.png) |
+  | Change The Maximum Lines And Size In Options:<br/>`Tools > Options > Diff` - `Change Max Diff Line Count And Change Size Limit (Text)` |
+  | ![image](https://github.com/user-attachments/assets/482200c0-5d24-48d5-b82f-35b287ed0f17) |
+
+</details>
 
 
 > [Configure SSH and two-step verification](https://support.atlassian.com/bitbucket-cloud/docs/configure-ssh-and-two-step-verification/#SetupanSSHkey-Step2.Addthekeytothessh-agent.1) SSH Client Keys
@@ -57,7 +69,7 @@ Error: fatal: unable to access 'https://github.com/Yash-777/commons-lang.git/': 
 
 
 <details>
-  <summary>SSH - Use a password-protected SSH key. <code>git@github.com:apache/dubbo.git</code>, <code>ssh-keygen -t rsa -f yash777 -C "your_email@example.com"</code></summary>
+  <summary>🔑 <b>SSH - Use a password-protected SSH key. <code>git@github.com:apache/dubbo.git</code>, <code>ssh-keygen -t rsa -f yash777 -C "your_email@example.com"</code></b></summary>
 
 ----
 
@@ -67,13 +79,17 @@ Error: fatal: unable to access 'https://github.com/Yash-777/commons-lang.git/': 
 
 ----
 
-> Ensure you have a SSH key first.  Or create one on the command line:
+> 📌 Ensure you have a SSH key first.  Or create one on the command line:
 
 `If you don't have any public SSH keys in your GitHub account`. You can [add a new public key](https://github.com/settings/ssh/new), or try cloning this repository via HTTPS.
 
-**`SSH host key fingerprints`** : SSH keys allow you to establish a secure connection between your computer and GitLab. SSH fingerprints verify that the client is connecting to the correct host.
+🔐 What Is an SSH Host Key Fingerprint?
 
-If you're looking to generate an SSH key pair with a specific filename (yash777) and a passphrase (for added security), you can use the ssh-keygen command with the following steps:
+When a server runs SSH, it has one or more host keys (e.g., `RSA, ECDSA, ED25519`). A fingerprint is a hash (like `MD5, SHA-256`) of one of those public keys, used to represent it in a shorter, readable form.
+
+**`SSH host key fingerprints` : SSH keys allow you to establish a secure connection between your computer and GitLab. SSH fingerprints verify that the client is connecting to the correct host.**
+
+If you're looking to generate an SSH key pair with a specific filename (`yash777`) and a passphrase (for added security), you can use the ssh-keygen command with the following steps:
 
  1. Open your terminal or command prompt.
  2. Use the ssh-keygen command with the `-t rsa` option to specify RSA as the key type, `-f yash777` to specify the filename, and `-C to add a comment for your key`.
@@ -118,19 +134,21 @@ The key's randomart image is:
 +----[SHA256]-----+
 ```
 
-----
+📂 Resulting Files: After running this command, you’ll have:
+ * **`yash777`** → your private key (keep this safe! 🔐)
+ * **`yash777.pub`** → your public key (share this with servers/services for SSH access)
 
-</details>
+🛡️ Security Tips:
+ * Never share the private key (`yash777`)
+ * Protect it with a passphrase if prompted (extra security)
+ * Upload only the .pub file to servers or GitHub, GitLab, etc.
 
-SSH tends to be a bit faster, so I'd advise using SSH for your primary account and HTTPS for any other accounts if you're having issues with multiple SSH keys.
+> ✅ **GitLab UI**: When adding an **_SSH key in GitLab_** (**`Edit Profile > SSH Keys > Add new key`**), you should only paste your `public key` — specifically the contents of the **`.pub`** file.
 
-----
+ * File to add: `yash777.pub` ✅ (public key - for secure access to GitLab)
+ * File to never add: `yash777` ❌ (this is the private key leads to following error in GitLab UI)
 
-> **GITLAB** `Edit Profile - SSH Keys - Add new key`
-
- * Add an SSH key(**`public key (yashGit.pub)`**) for secure access to GitLab. Learn more.
- * When you add private key leads to following error in GitLab UI
-
+    ⚠️ GitLab UI - Error:
 	```
 	The form contains the following errors:
 	Key type is forbidden. Must be RSA, ECDSA, ED25519, ECDSA_SK, or ED25519_SK
@@ -139,6 +157,119 @@ SSH tends to be a bit faster, so I'd advise using SSH for your primary account a
 	```
 
 ----
+
+</details>
+
+SSH tends to be a bit faster, so I'd advise using SSH for your primary account and HTTPS for any other accounts if you're having issues with multiple SSH keys.
+
+----
+
+<details>
+  <summary>🔐 SSH Key Setup & Usage for GitLab/GitHub</summary>
+
+----
+
+
+#### 🔐 SSH Key Setup & Usage for GitLab/GitHub
+
+🌐 What is an SSH Host Key Fingerprint?
+
+An SSH fingerprint is a short representation (`hash`) of a **`server’s SSH public key`**, like:
+
+```
+SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+```
+
+This helps verify you're connecting to the correct server, `preventing man-in-the-middle attacks`.
+> SSH keys establish a secure connection. SSH fingerprints confirm you're connecting to the correct host.
+
+----
+
+📌 **Step 1**: Check if You Have an SSH Key
+Before setting up SSH access, check if you already have an SSH key:
+
+```bash
+ls ~/.ssh
+```
+Look for files like `id_rsa.pub`, `id_ed25519.pub`, or any custom-named `.pub` file.
+
+You can add public SSH keys in your GitHub<sup>Profile: [SSH and GPG keys](https://github.com/settings/ssh/new)</sup> or GitLab<sup>profile: [Edit Profile → SSH Keys](https://gitlab.com/-/profile/keys)</sup> account.
+
+----
+
+🛠️ **Step 2**: Generate a New SSH Key Pair (Custom Name)
+
+If you're creating a new SSH key pair with a custom filename (`yash777`), follow these steps:
+
+🔧 Terminal Command:
+```bash
+ssh-keygen -t rsa -f yash777 -C "your_email@example.com"
+```
+Replace `"your_email@example.com"` with your actual email or any comment to help identify your key.
+
+🧾 Prompt and Example Output:
+
+```plaintext
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in yash777.
+Your public key has been saved in yash777.pub.
+The key fingerprint is:
+SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX your_email@example.com
+The key's randomart image is:
++---[RSA 3072]----+
+|    . .          |
++----[SHA256]-----+
+```
+
+📂 Resulting Files
+
+File | Description
+-- | --
+yash777 | 🔐 Your private key – keep this safe and secure
+yash777.pub | 📤 Your public key – use this to connect to servers and services like GitLab or GitHub
+
+
+🔒 Security Tips
+
+ * ❌ Never share your private key (`yash777`)
+ * ✅ Share only the public key (`yash777.pub`)
+ * 🧠 Use a passphrase when generating the key for added security
+ * Keep your **`.ssh`** folder and key files permission-restricted (`chmod 600`)
+
+
+----
+
+🧭 Step 3: Add Your SSH Key to GitLab/GitHub
+
+✅ GitLab Instructions: **`GitLab UI`** → `Edit Profile → SSH Keys → Add new key`
+
+Then:
+ * Paste the entire contents of your `yash777.pub` file into the text field.
+ * Give it a descriptive title (e.g., "Work Laptop Key")
+ * Click Add key
+
+<h3>✅ What to Add vs. ❌ What NOT to Add</h3>
+
+File | Action
+-- | --
+**`yash777.pub`** / **`id_rsa.pub`** | ✅ Add this – it's your public key
+`yash777` / `id_rsa` | ❌ Never add this – it's your 🔐 private key
+
+⚠️ GitLab Error When Adding Private Key: If you mistakenly paste your private key, GitLab will show this error:
+
+```
+The form contains the following errors:
+Key type is forbidden. Must be RSA, ECDSA, ED25519, ECDSA_SK, or ED25519_SK
+Key is invalid
+Fingerprint sha256 cannot be generated
+```
+👉 This happens because GitLab only accepts valid public keys of supported types.
+
+
+----
+
+</details>
 
 #### [Create New Public and Private Keys](https://www.ionos.com/digitalguide/server/configuration/use-ssh-keys-with-putty/)
 
