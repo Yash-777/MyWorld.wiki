@@ -1,5 +1,14 @@
 #### JUNIT
 
+📝 TL;DR
+ * ✅ Use `@RunWith(MockitoJUnitRunner.class) – JUnit 4 Style` for JUnit 4
+   * You can use only one `@RunWith`, so you can’t combine it with other runners like Parameterized, etc.
+ * ✅ Use **`@ExtendWith(MockitoExtension.class) – JUnit 5 Style`** for JUnit 5
+   * You can combine with other extensions: e.g., `@ExtendWith(SpringExtension.class)` for Spring Boot testing.
+ * ❌ Don't use both together — they serve the same purpose but for different frameworks
+
+
+
 > [Squaretest - Java Unit Test Generator for IntelliJ IDEA](https://squaretest.com/)
 
 ```java
