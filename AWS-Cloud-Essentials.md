@@ -1,3 +1,218 @@
+#### [AWS Free Tier](https://aws.amazon.com/free/)
+ * [Root user](https://signin.aws.amazon.com/signin?redirect_uri=https%3A%2F%2Fus-east-1.console.aws.amazon.com%2Fec2%2Fhome%3FhashArgs%3D%2523Settings%253Av%253D3%253B%2524case%253Dtags%253Afalse%25255C%252Cclient%253Afalse%253B%2524regex%253Dtags%253Afalse%25255C%252Cclient%253Afalse%253Btab%253Dzones%26isauthcode%3Dtrue%26oauthStart%3D1747212039317%26region%3Dus-east-1%26state%3DhashArgsFromTB_us-east-1_f5efabb915043069&client_id=arn%3Aaws%3Asignin%3A%3A%3Aconsole%2Fec2-tb&forceMobileApp=0&code_challenge=-N8vmVZmdz6NQFh1cn2rCRsLAOzBV9yz5ng29ukP6GM&code_challenge_method=SHA-256) Account owner that performs tasks requiring unrestricted access.
+
+----
+🌐 AWS Concepts
+
+AWS Cloud Essentials - [GETTING STARTED GUIDE](https://aws.amazon.com/getting-started/cloud-essentials/)
+
+ * [AWS Management Console](https://console.aws.amazon.com/?nc2=h_m_mc) 
+   * Console Home  { IPV4 = service.region.amazonaws.com }
+     * [https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)
+     * [https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)
+     * [https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)
+
+ * [AWS Billing and Cost Management](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#) [Account](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?nc2=h_m_ma) 
+
+---
+
+Amazon Elastic Compute Cloud (EC2) : Create, manage, and monitor virtual servers in the cloud.
+
+
+----
+----
+
+> 🗺️ AWS Network Architecture Overview
+
+Amazon Web Services (AWS) provides a highly reliable, scalable, and secure global infrastructure. Understanding the hierarchy and relationship between Regions, Availability Zones, VPCs, Subnets, and Networking Components is fundamental to architecting solutions in AWS.
+
+> [🌍 Regions and Zones](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html)
+
+Amazon EC2 is hosted in multiple locations world-wide. These locations are composed of AWS Regions, Availability Zones, Local Zones, AWS Outposts, and Wavelength Zones.
+
+ * **Regions** are separate geographic areas.
+ * **Availability Zones** are multiple, isolated locations within each Region.
+ * **Local Zones** provide you with the ability to place resources, such as compute and storage, in multiple locations closer to your end users.
+ * **Wavelength Zones** provide you with the ability to build applications that deliver ultra-low latencies to 5G devices and end users. Wavelength deploys standard AWS compute and storage services to the edge of telecommunication carriers' 5G networks.
+ * **AWS Outposts** brings native AWS services, infrastructure, and operating models to virtually any data center, colocation space, or on-premises facility.
+
+AWS operates state-of-the-art, highly available data centers. Although rare, failures can occur that affect the availability of instances that are in the same location. If you host all of your instances in a single location that is affected by a failure, none of your instances would be available.
+
+> 🏢 [AWS **Region**](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) = Branch Head Office
+
+A Region is a large geographic area in the world (like Mumbai, Virginia, or Ireland) where AWS provides its services. Each region contains multiple data centers, which are grouped into Availability Zones.
+
+Regions are independent — they don't share infrastructure or resources with other regions. When you create AWS resources (like EC2 instances or databases), you choose a specific region to host them.
+
+When you are preparing to deploy a workload, consider which Region or Regions best meet your needs. For example, select a Region that has the **AWS services and features** that you need. Also, you can **lower network latency** when you **select a Region that is close to the majority of your users**.
+
+Account types
+
+ * An **AWS account** provides multiple Regions so that you can create AWS resources in the locations that meet your requirements. For example, you want to create resources in Europe to be closer to your European customers or to meet legal requirements.
+ * An **AWS GovCloud (US) account** provides access to the AWS GovCloud (US-West) Region and the AWS GovCloud (US-East) Region. AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S. soil that enable secure, scalable, and [resilient enterprise cloud architectures](https://pages.awscloud.com/govcloud-resiliency-imperatives-for-cios-with-sensitive-and-highly-available-cloud-environments.html).
+ * An **Amazon AWS (China) account** provides access to the Beijing and Ningxia Regions only. [Amazon Web Services China Regions](https://www.amazonaws.cn/en/about-aws/china/?trk=d8b0fa1f-e1d3-4575-8d86-b98232453066)
+
+You can't describe or access the Regions of one type of account from another. For example, you can't access the AWS GovCloud (US) Regions or the China Regions from an AWS account.
+
+| Regions enabled by default | Regions disabled by default |
+| :-- | :-- |
+| <ul class="itemizedlist"><li class="listitem"><p>US East (N. Virginia)</p></li><li class="listitem"><p>US East (Ohio)</p></li><li class="listitem"><p>US West (N. California)</p></li><li class="listitem"><p>US West (Oregon)</p></li><li class="listitem"><p>**Asia Pacific (Mumbai)**</p></li><li class="listitem"><p>Asia Pacific (Osaka)</p></li><li class="listitem"><p>Asia Pacific (Seoul)</p></li><li class="listitem"><p>Asia Pacific (Singapore)</p></li><li class="listitem"><p>Asia Pacific (Sydney)</p></li><li class="listitem"><p>Asia Pacific (Tokyo)</p></li><li class="listitem"><p>Canada (Central)</p></li><li class="listitem"><p>Europe (Frankfurt)</p></li><li class="listitem"><p>Europe (Ireland)</p></li><li class="listitem"><p>Europe (London)</p></li><li class="listitem"><p>Europe (Paris)</p></li><li class="listitem"><p>Europe (Stockholm)</p></li><li class="listitem"><p>South America (São Paulo)</p></li></ul> | <ul class="itemizedlist"><li class="listitem"><p>Africa (Cape Town)</p></li><li class="listitem"><p>Asia Pacific (Hong Kong)</p></li><li class="listitem"><p>**Asia Pacific (Hyderabad)**</p></li><li class="listitem"><p>Asia Pacific (Jakarta)</p></li><li class="listitem"><p>Asia Pacific (Malaysia)</p></li><li class="listitem"><p>Asia Pacific (Melbourne)</p></li><li class="listitem"><p>Asia Pacific (Thailand)</p></li><li class="listitem"><p>Canada West (Calgary)</p></li><li class="listitem"><p>Europe (Milan)</p></li><li class="listitem"><p>Europe (Spain)</p></li><li class="listitem"><p>Europe (Zurich)</p></li><li class="listitem"><p>Israel (Tel Aviv)</p></li><li class="listitem"><p>Mexico (Central)</p></li><li class="listitem"><p>Middle East (Bahrain)</p></li><li class="listitem"><p>Middle East (UAE)</p></li></ul> |
+
+The following table lists are some of the Regions provided by an AWS account.
+
+<table id="w136aab7c13b7">
+<thead>
+  <tr>
+    <th>Code</th>
+    <th>Name</th>
+    <th>AZs</th>
+    <th>Geography</th>
+    <th>Opt-in status</th>
+  </tr>
+</thead> 
+  <tbody><tr>
+    <td tabindex="-1">us-east-1</td>
+    <td tabindex="-1">US East (N. Virginia)</td>
+    <td tabindex="-1">6</td>
+    <td tabindex="-1">United States of America</td>
+    <td tabindex="-1">Not required</td>
+  </tr>
+  <tr>
+    <td tabindex="-1">us-east-2</td>
+    <td tabindex="-1">US East (Ohio)</td>
+    <td tabindex="-1">3</td>
+    <td tabindex="-1">United States of America</td>
+    <td tabindex="-1">Not required</td>
+  </tr>
+  <tr>
+    <td tabindex="-1">us-west-1</td>
+    <td tabindex="-1">US West (N. California)</td>
+    <td tabindex="-1">3&nbsp;&nbsp;†</td>
+    <td tabindex="-1">United States of America</td>
+    <td tabindex="-1">Not required</td>
+  </tr>
+  <tr>
+    <td tabindex="-1">us-west-2</td>
+    <td tabindex="-1">US West (Oregon)</td>
+    <td tabindex="-1">4</td>
+    <td tabindex="-1">United States of America</td>
+    <td tabindex="-1">Not required</td>
+  </tr>
+
+  <tr>
+    <td tabindex="-1">ap-south-2</td>
+    <td tabindex="-1">Asia Pacific (Hyderabad)</td>
+    <td tabindex="-1">3</td>
+    <td tabindex="-1">India</td>
+    <td tabindex="-1">Required</td>
+  </tr>
+  <tr>
+    <td tabindex="-1">ap-south-1</td>
+    <td tabindex="-1">Asia Pacific (Mumbai)</td>
+    <td tabindex="-1">3</td>
+    <td tabindex="-1">India</td>
+    <td tabindex="-1">Not required</td>
+  </tr>
+  
+</tbody></table>
+
+
+> [Zones](https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Settings:v=3;$case=tags:false%5C,client:false;$regex=tags:false%5C,client:false;tab=zones) : Switch Regions to manage Zones for a different AWS Region.
+
+| []() |
+| :--: |
+|  |
+| ![image](https://github.com/user-attachments/assets/5591c19d-60e3-4e2b-90bf-363405fcd489) |
+| [](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions) |
+
+> **Availability Zone (AZ)**
+
+An Availability Zone (AZ) is one or more data centers within a region. These data centers have their own power, cooling, and networking to keep them running independently.
+
+AZs are close enough to each other to allow fast communication, but they are built separately so that if one has an issue (like a power failure), the others are not affected.
+
+Example AZ names: ap-south-1a, ap-south-1b, etc.
+
+AZs in the same region are connected by low-latency, high-speed links, allowing them to work together efficiently. This setup increases availability and fault tolerance.
+
+> 🧠 **Key relationships**
+
+ * A Region contains multiple Availability Zones.
+ * An Availability Zone is part of only one region.
+ * You can deploy your applications across multiple AZs in the same region for high availability and disaster recovery.
+
+> 🧩 Example: Imagine AWS is like a chain of supermarkets:
+
+ * A Region is like a city where AWS has stores.
+ * An Availability Zone is like a separate store in different neighborhoods of that city.
+ * If one store has a power outage, other stores in the city (AZs) still work.
+ * And if there's a problem in one city (Region), it doesn't affect stores in another city.
+
+----
+
+>> 🛡️ AWS VPC & Subnet Limits (Per Region)
+
+> 🛡️ Virtual Private Cloud (VPC)
+
+What is a VPC?
+
+ * A VPC (Virtual Private Cloud) is a virtual network dedicated to your AWS account.
+ * You define the IP range (CIDR block) and manage routing, subnets, and gateways.
+ * Think of it as your own private data center in the cloud.
+
+Does VPC belong to a region or zone?
+
+ * ✅ A VPC is regional.
+ * It spans all the AZs within that region.
+ * When you create a VPC, it's available across multiple AZs within the same region only.
+
+> 📦 Subnets
+
+What is a subnet?
+
+ * A subnet is a segment of the VPC’s IP address range.
+ * Subnets divide the VPC’s IP space into smaller chunks.
+
+Subnet scope:
+
+ * ✅ A subnet is tied to a single Availability Zone.
+ * You must specify an AZ when creating a subnet.
+ * Types of subnets:
+   * Public subnet:
+     * Has a route to the Internet Gateway.
+     * Instances in this subnet can have public IPs and access the internet.
+   * Private subnet:
+     * No direct route to the Internet Gateway.
+     * Used for internal services like databases.
+
+🧠 Key relationship:
+
+ * A VPC spans a region, but subnets live in a single AZ.
+ * You typically create one subnet per AZ for high availability.
+
+----
+
+> AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S. soil that enable secure, scalable, and [resilient enterprise cloud architectures](https://pages.awscloud.com/govcloud-resiliency-imperatives-for-cios-with-sensitive-and-highly-available-cloud-environments.html).
+
+
+What it is:
+
+AWS GovCloud is a specialized region that is isolated from other AWS commercial regions and designed to comply with strict U.S. government requirements (such as ITAR, FedRAMP, and CJIS).
+It provides cloud services for government agencies and contractors, allowing them to store sensitive data in a compliant and secure environment.
+
+Location: AWS GovCloud has two main regions:
+ * GovCloud (US-East) – Located in the U.S. East region.
+ * GovCloud (US-West) – Located in the U.S. West region.
+
+Why it's different:
+ * **Compliance**: It supports a variety of U.S. government compliance programs.
+ * **Isolation**: The infrastructure is separate from AWS's commercial regions to meet security and compliance needs.
+ * **Restricted Access**: Only U.S. persons (i.e., citizens or permanent residents) are allowed to manage resources in AWS GovCloud.
+
+Example: Think of AWS GovCloud as a special building inside AWS with higher security, where only authorized government contractors or federal agencies can access sensitive data.
+
+
+----
 
 > [Sign up for AWS](https://signin.aws.amazon.com/signup?request_type=register)
 
@@ -11,37 +226,5 @@ Type "/Resources" (forward slash) to focus search results on resources such as E
 
 ----
 
-AWS Cloud Essentials - [GETTING STARTED GUIDE](https://aws.amazon.com/getting-started/cloud-essentials/)
-
- * [AWS Management Console](https://console.aws.amazon.com/?nc2=h_m_mc) 
-   * Console Home 
-     * [https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)
-     * [https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)
-     * [https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)
-
- * [AWS Billing and Cost Management](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#) [Account](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?nc2=h_m_ma)
-
----
-
-#### [Regions and Zones](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html)
-
-[Zones](https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Settings:v=3;$case=tags:false%5C,client:false;$regex=tags:false%5C,client:false;tab=zones) : Switch Regions to manage Zones for a different AWS Region.
-
-| []() |
-| :--: |
-|  |
-| ![image](https://github.com/user-attachments/assets/5591c19d-60e3-4e2b-90bf-363405fcd489) |
-| [](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions) |
 
 
-[AWS Regions](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions)
-
- * Asia Pacific (Hyderabad)
- * Asia Pacific (Mumbai)
-
----
-
-Amazon Elastic Compute Cloud (EC2) : Create, manage, and monitor virtual servers in the cloud.
-
-
-----
