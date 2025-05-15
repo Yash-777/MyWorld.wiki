@@ -8,9 +8,6 @@ AWS Cloud Essentials - [GETTING STARTED GUIDE](https://aws.amazon.com/getting-st
 
  * [AWS Management Console](https://console.aws.amazon.com/?nc2=h_m_mc) 
    * Console Home  { IPV4 = service.region.amazonaws.com }
-     * [https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)
-     * [https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)
-     * [https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)
 
  * [AWS Billing and Cost Management](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#) [Account](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?nc2=h_m_ma) 
 
@@ -38,7 +35,7 @@ Amazon EC2 is hosted in multiple locations world-wide. These locations are compo
 
 AWS operates state-of-the-art, highly available data centers. Although rare, failures can occur that affect the availability of instances that are in the same location. If you host all of your instances in a single location that is affected by a failure, none of your instances would be available.
 
-> 🏢 [AWS **Region**](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) = Branch Head Office
+#### 🏢 [AWS **Region**](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) = Branch Head Office
 
 A Region is a large geographic area in the world (like Mumbai, Virginia, or Ireland) where AWS provides its services. Each region contains multiple data centers, which are grouped into Availability Zones.
 
@@ -54,6 +51,8 @@ Account types
 
 You can't describe or access the Regions of one type of account from another. For example, you can't access the AWS GovCloud (US) Regions or the China Regions from an AWS account.
 
+[Specify which AWS Regions your account can use](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html?icmpid=docs_console_unmapped)
+
 | Regions enabled by default | Regions disabled by default |
 | :-- | :-- |
 | <ul class="itemizedlist"><li class="listitem"><p>US East (N. Virginia)</p></li><li class="listitem"><p>US East (Ohio)</p></li><li class="listitem"><p>US West (N. California)</p></li><li class="listitem"><p>US West (Oregon)</p></li><li class="listitem"><p>**Asia Pacific (Mumbai)**</p></li><li class="listitem"><p>Asia Pacific (Osaka)</p></li><li class="listitem"><p>Asia Pacific (Seoul)</p></li><li class="listitem"><p>Asia Pacific (Singapore)</p></li><li class="listitem"><p>Asia Pacific (Sydney)</p></li><li class="listitem"><p>Asia Pacific (Tokyo)</p></li><li class="listitem"><p>Canada (Central)</p></li><li class="listitem"><p>Europe (Frankfurt)</p></li><li class="listitem"><p>Europe (Ireland)</p></li><li class="listitem"><p>Europe (London)</p></li><li class="listitem"><p>Europe (Paris)</p></li><li class="listitem"><p>Europe (Stockholm)</p></li><li class="listitem"><p>South America (São Paulo)</p></li></ul> | <ul class="itemizedlist"><li class="listitem"><p>Africa (Cape Town)</p></li><li class="listitem"><p>Asia Pacific (Hong Kong)</p></li><li class="listitem"><p>**Asia Pacific (Hyderabad)**</p></li><li class="listitem"><p>Asia Pacific (Jakarta)</p></li><li class="listitem"><p>Asia Pacific (Malaysia)</p></li><li class="listitem"><p>Asia Pacific (Melbourne)</p></li><li class="listitem"><p>Asia Pacific (Thailand)</p></li><li class="listitem"><p>Canada West (Calgary)</p></li><li class="listitem"><p>Europe (Milan)</p></li><li class="listitem"><p>Europe (Spain)</p></li><li class="listitem"><p>Europe (Zurich)</p></li><li class="listitem"><p>Israel (Tel Aviv)</p></li><li class="listitem"><p>Mexico (Central)</p></li><li class="listitem"><p>Middle East (Bahrain)</p></li><li class="listitem"><p>Middle East (UAE)</p></li></ul> |
@@ -63,9 +62,9 @@ The following table lists are some of the Regions provided by an AWS account.
 <table id="w136aab7c13b7">
 <thead>
   <tr>
-    <th>Code</th>
-    <th>Name</th>
-    <th>AZs</th>
+    <th>Region Code</th>
+    <th>Region Name</th>
+    <th>AZs (AZ ID's)</th>
     <th>Geography</th>
     <th>Opt-in status</th>
   </tr>
@@ -102,14 +101,14 @@ The following table lists are some of the Regions provided by an AWS account.
   <tr>
     <td tabindex="-1">ap-south-2</td>
     <td tabindex="-1">Asia Pacific (Hyderabad)</td>
-    <td tabindex="-1">3</td>
+    <td tabindex="-1">3 (aps2-az1, aps2-az2, aps2-az3)</td>
     <td tabindex="-1">India</td>
     <td tabindex="-1">Required</td>
   </tr>
   <tr>
     <td tabindex="-1">ap-south-1</td>
     <td tabindex="-1">Asia Pacific (Mumbai)</td>
-    <td tabindex="-1">3</td>
+    <td tabindex="-1">3 (aps1-az1, aps1-az2, aps1-az3)</td>
     <td tabindex="-1">India</td>
     <td tabindex="-1">Not required</td>
   </tr>
@@ -117,23 +116,27 @@ The following table lists are some of the Regions provided by an AWS account.
 </tbody></table>
 
 
-> [Zones](https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Settings:v=3;$case=tags:false%5C,client:false;$regex=tags:false%5C,client:false;tab=zones) : Switch Regions to manage Zones for a different AWS Region.
+> Region vs [Zones](https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Settings:v=3;$case=tags:false%5C,client:false;$regex=tags:false%5C,client:false;tab=zones) : Switch Regions to manage Zones for a different AWS Region.
 
-| []() |
+| [Regions and Nodes](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions) Ex: Asia Pacific (Mumbai) - **`ap-south-1`** |
 | :--: |
-|  |
+| <table><thead><tr><td colspan=3><ul><li>[https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)<li>[https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)<li>[https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)</ul></td></tr></thead> <tbody><tr><td>![image](https://github.com/user-attachments/assets/285c0e04-95e5-442f-a7f9-93834d6e8f11)</td><td><img src="https://private-user-images.githubusercontent.com/17373064/444228095-705792ac-7df0-42a1-b5f0-405caf166c27.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NDczMzA4NzIsIm5iZiI6MTc0NzMzMDU3MiwicGF0aCI6Ii8xNzM3MzA2NC80NDQyMjgwOTUtNzA1NzkyYWMtN2RmMC00MmExLWI1ZjAtNDA1Y2FmMTY2YzI3LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTA1MTUlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwNTE1VDE3MzYxMlomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWM0MDc2MjU3ZmMyMGVmN2U4NDFhMzRlN2IwN2MxOWM1ZDk5Y2VjYTE0Njk5NjZlYWNjZDRlNDc0NjQ0N2I3YzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.4tOocsHIA1QJp9sVbgMp__T6ZpQIbr-lRaac4rTtiak" alt="image" height="300px" content-type-secured-asset="image/png"></td><td>[workshop.aws](https://disaster-recovery.workshop.aws/en/intro/infra-aws/regions-az.html)<br/>![image](https://github.com/user-attachments/assets/ff2f4995-a4d7-4c72-9a70-20c306c92cf1)</td></tr></tbody> </table>     |
 | ![image](https://github.com/user-attachments/assets/5591c19d-60e3-4e2b-90bf-363405fcd489) |
-| [](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions) |
 
-> **Availability Zone (AZ)**
+
+#### 🏢 `AWS Availability Zone (AZ)` = Area-Wise Offices
 
 An Availability Zone (AZ) is one or more data centers within a region. These data centers have their own power, cooling, and networking to keep them running independently.
 
 AZs are close enough to each other to allow fast communication, but they are built separately so that if one has an issue (like a power failure), the others are not affected.
 
-Example AZ names: ap-south-1a, ap-south-1b, etc.
+Example AZ names: `ap-south-1a`, `ap-south-1b`, etc.
 
 AZs in the same region are connected by low-latency, high-speed links, allowing them to work together efficiently. This setup increases availability and fault tolerance.
+
+<table><thead><tr><td colspan=2><a href="https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html">AWS Availability Zones</a></td></tr></thead><tbody><tr><td><p>Each Region has multiple, isolated locations known as Availability Zones.<br/>The code for an Availability Zone is its Region code followed by a letter identifier.<br/>For example, `us-east-1a`.<br/><br/>By launching EC2 instances in multiple Availability Zones, you can protect your applications <br/>from the failure of a single location in the Region.<br/>The following diagram illustrates multiple Availability Zones in an AWS Region.<br/>Availability Zone A and Availability Zone B each have one subnet, and each subnet has EC2 instances.<br/> Availability Zone C has no subnets, therefore you can't launch instances into this Availability Zone.</p></tb><td> <img src="https://github.com/user-attachments/assets/dc5bb11f-6abe-495e-bfb3-9220e9cf1e7b"> </td></tr></tbody></table>
+
+
 
 > 🧠 **Key relationships**
 
@@ -225,6 +228,7 @@ New: Resource search
 Type "/Resources" (forward slash) to focus search results on resources such as EC2 instances, S3 buckets, and more.
 
 ----
+
 
 
 
