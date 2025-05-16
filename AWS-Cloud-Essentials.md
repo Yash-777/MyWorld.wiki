@@ -6,9 +6,7 @@
 
 AWS Cloud Essentials - [GETTING STARTED GUIDE](https://aws.amazon.com/getting-started/cloud-essentials/)
 
- * [AWS Management Console](https://console.aws.amazon.com/?nc2=h_m_mc) 
-   * Console Home  { IPV4 = service.region.amazonaws.com }
-
+ * [AWS Management Console](https://console.aws.amazon.com/?nc2=h_m_mc)
  * [AWS Billing and Cost Management](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#) [Account](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?nc2=h_m_ma) 
 
 ---
@@ -120,9 +118,13 @@ The following table lists are some of the Regions provided by an AWS account.
 
 | [Regions and Nodes](https://us-east-1.console.aws.amazon.com/billing/home?region=us-east-1#/account?AWS-Regions) Ex: Asia Pacific (Mumbai) - **`ap-south-1`** |
 | :--: |
-| <table><thead><tr><td colspan=3><ul><li>[https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)<li>[https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)<li>[https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)</ul></td></tr></thead> <tbody><tr><td>![image](https://github.com/user-attachments/assets/285c0e04-95e5-442f-a7f9-93834d6e8f11)</td><td><img src="https://private-user-images.githubusercontent.com/17373064/444228095-705792ac-7df0-42a1-b5f0-405caf166c27.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NDczMzA4NzIsIm5iZiI6MTc0NzMzMDU3MiwicGF0aCI6Ii8xNzM3MzA2NC80NDQyMjgwOTUtNzA1NzkyYWMtN2RmMC00MmExLWI1ZjAtNDA1Y2FmMTY2YzI3LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTA1MTUlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwNTE1VDE3MzYxMlomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWM0MDc2MjU3ZmMyMGVmN2U4NDFhMzRlN2IwN2MxOWM1ZDk5Y2VjYTE0Njk5NjZlYWNjZDRlNDc0NjQ0N2I3YzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.4tOocsHIA1QJp9sVbgMp__T6ZpQIbr-lRaac4rTtiak" alt="image" height="300px" content-type-secured-asset="image/png"></td><td>[workshop.aws](https://disaster-recovery.workshop.aws/en/intro/infra-aws/regions-az.html)<br/>![image](https://github.com/user-attachments/assets/ff2f4995-a4d7-4c72-9a70-20c306c92cf1)</td></tr></tbody> </table>     |
+| <table><thead><tr><td colspan=3 align="center"><ul><li>[https://`eu-north-1`.console.aws.amazon.com/console/home?region=`eu-north-1`](https://eu-north-1.console.aws.amazon.com/console/home?region=eu-north-1)</li><li>[https://`us-east-1`.console.aws.amazon.com/console/home?region=`us-east-1`](https://us-east-1.console.aws.amazon.com/console/home?region=us-east-1#)</li><li>[https://`ap-south-1`.console.aws.amazon.com/ec2/home?region=`ap-south-1`](https://ap-south-1.console.aws.amazon.com/ec2/home?region=ap-south-1)</li></ul></td></tr></thead> <tbody><tr><td>![image](https://github.com/user-attachments/assets/285c0e04-95e5-442f-a7f9-93834d6e8f11)</td><td><img src="https://private-user-images.githubusercontent.com/17373064/444228095-705792ac-7df0-42a1-b5f0-405caf166c27.png?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NDczMzA4NzIsIm5iZiI6MTc0NzMzMDU3MiwicGF0aCI6Ii8xNzM3MzA2NC80NDQyMjgwOTUtNzA1NzkyYWMtN2RmMC00MmExLWI1ZjAtNDA1Y2FmMTY2YzI3LnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNTA1MTUlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjUwNTE1VDE3MzYxMlomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPWM0MDc2MjU3ZmMyMGVmN2U4NDFhMzRlN2IwN2MxOWM1ZDk5Y2VjYTE0Njk5NjZlYWNjZDRlNDc0NjQ0N2I3YzcmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0In0.4tOocsHIA1QJp9sVbgMp__T6ZpQIbr-lRaac4rTtiak" alt="image" height="300px" content-type-secured-asset="image/png"></td><td>[workshop.aws](https://disaster-recovery.workshop.aws/en/intro/infra-aws/regions-az.html)<br/>![image](https://github.com/user-attachments/assets/ff2f4995-a4d7-4c72-9a70-20c306c92cf1)</td></tr></tbody> </table>     |
 | ![image](https://github.com/user-attachments/assets/5591c19d-60e3-4e2b-90bf-363405fcd489) |
 
+| Availability Zones | Local Zones | Wavelength Zones | AWS Outposts |
+| :--: | :--: | :--: | :--: |
+| `us-west-2a` | `us-west-2-lax-1` in Los Angeles | us-west-1-wl1-den-wlz-1 | customer premises `us-west-2` |
+| ![](https://github.com/user-attachments/assets/dc5bb11f-6abe-495e-bfb3-9220e9cf1e7b) | ![image](https://github.com/user-attachments/assets/3f790d63-33b7-4615-b9c3-343fc3ce5cd9) | ![image](https://github.com/user-attachments/assets/24f69779-c205-45bd-9aa1-6ddad90507cb)  | ![image](https://github.com/user-attachments/assets/103ac801-890f-4aec-b811-70f1787b90be) |
 
 #### 🏢 `AWS Availability Zone (AZ)` = Area-Wise Offices
 
@@ -134,7 +136,7 @@ Example AZ names: `ap-south-1a`, `ap-south-1b`, etc.
 
 AZs in the same region are connected by low-latency, high-speed links, allowing them to work together efficiently. This setup increases availability and fault tolerance.
 
-<table><thead><tr><td colspan=2><a href="https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html">AWS Availability Zones</a></td></tr></thead><tbody><tr><td><p>Each Region has multiple, isolated locations known as Availability Zones.<br/>The code for an Availability Zone is its Region code followed by a letter identifier.<br/>For example, `us-east-1a`.<br/><br/>By launching EC2 instances in multiple Availability Zones, you can protect your applications <br/>from the failure of a single location in the Region.<br/>The following diagram illustrates multiple Availability Zones in an AWS Region.<br/>Availability Zone A and Availability Zone B each have one subnet, and each subnet has EC2 instances.<br/> Availability Zone C has no subnets, therefore you can't launch instances into this Availability Zone.</p></tb><td> <img src="https://github.com/user-attachments/assets/dc5bb11f-6abe-495e-bfb3-9220e9cf1e7b"> </td></tr></tbody></table>
+<table><thead><tr><td colspan=2 align="center"><a href="https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-availability-zones.html">AWS Availability Zones</a></td></tr></thead><tbody><tr><td><p>Each Region has multiple, isolated locations known as Availability Zones.<br/>The code for an Availability Zone is its Region code followed by a letter identifier.<br/>For example, `us-east-1a`.<br/><br/>By launching EC2 instances in multiple Availability Zones, you can protect your applications <br/>from the failure of a single location in the Region.<br/>The following diagram illustrates multiple Availability Zones in an AWS Region.<br/>Availability Zone A and Availability Zone B each have one subnet, and each subnet has EC2 instances.<br/> Availability Zone C has no subnets, therefore you can't launch instances into this Availability Zone.</p></tb><td> <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html#concepts-availability-zones">The following diagram illustrates multiple Availability Zones in an AWS Region.</a> <br/> <img src="https://github.com/user-attachments/assets/dc5bb11f-6abe-495e-bfb3-9220e9cf1e7b"> </td></tr></tbody></table>
 
 
 
@@ -151,13 +153,88 @@ AZs in the same region are connected by low-latency, high-speed links, allowing 
  * If one store has a power outage, other stores in the city (AZs) still work.
  * And if there's a problem in one city (Region), it doesn't affect stores in another city.
 
+#### 🌐 AWS Local Zones = Small Branch Offices
+
+Local Zones are like small branch offices in a city (usually near a major region). These are connected to a larger AWS region but provide low-latency services for users or workloads closer to those locations.
+
+Example: 
+ * AWS Region = "Main Head Office in New York"
+ * Local Zone = "Branch office in Los Angeles" for specific workloads needing low-latency, like gaming applications.
+
+#### 🏠 AWS Outposts = Mini Branches in Your Own Data Center
+
+Outposts are like miniature branch offices that are built directly inside your own physical data center. These are AWS-managed racks that extend AWS infrastructure into your on-premises environment.
+
+Example:
+ * Main Head Office = "AWS Data Center in New York"
+ * Outposts = "Small AWS office within your own data center in California"
+
+AWS takes care of the management, but you're still running some workloads on-premises for specific needs.
+
+#### 🌍 AWS Wavelength Zones = Edge Locations for Mobile & 5G
+
+Wavelength Zones are special places where AWS has set up edge data centers. These are used primarily for low-latency applications like 5G, gaming, or AR/VR, and they bring AWS resources closer to users' devices.
+
+Example:
+ * Wavelength Zone = "A small server in a telecom provider's building near your customers" (for real-time apps like gaming or VR)
+
+
+
+📊 Comparison Table:
+
+Concept | Real-World Analogy | Purpose
+-- | -- | --
+Region (Head Office) | Main Office Building in a City | Physical location where AWS resources are run.
+Availability Zone (AZ) | Area-Wise Office in the City | Isolated data centers in the same region for redundancy.
+Local Zone | Small Branch Offices in a City | Extends AWS to smaller locations for low-latency services.
+Outposts | Mini Branch in Your Own Data Center | AWS infrastructure managed in your on-premises environment.
+Wavelength Zones | Edge Data Centers in Telecom Providers' Buildings | Low-latency services for 5G, gaming, AR/VR, etc.
+
+> 🧠 Simple Explanation of Key Terms:
+
+ * Region (Head Office): AWS global presence divided into multiple regions (e.g., US-East-1, EU-West-1). These are large geographic areas that host your resources.
+
+ * Availability Zone (Area-Wise Office): Multiple AZs exist in each region. Think of each AZ as a separate office that helps ensure your workloads stay online even if one office (AZ) faces an issue.
+   * 🚀 Best Practices: Use AZs for Fault Tolerance: Spread your workloads across multiple AZs within a region for high availability.
+ * Local Zones (Small Branch Offices): Smaller, nearby locations within a region that provide low-latency access for things like gaming or media.
+   * 🚀 Best Practices: Leverage Local Zones for Low-Latency: Use Local Zones when you need to serve users with extremely low latency (e.g., gaming, live streaming).
+ * Outposts (Mini Branches): AWS infrastructure that you can set up inside your own building or data center to extend AWS services locally.
+   * 🚀 Best Practices: Outposts for Hybrid Cloud: If you need to run some services on-premises but want AWS-like management, consider Outposts.
+ * Wavelength Zones (Edge Locations): Super-close-to-user infrastructure deployed by AWS at the edge of mobile networks (like 5G towers) to handle latency-sensitive apps.
+   * 🚀 Best Practices: Wavelength for 5G: If you’re developing mobile apps or 5G applications, Wavelength Zones are key to reducing latency.
+
+
 ----
+----
+
+
+
+
+
+----
+
+> [Sign up for AWS](https://signin.aws.amazon.com/signup?request_type=register)
+
+Billing Information - Secure verification : We will not charge you for usage below AWS Free Tier limits. We may temporarily hold up to $1 USD (or an equivalent amount in local currency) as a pending transaction for 3-5 days to verify your identity.
+
+ * [Registration KYC](https://portal.aws.amazon.com/billing/signup?redirect=success&x-awsbc-xsrf-token=WjVDQVpBQVdpU2pnOGhpd3Y0alhPVWRXdFBRRGNBaFN5OGdmMEtrWlJ4a3wtNTc5OTcyODQ3MTY5OTU4ODI2MXwxfDIwMjUtMDUtMTNUMDk6MjY6MDUuMTI5Wg%3D%3D&paymentProcessingSourceId=64cb647e-10cc-66a9-9fd7-eee0668758ac&status=SUCCESS#/kyc)
+ * [Registration-confirmation - Getting Started using AWS Free Tier](https://aws.amazon.com/registration-confirmation/)
+
+New: Resource search
+Type "/Resources" (forward slash) to focus search results on resources such as EC2 instances, S3 buckets, and more.
+
+----
+----
+
+
 
 >> 🛡️ AWS VPC & Subnet Limits (Per Region)
 
-> 🛡️ Virtual Private Cloud (VPC)
+#### 🛡️ [Virtual private cloud (VPC)](https://console.aws.amazon.com/vpc/) <sup>[aws-vpc-infrastructure](https://medium.com/aws-infrastructure/create-aws-vpc-infrastructure-with-terraform-308afed9fe31)</sup>
 
-What is a VPC?
+[What is Amazon VPC?](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html)
+
+With Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS resources in a logically isolated **virtual network** that you've defined. This virtual network closely resembles a traditional network that you'd operate in your own data center, with the benefits of using the scalable infrastructure of AWS.
 
  * A VPC (Virtual Private Cloud) is a virtual network dedicated to your AWS account.
  * You define the IP range (CIDR block) and manage routing, subnets, and gateways.
@@ -165,9 +242,11 @@ What is a VPC?
 
 Does VPC belong to a region or zone?
 
- * ✅ A VPC is regional.
- * It spans all the AZs within that region.
+ * ✅ A VPC is regional. VPC is like a **private network inside AWS**.
+ * 👉 A VPC (Virtual Private Cloud) covers all the Availability Zones (AZs) in a region.
  * When you create a VPC, it's available across multiple AZs within the same region only.
+
+
 
 > 📦 Subnets
 
@@ -213,22 +292,5 @@ Why it's different:
  * **Restricted Access**: Only U.S. persons (i.e., citizens or permanent residents) are allowed to manage resources in AWS GovCloud.
 
 Example: Think of AWS GovCloud as a special building inside AWS with higher security, where only authorized government contractors or federal agencies can access sensitive data.
-
-
-----
-
-> [Sign up for AWS](https://signin.aws.amazon.com/signup?request_type=register)
-
-Billing Information - Secure verification : We will not charge you for usage below AWS Free Tier limits. We may temporarily hold up to $1 USD (or an equivalent amount in local currency) as a pending transaction for 3-5 days to verify your identity.
-
- * [Registration KYC](https://portal.aws.amazon.com/billing/signup?redirect=success&x-awsbc-xsrf-token=WjVDQVpBQVdpU2pnOGhpd3Y0alhPVWRXdFBRRGNBaFN5OGdmMEtrWlJ4a3wtNTc5OTcyODQ3MTY5OTU4ODI2MXwxfDIwMjUtMDUtMTNUMDk6MjY6MDUuMTI5Wg%3D%3D&paymentProcessingSourceId=64cb647e-10cc-66a9-9fd7-eee0668758ac&status=SUCCESS#/kyc)
- * [Registration-confirmation - Getting Started using AWS Free Tier](https://aws.amazon.com/registration-confirmation/)
-
-New: Resource search
-Type "/Resources" (forward slash) to focus search results on resources such as EC2 instances, S3 buckets, and more.
-
-----
-
-
 
 
