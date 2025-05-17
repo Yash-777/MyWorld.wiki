@@ -226,3 +226,71 @@ Plugin configuration : `pom.xml` with driver specific dependencies `quarkus-jdbc
 </plugin>
 ```
 
+---
+
+The filenames V1.1.1__schema.sql and V1.1.2__migration.sql are valid for Flyway, as long as you're using Flyway 5.0 or later, which supports semantic versioning (e.g., 1.1.1).
+
+✅ Common File Naming Pattern
+
+```php-template
+V<version>__<action_or_description>.sql
+```
+
+So descriptive in the filename: `__schema`, `__migration` are okay, but better to name by purpose:
+`__create_users_table`, `__update_user_roles`, etc.
+
+ * `V1.1.1__schema.sql` → ✔ valid     
+ * `V1.1.2__migration.sql` → ✔ valid  - Avoid generic names like: `V1__migration.sql` ❌ (Too vague)
+
+`V1.1.1__schema.sql`
+```sql
+-- Create 'users' table
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Alter 'users' table to add 'is_active' column
+ALTER TABLE users ADD COLUMN is_active BOOLEAN DEFAULT TRUE;
+
+-- Optionally delete any existing dummy or unwanted user records
+DELETE FROM users WHERE username = 'temp_user';
+```
+`V1.1.2__migration.sql`
+```sql
+-- Insert new user records
+INSERT INTO users (username, email) VALUES 
+('john_doe', 'john@example.com'),
+('jane_doe', 'jane@example.com');
+
+-- Update existing user record
+UPDATE users 
+SET email = 'john_updated@example.com' 
+WHERE username = 'john_doe';
+```
+
+🛠 Best Practices
+
+ * Use Semantic Versioning only if needed:
+   * Keep it simple with V1, V2, V3 unless multiple migrations are released per feature or sprint.
+   * Use V1.1.1 only if you want very granular version tracking.
+ * Be descriptive in the filename:
+   * `__schema`, `__migration` are okay, but better to name by purpose: `__create_users_table`, `__update_user_roles`, etc.
+ * Avoid generic names like:
+   * V1__migration.sql ❌ (Too vague)
+   * V1.2__changes.sql ❌ (Unclear what the change is)
+ * Keep file names lowercase with underscores:
+   * This avoids inconsistencies across platforms and keeps Git diffs clean.
+
+📁 Directory Example
+
+```pgsql
+flyway/sql/
+├── V1__init_schema.sql
+├── V1.1__create_users_table.sql
+├── V1.2__insert_seed_data.sql
+├── V1.3__alter_users_table.sql
+├── V1.4__update_emails.sql
+```
