@@ -1,49 +1,16 @@
-Cipher encoder/decoder - using KeyGenerator with AES algorithm
 
-```java
-correct the code which leads to duplicate bean
+IPv4 vs IPV6
+https://www.youtube.com/watch?v=ThdO9beHhpA&ab_channel=PowerCertAnimatedVideos
 
-can we restrict bean to singletone, spring on every call of @Bean mean creates new object.
+Public vs Private IP Address (NAT{Network address translation} - is what that translates a set of ip adress to another set of ip address)
+https://www.youtube.com/watch?v=po8ZFG0Xc4Q&ab_channel=PowerCertAnimatedVideos
 
-ConfigServletWebServerApplicationContext : Exception encountered during context initialization - cancelling refresh attempt: org.springframework.beans.factory.support.BeanDefinitionOverrideException: Invalid bean definition with name 'customAuthenticationProvider' defined in class path resource [com/vorwerk/dspro/config/security/SecurityConfig.class]: Cannot register bean definition [Root bean: class [null]; scope=; abstract=false; lazyInit=null; autowireMode=3; dependencyCheck=0; autowireCandidate=true; primary=false; factoryBeanName=securityConfig; factoryMethodName=customAuthenticationProvider; initMethodName=null; destroyMethodName=(inferred); defined in class path resource [com/vorwerk/dspro/config/security/SecurityConfig.class]] for bean 'customAuthenticationProvider': There is already [Generic bean: class [com.vorwerk.dspro.config.security.CustomAuthenticationProvider]; scope=singleton; abstract=false; lazyInit=null; autowireMode=0; dependencyCheck=0; autowireCandidate=true; primary=false; factoryBeanName=null; factoryMethodName=null; initMethodName=null; destroyMethodName=null; defined in file [com\vorwerk\dspro\config\security\CustomAuthenticationProvider.class]] bound.
+Subnet Mask - Explained (CIDR classless inter domain routing with slash notation) 192.168.1.0/24 or /8
+https://www.youtube.com/watch?v=s_Ntt6eTn94&ab_channel=PowerCertAnimatedVideos
 
-Description:
 
-The bean 'customAuthenticationProvider', defined in class path resource [com/vorwerk/dspro/config/security/SecurityConfig.class], could not be registered. A bean with that name has already been defined in file [D:\Vorwork_DSPRO\VCE-25474\code_VCE_25474\dspro-api\target\classes\com\vorwerk\dspro\config\security\CustomAuthenticationProvider.class] and overriding is disabled.
+Telugu:
+Learn AWS VPC in 30 minutes || VPC Introduction || AWS Networking || In Telugu || Rakesh Taninki
+https://www.youtube.com/watch?v=bh0bi7ot414&list=PLCo6vu1MhylYJC-uBOeEif2HDSEocTpOl&ab_channel=RakeshTaninki
 
-@Configuration
-@EnableGlobalMethodSecurity(prePostEnabled = true, securedEnabled = true)
-@EnableWebSecurity @Order(3)
-public class SecurityConfig extends WebSecurityConfigurerAdapter {
-
-    @Autowired
-    AuthenticationHandler authenticationHandler;
-
-	@Bean(name = "customAuthenticationProvider")
-    @Order(1)
-    public AuthenticationProvider customAuthenticationProvider() {
-    		return new CustomAuthenticationProvider();
-    }
-
-    @Override
-    @Bean
-    public AuthenticationManager authenticationManager() {
-        return new ProviderManager(Arrays.asList(customAuthenticationProvider()));
-    }
-
-    @Bean
-    public AuthenticationTokenFilter authenticationTokenFilter() {
-        AuthenticationTokenFilter filter = new AuthenticationTokenFilter();
-        filter.setAuthenticationManager(authenticationManager());
-        filter.setAuthenticationSuccessHandler(authenticationHandler);
-        filter.setAuthenticationFailureHandler(authenticationHandler);
-        filter.setAllowSessionCreation(true);
-        return filter;
-    }
-
-    @Bean
-    public BasicAuthenticationFilter basicAuthenticationFilter() {
-        return (BasicAuthenticationFilter) new DSProBasicAuthenticationFilter(authenticationManager());
-    }
-}
-```
+https://www.youtube.com/watch?v=g2lPI_ab_aM&ab_channel=RakeshTaninki
