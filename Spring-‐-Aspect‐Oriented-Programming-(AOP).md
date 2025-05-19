@@ -449,4 +449,255 @@ Req 2 | T2 | true or false (independent)
 
 ----
 
+<table ><tbody ><tr></tr><tr><td><details ><summary>🧩 <h6>Aspect for Capturing HTTP Requests, Responses, Controller Metadata, and Execution Time</h6>
+
+> Captures full details of incoming HTTP requests and outgoing responses, including controller class, method, query parameters, request body, and execution time. Useful for debugging, auditing, and performance analysis.
+```yml
+===== Endpoint Execution Trace =====
+  → Controller: com.example.controller.MyController
+  → Method: createSomething()
+  → HTTP Method: POST
+  → URL: /api/v1/create
+  → Request Body: {...}
+  → Response: {...}
+  → Duration: 42 ms
+====================================
+```
+
+⚠️ Spring-managed web application context. `ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();`
+
+ * **RequestContextHolder** holds request-related context using **ThreadLocal**.
+ * `getRequestAttributes()` returns a RequestAttributes object (often cast to `ServletRequestAttributes` in web apps).
+ * This allows you to access HttpServletRequest from anywhere Spring manages (like AOP, services, etc.).
+ * This only works inside a web request context — i.e., during an actual HTTP request.
+ * If used outside a controller (like in async threads, schedulers), it may return null.
+
+
+📝 Notes:
+ * For actual raw body content (e.g., JSON string), you’d need a filter or interceptor with **HttpServletRequestWrapper** because body content is consumed only once by default in servlets.
+ * To display request and response body used Jackson's ObjectMapper:
+    * ✅ Minify (compact) JSON
+    * ✅ Beautify (pretty print) JSON
+ * If your controller returns raw strings (e.g., "Hello World"), it will log that as plain text.
+ * If response is complex (like ResponseEntity), you might need to handle that explicitly.
+
+</summary>
+
+To inspect a request URL in an AOP `@Around` advice using Spring AOP and check if it contains `/epretroactive/` or `/commissionrun/`, you can follow this approach. The key is to get the current HttpServletRequest inside the advice method and then inspect the URL.
+
+> ⚠️ Raw body capture requires wrapping HttpServletRequest because the stream can only be read once. This version assumes you're using a `Filter` or `HttpServletRequestWrapper` to cache the body (shown below).
+
+✅ 1. 📌 ApiLoggingAspect : For API-focused projects, logs all inbound/outbound traffic
+
+```java
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@Aspect @Order(1) // This aspect executes before others with a higher order
+@Component
+@EnableAspectJAutoProxy
+public class ApiLoggingAspect {
+  // Thread-local flag to be used by downstream aspects
+  public static final ThreadLocal<Boolean> reqTriggered = ThreadLocal.withInitial(() -> false);
+  private final ObjectMapper objectMapper = new ObjectMapper();
+  
+  @Around("@annotation(org.springframework.web.bind.annotation.RequestMapping) " +
+      "|| @annotation(org.springframework.web.bind.annotation.GetMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PostMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PathVariable)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PutMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.DeleteMapping)"
+      )
+  public Object logExecutionTime(ProceedingJoinPoint joinPoint) throws Throwable {
+    long startTime = System.currentTimeMillis();
+    String threadName = Thread.currentThread().getName();
+    
+    ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+    if (attributes != null) {
+      HttpServletRequest request = attributes.getRequest();
+      
+      String method = request.getMethod();
+      String url = request.getRequestURL().toString();
+      String queryString = request.getQueryString();
+      String fullUrl = url + (queryString != null ? "?" + queryString : "");
+      
+      String className = joinPoint.getSignature().getDeclaringTypeName();
+      String methodName = joinPoint.getSignature().getName();
+      
+      System.out.println("--------------------------------------------------");
+      System.out.println("Thread: " + threadName);
+      System.out.println("Start Time: " + startTime);
+      System.out.println("Handler: " + className + "#" + methodName);
+      System.out.println("HTTP Method: " + method);
+      System.out.println("Request URL: " + fullUrl);
+      
+      if (url.contains("/epretroactive/") || url.contains("/commissionrun/")) {
+        System.out.println("Matched path: " + url);
+        reqTriggered.set(true); // Enable the downstream aspect
+      }
+      
+      // Print Query Parameters
+      Map<String, String> queryParams = new HashMap<>();
+      Enumeration<String> paramNames = request.getParameterNames();
+      while (paramNames.hasMoreElements()) {
+        String param = paramNames.nextElement();
+        queryParams.put(param, request.getParameter(param));
+      }
+      if (!queryParams.isEmpty()) {
+        System.out.println("Query Parameters: " + objectMapper.writeValueAsString(queryParams));
+      }
+      
+      // Raw JSON body for POST/PUT/DELETE
+      if ("POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method) || "DELETE".equalsIgnoreCase(method)) {
+        String rawBody = (String) request.getAttribute("cachedRequestBody");
+        if (rawBody != null && !rawBody.isBlank()) {
+          printJSON(rawBody.toString());
+        } else {
+          System.out.println("Request Body: [Empty or missing]");
+        }
+      }
+    }
+    
+    Object result;
+    try {
+      // ---- Proceed and capture response ----
+      result = joinPoint.proceed();
+      
+      // ---- Log Response ----
+      if (result != null) {
+        printJSON(result.toString());
+      } else {
+        System.out.println("Response Body: [null]");
+      }
+    } finally {
+      long endTime = System.currentTimeMillis();
+      System.out.println("End Time: " + endTime);
+      System.out.println("Thread: " + threadName + " | Duration: " + (endTime - startTime) + " ms");
+      System.out.println("--------------------------------------------------");
+      
+      reqTriggered.remove(); // IMPORTANT: Avoid memory leaks
+    }
+    
+    return result;
+  }
+  
+  
+  private void printJSON(String rawBody) {
+    if (isJsonString(rawBody)) {
+      try {
+        Object json = objectMapper.readValue(rawBody, Object.class);
+        
+        // Minified JSON
+        String minifiedJson = objectMapper.writeValueAsString(json);
+        System.out.println("Minified JSON Body: " + minifiedJson);
+        
+        // Beautified JSON
+        String prettyJson = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(json);
+        System.out.println("Beautified JSON Body:\n" + prettyJson);
+      } catch (Exception e) {
+        System.out.println("Failed to parse JSON body: " + rawBody);
+      }
+    } else {
+      System.out.println("Raw Body (Non-JSON): " + rawBody);
+    }
+  }
+  private boolean isJsonString(String input) {
+    input = input.trim();
+    if ((input.startsWith("{") && input.endsWith("}")) || (input.startsWith("[") && input.endsWith("]"))) {
+      try {
+        objectMapper.readTree(input);
+        return true;
+      } catch (Exception e) {
+        return false;
+      }
+    }
+    return false;
+  }
+}
+```
+
+✅ 2. CachedBodyHttpServletRequest – Wrapper to Cache Body
+
+To read the request body multiple times (e.g., in AOP), you must wrap the request with a caching mechanism.
+
+```java
+public class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
+  
+  private final byte[] cachedBody;
+  
+  public CachedBodyHttpServletRequest(HttpServletRequest request) throws IOException {
+    super(request);
+    InputStream requestInputStream = request.getInputStream();
+    this.cachedBody = requestInputStream.readAllBytes();
+  }
+  
+  @Override
+  public ServletInputStream getInputStream() {
+    return new CachedServletInputStream(this.cachedBody);
+  }
+  
+  @Override
+  public BufferedReader getReader() {
+    return new BufferedReader(new InputStreamReader(getInputStream()));
+  }
+  
+  public String getCachedBodyAsString() {
+    return new String(this.cachedBody);
+  }
+  
+  private static class CachedServletInputStream extends ServletInputStream {
+    private final ByteArrayInputStream buffer;
+    
+    public CachedServletInputStream(byte[] body) {
+      this.buffer = new ByteArrayInputStream(body);
+    }
+    
+    @Override
+    public boolean isFinished() {
+      return buffer.available() == 0;
+    }
+    
+    @Override
+    public boolean isReady() {
+      return true;
+    }
+    
+    @Override
+    public void setReadListener(ReadListener readListener) {
+    }
+    
+    @Override
+    public int read() {
+      return buffer.read();
+    }
+  }
+}
+```
+
+✅ 3. Filter to Wrap Incoming Requests
+
+Register a filter that replaces the request with the wrapper:
+
+```java
+@Component
+public class CachedBodyFilter implements Filter {
+  
+  @Override
+  public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+      throws IOException, ServletException {
+    if (request instanceof HttpServletRequest httpRequest) {
+      CachedBodyHttpServletRequest wrappedRequest = new CachedBodyHttpServletRequest(httpRequest);
+      wrappedRequest.setAttribute("cachedRequestBody", wrappedRequest.getCachedBodyAsString());
+      chain.doFilter(wrappedRequest, response);
+    } else {
+      chain.doFilter(request, response);
+    }
+  }
+}
+```
+
+</details></td></tr></tbody>
+</table>
 
