@@ -701,3 +701,168 @@ public class CachedBodyFilter implements Filter {
 </details></td></tr></tbody>
 </table>
 
+----
+
+<table ><tbody ><tr></tr><tr><td><details ><summary>🧩 <h6>Aspect for Capturing HTTP Requests, Responses, Controller Metadata, and Execution Time</h6>
+
+> Captures full details of incoming HTTP requests and outgoing responses, including controller class, method, query parameters, request body, and execution time. Useful for debugging, auditing, and performance analysis.
+```yml
+===== Endpoint Execution Trace ===== Thread: http-nio-8080-exec-1
+  → Controller: com.example.controller.MyController
+  → Method: createSomething(param1=123, param2=abc)
+  → HTTP Method: POST
+  → URL: http://localhost:8080/myworld/api/v1/create?region=TMPL
+  → Query Parameters:
+     - region: TMPL
+  → Headers:
+     - Content-Type: application/json
+     - User-Agent: PostmanRuntime/7.32.2
+  → Cookies:
+     - sessionId: abc123xyz
+  → Request Body Minified: {"id":123,"name":"John"}
+  → Response: {"status":"success","message":"Created"}
+  → Duration: 42 ms
+====================================
+```
+
+
+</summary>
+
+```java
+@Aspect
+@Component
+@EnableAspectJAutoProxy
+public class EndpointMonitorAspect {
+  
+  private final ObjectMapper objectMapper = new ObjectMapper();
+  
+  @Around("@annotation(org.springframework.web.bind.annotation.RequestMapping) " +
+      "|| @annotation(org.springframework.web.bind.annotation.GetMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PostMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PathVariable)" +
+      "|| @annotation(org.springframework.web.bind.annotation.PutMapping)" +
+      "|| @annotation(org.springframework.web.bind.annotation.DeleteMapping)"
+      )
+  //@Around("execution(* com.yourpackage.controller..*(..))")
+  public Object logEndpointExecution(ProceedingJoinPoint joinPoint) throws Throwable {
+    long startTime = System.currentTimeMillis();
+    String threadName = Thread.currentThread().getName();
+    
+    ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+    HttpServletRequest request = attributes != null ? attributes.getRequest() : null;
+    
+    MethodSignature methodSignature = (MethodSignature) joinPoint.getSignature();
+    String className = methodSignature.getDeclaringType().getName();
+    String methodName = methodSignature.getName();
+    String[] paramNames = methodSignature.getParameterNames();
+    Object[] paramValues = joinPoint.getArgs();
+    
+    StringBuilder methodParams = new StringBuilder();
+    IntStream.range(0, paramNames.length).forEach(i -> {
+      methodParams.append(paramNames[i]).append("=");
+      methodParams.append(paramValues[i]);
+      if (i < paramNames.length - 1) methodParams.append(", ");
+    });
+    
+    Object response = null;
+    Throwable error = null;
+    
+    try {
+      response = joinPoint.proceed();
+      return response;
+    } catch (Throwable ex) {
+      error = ex;
+      throw ex;
+    } finally {
+      long duration = System.currentTimeMillis() - startTime;
+      
+      System.out.println("===== Endpoint Execution Trace ===== Thread: " + threadName);
+      System.out.println("  → Controller: " + className);
+      System.out.println("  → Method: " + methodName + "(" + methodParams + ")");
+      
+      if (request != null) {
+        System.out.println("  → HTTP Method: " + request.getMethod());
+        System.out.println("  → URL: " + request.getRequestURL() +
+            (request.getQueryString() != null ? "?" + request.getQueryString() : ""));
+        
+        // Query parameters
+        Enumeration<String> paramNamesEnum = request.getParameterNames();
+        if (paramNamesEnum.hasMoreElements()) {
+          System.out.println("  → Query Parameters:");
+          while (paramNamesEnum.hasMoreElements()) {
+            String name = paramNamesEnum.nextElement();
+            System.out.println("     - " + name + ": " + request.getParameter(name));
+          }
+        }
+        
+        // Headers
+        Enumeration<String> headerNames = request.getHeaderNames();
+        if (headerNames.hasMoreElements()) {
+          System.out.println("  → Headers:");
+          while (headerNames.hasMoreElements()) {
+            String header = headerNames.nextElement();
+            System.out.println("     - " + header + ": " + request.getHeader(header));
+          }
+        }
+        
+        // Cookies
+        Cookie[] cookies = request.getCookies();
+        if (cookies != null && cookies.length > 0) {
+          System.out.println("  → Cookies:");
+          for (Cookie cookie : cookies) {
+            System.out.println("     - " + cookie.getName() + ": " + cookie.getValue());
+          }
+        }
+        
+        // Request body (cached from filter)
+        String rawBody = (String) request.getAttribute("cachedRequestBody");
+        if (rawBody != null && !rawBody.isBlank()) {
+          if (isJsonString(rawBody)) {
+            String minified = objectMapper.writeValueAsString(
+                objectMapper.readValue(rawBody, Object.class));
+            System.out.println("  → Request Body Minified: " + minified);
+          } else {
+            System.out.println("  → Request Body: " + rawBody);
+          }
+        }
+      }
+      
+      // Response
+      if (response != null) {
+        if (isJsonString(response.toString())) {
+          String minified = objectMapper.writeValueAsString(
+              objectMapper.readValue(response.toString(), Object.class));
+          System.out.println("  → Response: " + minified);
+        } else {
+          System.out.println("  → Response: " + response);
+        }
+      } else if (error != null) {
+        System.out.println("  → Response: Exception - " + error.getClass().getSimpleName() + ": " + error.getMessage());
+      } else {
+        System.out.println("  → Response: null");
+      }
+      
+      System.out.println("  → Duration: " + duration + " ms");
+      System.out.println("====================================");
+    }
+  }
+  
+  private boolean isJsonString(String input) {
+    input = input.trim();
+    if ((input.startsWith("{") && input.endsWith("}")) || (input.startsWith("[") && input.endsWith("]"))) {
+      try {
+        objectMapper.readTree(input);
+        return true;
+      } catch (Exception e) {
+        return false;
+      }
+    }
+    return false;
+  }
+}
+```
+
+</details></td></tr></tbody>
+</table>
+
+----
