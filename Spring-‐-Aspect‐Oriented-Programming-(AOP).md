@@ -1,5 +1,5 @@
 
-#### [Aspect Oriented Programming with Spring](https://docs.spring.io/spring-framework/docs/4.3.15.RELEASE/spring-framework-reference/html/aop.html)
+#### ![image](https://github.com/user-attachments/assets/458c01a7-8a09-41f3-903d-08237f320287) [Aspect Oriented Programming with Spring](https://docs.spring.io/spring-framework/docs/4.3.15.RELEASE/spring-framework-reference/html/aop.html)
 
 > Enabling `@AspectJ` Support with Java configuration
 
@@ -12,6 +12,404 @@ public class AppConfig {
 
 }
 ```
+
+
+Aspect Oriented Programming (AOP) is a programming paradigm that enables the separation of **cross-cutting concerns**, or **aspects**, from the primary business logic in your code. This approach allows for the modularization of behaviors that span multiple classes, methods, or functions.
+
+> Key components of Aspect-Oriented Programming (AOP):<sup>[linkedin.com post](https://www.linkedin.com/pulse/does-aspect-oriented-programming-still-work-modern-languages-das-2batc)</sup>
+
+Concept | Code Representation | Explanation
+-- | -- | --
+Aspect | `@Aspect` on LoggingAspect class | A class that encapsulates advices and pointcuts (cross-cutting logic)
+Join Point | `Parameter JoinPoint` joinPoint in advice methods | A point in execution like `method call` or `exception throw`
+Pointcut | `@Pointcut("execution(...)")` | An expression that matches join points
+Advice | `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around` | The actual code executed at the matched join point
+
+ * **Aspect**: A module that defines **cross-cutting concerns** (like `logging`, `security`, or `transaction management`) and applies them across different parts of the application.
+ * **Join Point**: A point in the program's execution where an aspect can be applied (e.g., `method call`, `constructor call`, `field access`).
+ * **Pointcut**: A **`predicate` or `expression`** that matches join points where the aspect should be executed.
+ * **Advice**: The code that is executed at a particular `join point`. Types of advice include:
+   * **Before** Advice: Runs before a method execution
+   * **After** Advice: Runs after a method execution.
+   * **Around** Advice: Runs before and after the method execution.
+   * **After Returning**: Runs after a method returns successfully.
+   * **After Throwing**: Runs if a method throws an exception.
+
+ * **Weaving**: The process of linking aspects with the main program code. It can happen at:
+   * **Compile-time**: Aspects are woven into the code during compilation.
+   * **Load-time**: Aspects are woven during class loading.
+   * **Runtime**: Aspects are woven while the program is running (via `proxies`, e.g., in `frameworks like Spring AOP`).
+
+> Why Use AOP?
+
+ * **Separation of Concerns**: Keeps business logic clean by separating cross-cutting concerns like logging, security, and caching.
+ * **Code Reusability**: Reuse aspects like logging or authentication across multiple parts of the application.
+ * **Improved Maintainability**: Since cross-cutting logic is modularized, updates and maintenance become easier.
+ * **Better Readability**: Business logic stays clean and focused, making it easier to read and understand.
+
+Common Frameworks for AOP
+ * Spring AOP (Java)
+ * AspectJ (Java)
+
+| Spring AOP is proxy-based | **cross-cutting concerns**<sup>[javachinna.com/](https://www.javachinna.com/spring-aop-application-with-real-time-examples/)</sup>, or | **aspects**<sup>[medium.com](https://medium.com/@toimrank/spring-boot-aop-with-example-a2757e389d0b)</sup> | PontCut | Types of advice | RealTime Usage<sup>[medium.com](https://medium.com/javarevisited/aop-aspect-oriented-programming-in-spring-spring-boot-13cf2b33d835)</sup> | 
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| ![image](https://github.com/user-attachments/assets/afb63528-449f-4335-888e-9eac1a2e1b6c) <hr/> ![image](https://github.com/user-attachments/assets/69aaa1fe-b2f5-4198-b8b8-45f478a90a5d) | ![image](https://github.com/user-attachments/assets/321a8795-35b0-4909-8545-17193cd12884) | ![image](https://github.com/user-attachments/assets/2c5432ba-4402-438f-b1b1-7bca27ab3237) | ![image](https://github.com/user-attachments/assets/8c435b4f-98ce-4d8d-badd-1cb1184d84dd) | ![image](https://github.com/user-attachments/assets/e22d275a-ee8a-4a23-9077-c1967a90f554) | ![image](https://github.com/user-attachments/assets/05f37b04-273c-4b40-8c6b-6ea0414bb641) | 
+
+
+📘 Java Example: AopConceptsExample.java
+```java
+package com.example.aop;
+
+/**
+ * Demonstrates core AOP concepts in Spring:
+ *
+ * - Aspect    : A modularization of a cross-cutting concern (like logging, security, etc.)
+ * - Join Point: A specific point in the execution of the program (e.g., method execution)
+ * - Pointcut  : A predicate that matches join points (e.g., all methods in a package)
+ * - Advice    : Action taken at a pointcut (e.g., before, after, around)
+ */
+@Aspect
+@Component
+public class LoggingAspect {
+
+    /**
+     * Pointcut Definition
+     *
+     * This defines a set of join points — in this case, all public methods in the `service` package.
+     */
+    @Pointcut("execution(public * com.example.service..*(..))")
+    public void serviceLayerExecution() {
+        // Pointcut methods are empty. The annotation defines where the pointcut applies.
+    }
+
+    /**
+     * Advice: Before
+     *
+     * This advice runs before any matched method (join point) defined by the `serviceLayerExecution` pointcut.
+     * It uses the join point to access method signature information.
+     *
+     * @param joinPoint provides access to the target method, arguments, etc.
+     */
+    @Before("serviceLayerExecution()")
+    public void logBefore(JoinPoint joinPoint) {
+        System.out.println("[Before Advice] Calling: " + joinPoint.getSignature().toShortString());
+    }
+
+    /**
+     * Advice: After Returning
+     *
+     * Executes after successful completion of a service method.
+     */
+    @AfterReturning(pointcut = "serviceLayerExecution()", returning = "result")
+    public void logAfterReturning(JoinPoint joinPoint, Object result) {
+        System.out.println("[AfterReturning Advice] Method returned: " + result);
+    }
+
+    /**
+     * Advice: Around
+     *
+     * Wraps method execution, allowing you to control before and after execution.
+     */
+    @Around("serviceLayerExecution()")
+    public Object logAround(ProceedingJoinPoint pjp) throws Throwable {
+        System.out.println("[Around Advice] Before execution: " + pjp.getSignature());
+        Object result = pjp.proceed(); // Proceed with original method
+        System.out.println("[Around Advice] After execution: " + pjp.getSignature());
+        return result;
+    }
+}
+```
+
+> 📘 Spring AOP: Inline vs External Pointcut Expression Comparison
+ * Use **`inline` pointcuts** for **`quick`, `targeted` advice** when you don't plan to reuse the expression.
+ * Use **`external (named)` pointcuts** for `maintainability`, `reusability`, and `clarity` — `especially in larger projects`.
+<table border="1" cellpadding="6" cellspacing="0">
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Definition</th>
+      <th>Syntax Example</th>
+      <th>Use Case / Pros</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Inline Pointcut</strong></td>
+      <td>Directly use the pointcut expression inside the advice annotation</td>
+      <td>
+<pre lang="java">
+@Before("execution(* com.example.service..*(..))")<br/>
+public void logBefore() { ... }
+</pre>
+      </td>
+      <td>
+        <ul>
+          <li>Quick and simple for one-off advices</li>
+          <li>Good for demos or small projects</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>External (Named) Pointcut</strong></td>
+      <td>Declare the expression separately in a method with <code>@Pointcut</code> and reuse its name</td>
+      <td>
+<pre lang="java">
+@Pointcut("execution(* com.example.service..*(..))")<br/>
+public void serviceLayerExecution() {}<br/><br/>
+@Before("serviceLayerExecution()")<br/>
+public void logBefore() { ... }
+</pre>
+      </td>
+      <td>
+        <ul>
+          <li>Improves readability and maintainability</li>
+          <li>Can be reused across multiple advices (e.g. <code>@Before</code>, <code>@After</code>, etc.)</li>
+          <li>Recommended for large applications</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Inline with @AfterReturning</strong></td>
+      <td>Example for advice with return value capture</td>
+      <td>
+<pre lang="java">
+@AfterReturning(value = "execution(* com.example.service..*(..))", returning = "result")<br/>
+public void logAfter(JoinPoint jp, Object result) { ... }
+</pre>
+      </td>
+      <td>
+        <ul>
+          <li>Useful when the advice logic is tightly coupled with a specific return scenario</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <td><strong>External with @AfterReturning</strong></td>
+      <td>Named pointcut reused for capturing return values</td>
+      <td>
+<pre lang="java">
+@Pointcut("execution(* com.example.service..*(..))")<br/>
+public void serviceLayerExecution() {}<br/><br/>
+@AfterReturning(pointcut = "serviceLayerExecution()", returning = "result")<br/>
+public void logAfter(JoinPoint jp, Object result) { ... }
+</pre>
+      </td>
+      <td>
+        <ul>
+          <li>Encourages reusability with return-aware advices</li>
+        </ul>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+
+----
+
+In Spring Boot, aspects typically refer to Aspect-Oriented Programming (AOP), which is used to separate **`cross-cutting concerns`** (like logging, transactions, security, etc.) from business logic.
+
+Spring Boot comes with inbuilt support for AOP, built on top of `Spring AOP` and `AspectJ`. This allows you to define `reusable logic (called advice)` that can be applied to method execution (called `join points`) using aspects.
+
+#### ![image](https://github.com/user-attachments/assets/458c01a7-8a09-41f3-903d-08237f320287) Spring Framework - Common Inbuilt Aspects (AOP annotations)
+
+📄 In Spring Framework, the `@Transactional`, `@Async`, and `@Scheduled` annotations are implemented using Aspect-Oriented Programming (AOP) to separate **`cross-cutting concerns`** _`from business logic`_. 
+
+Feature | Annotation | Uses AOP? | Built-in?
+-- | -- | -- | --
+Transaction Management | @Transactional | ✅ | ✅
+Caching | @Cacheable, etc. | ✅ | ✅
+Async Execution | @Async | ✅ | ✅
+Scheduling | @Scheduled | ✅ | ✅
+Validation | @Valid, @Validated | ✅ | ✅
+Custom Logging, Security, etc. | @Aspect | ✅ | ❌ (User-defined)
+
+
+#### 🧾 **Aspect Ordering**
+
+📦🔧🛠🧱 In scenarios where multiple aspects are applied to the same method, the order of execution can be controlled using the **`order`** attribute. For example, when both `@Transactional` and `@Async` annotations are present, you can specify the order in which their aspects are applied:
+
+```java
+@EnableAsync(order = 1)
+@EnableTransactionManagement(order = 2)
+```
+This configuration ensures that the asynchronous aspect is applied before the transactional aspect.
+
+<details><summary>🎯 <h4>Common Inbuilt Aspects in Spring Boot</h4> <i>Although Spring Boot doesn't ship with many aspects by default</i>, it enables the use of important AOP features and also uses AOP internally for:</summary>
+<br/>
+
+> 1. Transactional Management (**@Transactional**)
+
+ * Automatically applies transaction management around methods.
+ * Uses AOP behind the scenes to open/close transactions.
+
+```java
+@Transactional
+public void saveData(Entity entity) {
+    repository.save(entity);
+}
+```
+
+ * Primary Aspect Class: **AnnotationTransactionAspect**
+   * **Package**: `org.springframework.transaction.aspectj`
+   * **Description**: This class is responsible for applying transaction management to methods annotated with `@Transactional`. It intercepts method calls and manages the transaction lifecycle (`begin, commit, rollback`) based on the method's execution outcome.
+ * Configuration: To enable AspectJ-based transaction management, you can configure the AnnotationTransactionAspect with a transaction manager:
+```java
+  DataSourceTransactionManager txManager = new DataSourceTransactionManager(getDataSource());
+  AnnotationTransactionAspect.aspectOf().setTransactionManager(txManager);
+```
+This setup ensures that the AnnotationTransactionAspect uses the specified transaction manager to manage transactions for methods annotated with `@Transactional`.
+
+> 2. Caching (**@Cacheable, @CachePut, @CacheEvict**)
+
+ * Methods are wrapped in advice to check the cache before execution.
+
+```java
+@Cacheable("books")
+public Book getBook(String isbn) {
+    return bookRepository.findByIsbn(isbn);
+}
+```
+> 3. Asynchronous Execution (**@Async**)
+
+ * Uses proxies to execute methods in a different thread.
+
+```java
+@Async
+public void sendEmail(String to) {
+    // send email logic
+}
+```
+**Requires `@EnableAsync` on a configuration class.**
+
+ * Primary Aspect Class: `AnnotationAsyncExecutionInterceptor`
+   * **Package**: `org.springframework.scheduling.annotation`
+   * **Description**: This class intercepts method calls annotated with `@Async` and executes them asynchronously using a specified Executor. It supports both void and Future return types, allowing asynchronous execution with or without a result.
+ * Base Class: `AsyncExecutionAspectSupport`
+   * **Package**: `org.springframework.aop.interceptor`
+   * **Description**: Provides foundational support for asynchronous method execution aspects, including executor qualification on a method-by-method basis.
+ * Configuration: To enable asynchronous method execution, you can configure the `AnnotationAsyncExecutionInterceptor` with an Executor:
+```java
+  AnnotationAsyncExecutionInterceptor interceptor = new AnnotationAsyncExecutionInterceptor();
+  interceptor.setExecutor(taskExecutor);
+```
+This setup ensures that methods annotated with **`@Async`** are executed asynchronously using the specified Executor.
+
+> 4. Scheduling (**@Scheduled**)
+
+ * Executes methods on a schedule using background threads.
+
+```java
+@Scheduled(cron = "0 0 * * * ?")
+public void runHourlyTask() {
+    // task logic
+}
+```
+**Requires `@EnableScheduling`.**
+
+ * Primary Aspect Class: `ScheduledAnnotationBeanPostProcessor`
+   * **Package**: `org.springframework.scheduling.annotation`
+   * **Description**: This class processes beans annotated with `@Scheduled` and schedules their execution based on the specified **`cron expressions`** or **`fixed-rate/delay`** values. It manages the lifecycle of scheduled tasks within the Spring context.
+ * **Configuration**: To enable scheduling, you can configure the **`ScheduledAnnotationBeanPostProcessor`**:
+
+```java
+  ScheduledAnnotationBeanPostProcessor processor = new ScheduledAnnotationBeanPostProcessor();
+  processor.setScheduler(taskScheduler);
+```
+This setup ensures that methods annotated with `@Scheduled` are executed according to their specified schedules.
+
+> 5. Validation (**`@Valid`, `@Validated`**)
+
+ * Automatically triggers validation on controller inputs.
+ * Uses proxies or method interception to apply validation logic.
+
+```java
+@PostMapping("/register")
+public ResponseEntity<?> registerUser(@Valid @RequestBody UserDto user) {
+    // validation happens before this method is invoked
+}
+```
+
+> 🧰 Custom Aspect Example (Logging) : To define your own aspect, use **@Aspect and @Component**:
+
+```java
+@Aspect
+@Component
+public class LoggingAspect {
+
+    @Before("execution(* com.example.service.*.*(..))")
+    public void logBefore(JoinPoint joinPoint) {
+        System.out.println("Calling method: " + joinPoint.getSignature().getName());
+    }
+
+    @AfterReturning(pointcut = "execution(* com.example.service.*.*(..))", returning = "result")
+    public void logAfter(JoinPoint joinPoint, Object result) {
+        System.out.println("Method " + joinPoint.getSignature().getName() + " returned: " + result);
+    }
+}
+```
+Make sure AOP is enabled (Spring Boot does this automatically if spring-boot-starter-aop is on the classpath):
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-aop</artifactId>
+</dependency
+```
+
+</details>
+
+----
+
+<table ><tbody ><tr></tr><tr><td><details ><summary>🧩 Most commonly used <b>Spring AOP @Around pointcut expressions</b>, including inclusion (expression) and exclusion (!expression) patterns
+
+<br/><br/>
+🧠 Notes:
+
+ * **`@within`**: Based on class-level annotation
+ * **`@annotation`**: Based on method-level annotation
+ * **`execution(...)`**: Matches method execution
+ * **`within(...)`**: Restrict by class/package
+ * **`!` operator**: Used for negation
+ * Combine expressions with **`&&, ||, !`** for fine-grained control
+
+✅ Example Use
+
+```java
+@Around(
+    "@within(org.springframework.stereotype.Service) " +
+    "&& execution(* com.example..*.*(..)) " +
+    "&& !within(com.example.web..*) " +
+    "&& !within(@org.springframework.context.annotation.Configuration *)"
+)
+```
+✔️ Logs all methods in @Service classes under com.example, but
+❌ Skips any in the web package or @Configuration classes.
+
+
+</summary>
+
+> 📘 **Spring AOP** **`@Around`** Pointcut Expression Cheat Sheet
+
+| **Type** | **Pointcut Expression** | **Description** | **Typical Use Case** |
+|--------------------------------|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------|
+| **Method Execution**           | `execution(* com.example..*.*(..))`                                                                        | Matches execution of any method in package or subpackages                                                          | Log all method calls in a base package                  |
+|                                | `execution(public void save(..))`                                                                          | Matches public `save` method                                                                                         | Target method by name and visibility                    |
+|                                | `execution(* *..*.get*(..))`                                                                               | Matches any method starting with `get`                                                                              | Logging getters                                         |
+| **Method Exclusion**           | `!execution(* com.example.config..*.*(..))`                                                                | Excludes all methods in config package                                                                              | Skip config classes                                     |
+| **Within Class/Package**       | `within(com.example.service.*)`                                                                            | Match methods within classes in service package                                                                     | Target service layer                                    |
+|                                | `!within(com.example.web..*)`                                                                              | Exclude methods in web package                                                                                       | Avoid logging in web layer                             |
+| **Class Annotation** (`@within`) | `@within(org.springframework.stereotype.Service)`                                                        | Match any class annotated with `@Service`                                                                            | Apply logging to service classes only                  |
+|                                | `!@within(org.springframework.web.bind.annotation.RestController)`                                        | Exclude `@RestController` annotated classes                                                                          | Avoid REST endpoint logging                            |
+| **Method Annotation** (`@annotation`) | `@annotation(org.springframework.transaction.annotation.Transactional)`                              | Match methods annotated with `@Transactional`                                                                        | Transaction-specific logging                           |
+| **Target Object Annotation**   | `@target(org.springframework.stereotype.Repository)`                                                       | Match if target object is `@Repository`                                                                             | DAO layer logging                                       |
+| **Proxy Object Type** (`this`) | `this(com.example.MyService)`                                                                             | Match where the proxy is of specific type                                                                           | Interface-based proxying                               |
+| **Method Arguments**           | `args(java.lang.String, ..)`                                                                              | Match methods where first argument is a `String`                                                                    | Input-based cross-cutting                              |
+| **Specific Bean Name**         | `bean(myBean)`                                                                                            | Match any method inside a bean named `myBean`                                                                       | Debug specific Spring bean                             |
+| **Combined Conditions**        | `@within(org.springframework.stereotype.Service) && execution(* com.example..*.*(..))`                    | Match service methods in `com.example..`                                                                            | Combined scoped logging                                |
+|                                | `!within(com.example.web..*) && !within(@org.springframework.context.annotation.Configuration *)`         | Exclude `web` and `@Configuration` classes                                                                           | Filter unwanted targets                                |
+
+</details></td></tr></tbody>
+</table>
 
 ----
 
@@ -861,6 +1259,7 @@ public class EndpointMonitorAspect {
   }
 }
 ```
+
 
 </details></td></tr></tbody>
 </table>
