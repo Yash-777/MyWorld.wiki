@@ -44,18 +44,39 @@ When you are preparing to deploy a workload, consider which Region or Regions be
 Account types
 
  * An **AWS account** provides multiple Regions so that you can create AWS resources in the locations that meet your requirements. For example, you want to create resources in Europe to be closer to your European customers or to meet legal requirements.
- * An **AWS GovCloud (US) account** provides access to the AWS GovCloud (US-West) Region and the AWS GovCloud (US-East) Region. AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S. soil that enable secure, scalable, and [resilient enterprise cloud architectures](https://pages.awscloud.com/govcloud-resiliency-imperatives-for-cios-with-sensitive-and-highly-available-cloud-environments.html).
  * An **Amazon AWS (China) account** provides access to the Beijing and Ningxia Regions only. [Amazon Web Services China Regions](https://www.amazonaws.cn/en/about-aws/china/?trk=d8b0fa1f-e1d3-4575-8d86-b98232453066)
+ * 📝 An **AWS GovCloud (US) account** provides access to the AWS GovCloud (US-West) Region and the AWS GovCloud (US-East) Region. AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S. soil that enable secure, scalable, and <a href="https://pages.awscloud.com/govcloud-resiliency-imperatives-for-cios-with-sensitive-and-highly-available-cloud-environments.html">resilient enterprise cloud architectures</a>
+
+<details>
+<summary>AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S</summary>
+What it is: AWS GovCloud is a specialized region that is isolated from other AWS commercial regions and designed to comply with strict U.S. government requirements (such as ITAR, FedRAMP, and CJIS).
+It provides cloud services for government agencies and contractors, allowing them to store sensitive data in a compliant and secure environment.
+
+Location: AWS GovCloud has two main regions:
+ * GovCloud (US-East) – Located in the U.S. East region.
+ * GovCloud (US-West) – Located in the U.S. West region.
+
+Why it's different:
+
+ * **Compliance**: It supports a variety of U.S. government compliance programs.
+ * **Isolation**: The infrastructure is separate from AWS's commercial regions to meet security and compliance needs.
+ * **Restricted Access**: Only U.S. persons (i.e., citizens or permanent residents) are allowed to manage resources in AWS GovCloud.
+
+Example: Think of AWS GovCloud as a special building inside AWS with higher security, where only authorized government contractors or federal agencies can access sensitive data.
+
+</details>
 
 You can't describe or access the Regions of one type of account from another. For example, you can't access the AWS GovCloud (US) Regions or the China Regions from an AWS account.
 
-[Specify which AWS Regions your account can use](https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html?icmpid=docs_console_unmapped)
+<details><summary><a href="https://docs.aws.amazon.com/accounts/latest/reference/manage-acct-regions.html?icmpid=docs_console_unmapped">Specify which AWS Regions your account can use</a></summary>
 
 | Regions enabled by default | Regions disabled by default |
 | :-- | :-- |
 | <ul class="itemizedlist"><li class="listitem"><p>US East (N. Virginia)</p></li><li class="listitem"><p>US East (Ohio)</p></li><li class="listitem"><p>US West (N. California)</p></li><li class="listitem"><p>US West (Oregon)</p></li><li class="listitem"><p>**Asia Pacific (Mumbai)**</p></li><li class="listitem"><p>Asia Pacific (Osaka)</p></li><li class="listitem"><p>Asia Pacific (Seoul)</p></li><li class="listitem"><p>Asia Pacific (Singapore)</p></li><li class="listitem"><p>Asia Pacific (Sydney)</p></li><li class="listitem"><p>Asia Pacific (Tokyo)</p></li><li class="listitem"><p>Canada (Central)</p></li><li class="listitem"><p>Europe (Frankfurt)</p></li><li class="listitem"><p>Europe (Ireland)</p></li><li class="listitem"><p>Europe (London)</p></li><li class="listitem"><p>Europe (Paris)</p></li><li class="listitem"><p>Europe (Stockholm)</p></li><li class="listitem"><p>South America (São Paulo)</p></li></ul> | <ul class="itemizedlist"><li class="listitem"><p>Africa (Cape Town)</p></li><li class="listitem"><p>Asia Pacific (Hong Kong)</p></li><li class="listitem"><p>**Asia Pacific (Hyderabad)**</p></li><li class="listitem"><p>Asia Pacific (Jakarta)</p></li><li class="listitem"><p>Asia Pacific (Malaysia)</p></li><li class="listitem"><p>Asia Pacific (Melbourne)</p></li><li class="listitem"><p>Asia Pacific (Thailand)</p></li><li class="listitem"><p>Canada West (Calgary)</p></li><li class="listitem"><p>Europe (Milan)</p></li><li class="listitem"><p>Europe (Spain)</p></li><li class="listitem"><p>Europe (Zurich)</p></li><li class="listitem"><p>Israel (Tel Aviv)</p></li><li class="listitem"><p>Mexico (Central)</p></li><li class="listitem"><p>Middle East (Bahrain)</p></li><li class="listitem"><p>Middle East (UAE)</p></li></ul> |
 
-The following table lists are some of the Regions provided by an AWS account.
+</details >
+
+<details><summary>The following table lists are some of the Regions provided by an AWS account.</summary>
 
 <table id="w136aab7c13b7">
 <thead>
@@ -113,6 +134,9 @@ The following table lists are some of the Regions provided by an AWS account.
   
 </tbody></table>
 
+</details>
+
+----
 
 > Region vs [Zones](https://us-east-1.console.aws.amazon.com/ec2/home?region=us-east-1#Settings:v=3;$case=tags:false%5C,client:false;$regex=tags:false%5C,client:false;tab=zones) : Switch Regions to manage Zones for a different AWS Region.
 
@@ -228,17 +252,15 @@ Type "/Resources" (forward slash) to focus search results on resources such as E
 
 
 
+
 >> 🛡️ AWS VPC & Subnet Limits (Per Region)
+
 
 #### 🛡️ [Virtual private cloud (VPC)](https://console.aws.amazon.com/vpc/) <sup>[aws-vpc-infrastructure](https://medium.com/aws-infrastructure/create-aws-vpc-infrastructure-with-terraform-308afed9fe31)</sup>
 
-[What is Amazon VPC?](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html)
-
-With Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS resources in a logically isolated **virtual network** that you've defined. This virtual network closely resembles a traditional network that you'd operate in your own data center, with the benefits of using the scalable infrastructure of AWS.
-
- * A VPC (Virtual Private Cloud) is a virtual network dedicated to your AWS account.
- * You define the IP range (CIDR block) and manage routing, subnets, and gateways.
- * Think of it as your own private data center in the cloud.
+| [What is Amazon VPC?](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) | For more information, see [Amazon Virtual Private Cloud (Amazon VPC)](https://aws.amazon.com/vpc/) |
+| :-- | :-- |
+| <table><tbody><tr><td>With Amazon Virtual Private Cloud (Amazon VPC), you can launch AWS<br/>resources in a logically isolated **virtual network** that you've defined.<br/>This virtual network closely resembles a traditional network that you'd<br/>operate in your own data center, with the benefits of<br/>using the scalable infrastructure of AWS.<br/><p>The following diagram shows an example VPC. The VPC has one subnet in each of the<br/> Availability Zones in the Region, EC2 instances in each subnet,<br/> and an internet gateway to allow communication between the resources in<br/>your VPC and the internet.</p><ul><li>A VPC (Virtual Private Cloud) is a virtual network dedicated to your AWS account.<li>You define the IP range (CIDR block) and manage routing, subnets, and gateways.<li>Think of it as your own private data center in the cloud.</ul></td></tr></tbody></table> | ![image](https://github.com/user-attachments/assets/91e37cb6-aa72-44c4-9563-5664e75cccbc)  |
 
 Does VPC belong to a region or zone?
 
@@ -274,23 +296,7 @@ Subnet scope:
 
 ----
 
-> AWS GovCloud (US-East and US-West), operated by U.S. citizens on U.S. soil that enable secure, scalable, and [resilient enterprise cloud architectures](https://pages.awscloud.com/govcloud-resiliency-imperatives-for-cios-with-sensitive-and-highly-available-cloud-environments.html).
 
-
-What it is:
-
-AWS GovCloud is a specialized region that is isolated from other AWS commercial regions and designed to comply with strict U.S. government requirements (such as ITAR, FedRAMP, and CJIS).
-It provides cloud services for government agencies and contractors, allowing them to store sensitive data in a compliant and secure environment.
-
-Location: AWS GovCloud has two main regions:
- * GovCloud (US-East) – Located in the U.S. East region.
- * GovCloud (US-West) – Located in the U.S. West region.
-
-Why it's different:
- * **Compliance**: It supports a variety of U.S. government compliance programs.
- * **Isolation**: The infrastructure is separate from AWS's commercial regions to meet security and compliance needs.
- * **Restricted Access**: Only U.S. persons (i.e., citizens or permanent residents) are allowed to manage resources in AWS GovCloud.
-
-Example: Think of AWS GovCloud as a special building inside AWS with higher security, where only authorized government contractors or federal agencies can access sensitive data.
+----
 
 
