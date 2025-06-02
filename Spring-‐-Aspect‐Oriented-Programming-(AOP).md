@@ -120,6 +120,52 @@ public class LoggingAspect {
 }
 ```
 
+
+
+#### Spring AOP & AspectJ Pointcut Designators
+
+Spring AOP (using AspectJ expressions) provides a variety of pointcut designators like execution(), @within(), @target(), this(), target() and more, each of which plays a specific role.
+
+Here’s a comprehensive summary of when and how to use each:
+
+Pointcut Designator | Description / When to Use | Examples & Summary
+-- | -- | --
+**`execution()`** | **execution() — Match Method Signatures (Compile-Time)**<br/>Matches method executions (method signature). Used for intercepting method calls. Works at compile-time. | `execution(* com.example.service.MyService.*(..))`<br/>➡ Matches any method in MyService.<br/>`execution(public String com.example.MyService.get*(..))`<br/>➡ Matches public methods returning String whose names start with get.
+**`within()`** | **within() — Limit Scope to Certain Packages or Classes**<br/>Matches all join points within certain classes or packages. Use to scope advice to packages. | `within(com.example.service..*)`<br/>➡ Matches all methods inside `com.example.service` and its `subpackages`.
+**`this()`** | **this() — Proxy Type Match (Interface or Class)**<br/>Matches when the **proxy object** (i.e., Spring AOP proxy) implements or extends the given type. | `this(com.example.MyInterface)`<br/>➡ Applies to `beans proxied as MyInterface.Useful` with interface-based proxies.<br/>`this(com.example.repository.UserRepository)`<br/>➡ Matches when the `current proxy implements UserRepository`.
+**`target()`** | **target() — Actual Target Class Match**<br/>Matches when the **target object** (the actual class behind the proxy) is of a given type. | `target(com.example.MyClass)`<br/>➡ Advice runs if actual object is a MyClass instance.Use with CGLIB or class-based proxies.<br/>`target(com.example.repository.UserRepository)`<br/>➡ Matches if the underlying class (proxied or not) is of type UserRepository.
+**`args()`** | **args() — Method Argument Types Match**<br/>Matches methods based on the runtime argument types. | `args(java.lang.String, ..)`<br/>➡ Matches methods where the first parameter is a String.
+**`@within()`** | **@within() — Class-Level Annotation Match**<br/>Matches if the declaring class is annotated with a specific annotation.<br/>**Checked at compile-time.** | `@within(org.springframework.stereotype.Service)`<br/>➡ Applies to methods inside classes annotated with @Service.<br/>`@within(org.springframework.stereotype.Repository)`<br/>➡ Applies to any method inside a class annotated with `@Repository`.
+**`@target()`** | **@target() — Runtime Class Annotation Match**<br/>Matches when the target class is annotated with a specific annotation. Evaluated at runtime.<br/>Similar to `@within()` but resolved at runtime. | `@target(org.springframework.stereotype.Repository)`<br/>➡ Applies to all methods in beans annotated with @Repository.<br/>➡ Useful when you're using AOP on proxies and want to check annotations at runtime.
+**`@annotation()`** | **@annotation() — Method-Level Annotation Match**<br/>Matches methods that are directly annotated with a specific annotation. | `@annotation(org.springframework.transaction.annotation.Transactional)`<br/>➡ Advice runs on any method annotated with `@Transactional`.
+**`@args()`** | <br/>Matches when method arguments themselves are annotated with a specific annotation. | `@args(com.example.MyAnnotation)`<br/>➡ Matches if any method argument is annotated with @MyAnnotation.
+**`bean()`** (Spring AOP only) | <br/>Matches beans by their name, supports wildcards. Useful in XML-based configuration or component scanning. | `bean(*Service)`<br/>➡ Matches any bean whose name ends with Service.
+**`cflow()`** (AspectJ only) | <br/>Matches join points within the control flow of another join point. Not supported in Spring AOP. | `cflow(call(* com.example.MyService.*(..)))`<br/>➡ Matches if current execution is inside a MyService method call.
+**`if()`** (AspectJ only) | <br/>Matches based on custom boolean condition evaluated at runtime. Not supported in Spring AOP. | `if(someBooleanCondition())`<br/>➡ Used in full AspectJ (not Spring).
+**`call()`** (AspectJ only) | <br/>Matches when a method is called (not executed). Not usable in Spring AOP. | `call(* com.example.MyService.*(..))`<br/>➡ Works in compile-time weaving with AspectJ only.
+
+> ProceedingJoinPoint — Access Method Info Inside Advice
+
+In @Around advice, you use ProceedingJoinPoint to:
+ * Get method arguments
+ * Get method signature
+ * Proceed with the method call
+
+```java
+@Around("execution(* com.example..*Service.*(..))")
+public Object aroundAdvice(ProceedingJoinPoint pjp) throws Throwable {
+    MethodSignature signature = (MethodSignature) pjp.getSignature();
+    Object[] args = pjp.getArgs();
+    return pjp.proceed();
+}
+```
+you can use multiple conditions in a single pointcut expression in Spring AOP by combining them using logical operators like **&&** (AND), **||** (OR), and **!** (NOT).
+
+
+
+
+----
+
 > 📘 Spring AOP: Inline vs External Pointcut Expression Comparison
  * Use **`inline` pointcuts** for **`quick`, `targeted` advice** when you don't plan to reuse the expression.
  * Use **`external (named)` pointcuts** for `maintainability`, `reusability`, and `clarity` — `especially in larger projects`.
