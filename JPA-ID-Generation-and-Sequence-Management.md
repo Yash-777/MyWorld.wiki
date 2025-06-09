@@ -250,6 +250,73 @@ Legacy system needing ID control | `SEQUENCE` (Oracle/PostgreSQL only) | Allows 
  * Ignore `sequence/table` sync after a batch failure or rollback
 
 ----
+
+> Batch Inserts with MySQL: **Workaround Idea (Manual ID Pre-Assignment for Batch Insert)**
+
+using `GenerationType.IDENTITY` with MySQL prevents Hibernate from batching `INSERT` statements, because it has to wait for the database to return each generated ID before moving on. This can significantly reduce performance for bulk inserts.
+
+ 1. Get the Current Max ID
+
+Use a query to find the current max value in the target table:
+
+```java
+@PersistenceContext
+private EntityManager em;
+
+public Long getCurrentMaxId() {
+    return em.createQuery("SELECT COALESCE(MAX(e.id), 0) FROM MyEntity e", Long.class)
+             .getSingleResult();
+}
+```
+> You can also use a native SQL query if performance matters.
+
+ 2. Assign IDs in Memory
+
+Let’s say you want to insert 100 new records:
+
+```java
+List<MyEntity> entities = ... // your list of new entities
+Long baseId = getCurrentMaxId() + 1;
+
+for (int i = 0; i < entities.size(); i++) {
+    entities.get(i).setId(baseId + i);
+}
+```
+
+ 3. Batch Insert
+
+Use Spring Data JPA:
+
+```java
+repository.saveAll(entities);  // Hibernate can batch this now
+```
+
+Or with JPA manually:
+
+```java
+for (int i = 0; i < entities.size(); i++) {
+    em.persist(entities.get(i));
+    if (i % batchSize == 0) {
+        em.flush();
+        em.clear();
+    }
+}
+```
+
+⚠️ Important Considerations
+
+🔹 Concurrency Risk
+
+If **multiple threads/processes do this at the same time**, they might assign overlapping IDs (since MAX(id) doesn’t lock rows). To avoid this:
+ * ⚙️ Use synchronization at the application level (e.g. synchronized method or lock).
+
+you can `adjust the next auto-increment value after the batch`:
+
+```sql
+ALTER TABLE my_entity AUTO_INCREMENT = <max_inserted_id> + 1;
+```
+
+
 ----
 
 🧪 Example Entity (Corrected)
