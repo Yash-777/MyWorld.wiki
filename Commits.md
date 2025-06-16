@@ -16,457 +16,538 @@ https://www.youtube.com/watch?v=bh0bi7ot414&list=PLCo6vu1MhylYJC-uBOeEif2HDSEocT
 https://www.youtube.com/watch?v=g2lPI_ab_aM&ab_channel=RakeshTaninki
 
 
-```java
-/**
- * Demonstrates the difference between ==, equals(), and hashCode() using Strings in Java.
- * Also shows an example of a hash code collision between two distinct strings: "Aa" and "BB".
- *
- * Key Concepts:
- * - `==` checks reference equality (same object in memory)
- * - `equals()` checks logical/content equality
- * - `hashCode()` provides a numeric representation used in hash-based collections like HashMap
- *
- * ⚠️ Even if two strings have the same hash code, they may not be equal.
- *
- * Usage:
- * - Run this class as a Java application to see the behavior printed in the console.
- * 
- * @author 🔐 Yash
- */
-public class StringHashCollision {
+-----
 
-	public static void main(String[] args) {
-		String s1 = "Aa";
-		String s2 = "BB";
-		
-		System.out.println("String s1 = \"Aa\";");
-		System.out.println("String s2 = \"BB\";\n");
-		
-		System.out.println("s1 == s2: " + (s1 == s2));
-		System.out.println("s1.equals(s2): " + s1.equals(s2));
-		System.out.println("s1.hashCode(): " + s1.hashCode());
-		System.out.println("s2.hashCode(): " + s2.hashCode());
-		
-		System.out.println("\nSummary:");
-		if (s1.hashCode() == s2.hashCode()) {
-			System.out.println("- Hash codes are equal (collision): " + s1.hashCode());
-		}
-		if (!s1.equals(s2)) {
-			System.out.println("- But strings are not equal: \"" + s1 + "\" != \"" + s2 + "\"");
-		}
-	}
-}
+```properties
+#🔧 Deployment Mode Switching Strategy (Optional Enhancement)
+# * MyApplication              → For embedded web server/JAR deployment.
+server.app.war.deployment=NO
+# * MyApplicationWarDeployment → For WAR deployment in external servlet containers.
+#server.app.war.deployment=YES
 ```
 
 ```java
-package com.github.yash777.file;
+package com.github.yash777.myworld.api;
 
-import com.github.javaparser.StaticJavaParser;
-import com.github.javaparser.ast.CompilationUnit;
-import com.github.javaparser.ast.body.*;
-import com.github.javaparser.ast.comments.Comment;
-import com.github.javaparser.ast.expr.MethodCallExpr;
-
-import java.io.File;
-import java.io.IOException;
-import java.util.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.ComponentScan;
 
 /**
- * Utility class to analyze a Java class file and identify potential refactoring needs based on:
+ * Main entry point for a standalone or embedded web server deployment of the Spring Boot application.
+ * <p>
+ * This class is conditionally loaded only when the property
+ * <strong>{@code server.app.war.deployment=NO}</strong> is set. It assumes that the application is
+ * running in a mode that requires an embedded web server (like Tomcat), and not being deployed as a WAR file
+ * inside a traditional servlet container.
+ * </p>
+ *
+ * <p>
+ * The {@code @SpringBootApplication} annotation combines:
  * <ul>
- *     <li>Class size (line count)</li>
- *     <li>Large methods (more than 50 lines)</li>
+ *   <li>{@code @Configuration}</li>
+ *   <li>{@code @EnableAutoConfiguration}</li>
+ *   <li>{@code @ComponentScan}</li>
  * </ul>
- * 
- * Example Usage:
+ * </p>
+ *
+ * <p>
+ * The {@link ComponentScan} is set to scan the package <code>com.github.yash777.myworld</code>,
+ * allowing modular and child-project configurations to be auto-detected.
+ * </p>
+ *
+ * <p>
+ * When this class is enabled, Spring Boot attempts to start an embedded servlet container
+ * (like Tomcat or Jetty). If the property <code>server.app.war.deployment=NO</code> is missing
+ * or another conflicting configuration is active, the application may fail with:
+ * </p>
+ *
  * <pre>
- *     JavaClassRefactorAnalyzer.analyze("D:/Yash/FindClass.java");
+ * org.springframework.boot.web.context.MissingWebServerFactoryBeanException:
+ * No qualifying bean of type 'org.springframework.boot.web.servlet.server.ServletWebServerFactory' available
  * </pre>
- * 
- * Analyzer for Java source files:
- * - Suggests refactorings based on class size and method length
- * - Identifies unused private methods
- * - Includes constructor analysis
+ *
+ * <p><strong>Purpose:</strong> This class supports standalone (non-WAR) deployment using an embedded web server.</p>
+ *
+ * @author Yash
  */
-public class JavaParserRefactorAnalyzer {
+@SpringBootApplication
+@ComponentScan(basePackages = "com.github.yash777.myworld") // Scans configuration classes of child modules
+@ConditionalOnProperty(
+    value = "server.app.war.deployment", 
+    havingValue = "NO", 
+    matchIfMissing = false
+)
+public class MyApplication {
 
-    private static final int MAX_METHOD_LINES = 50;
-    private static final int MAX_CLASS_LINES = 300;
-
-    public static void main(String[] args) throws IOException {
-    	String workspacePath = "D:\\MySpringMultiModules\\MyWorld\\";
-    	String projectSrcPath = "myworld-common\\src\\main\\java\\";
-    	String packagePath = "com\\github\\yash777\\security\\crypto\\";
-    	String classFileName = "AesCryptoManager.java";
-
-    	String fullFilePath = workspacePath + projectSrcPath + packagePath + classFileName;
-    	// String fullFilePath = "D:/Yash/FindClass.java"; // your input file
-        analyzeJavaClass(fullFilePath);
-    }
-
-    public static void analyzeJavaClass(String filePath) throws IOException {
-        CompilationUnit cu = StaticJavaParser.parse(new File(filePath));
-        List<MethodCallExpr> methodCalls = cu.findAll(MethodCallExpr.class);
-        List<Comment> allComments = cu.getAllContainedComments();
-
-        Set<String> calledMethods = new HashSet<>();
-        methodCalls.forEach(call -> calledMethods.add(call.getNameAsString()));
-
-        int totalLines = cu.toString().split("\r?\n").length;
-        int commentLines = (int) allComments.stream()
-                .map(Comment::getContent)
-                .flatMap(content -> content.lines())
-                .count();
-        int codeOnlyLines = totalLines - commentLines;
-
-        System.out.println("=== Refactoring Suggestions ===");
-        System.out.println("Total lines in class: " + totalLines);
-        System.out.println("Lines without comments: " + codeOnlyLines);
-        if (codeOnlyLines > MAX_CLASS_LINES) {
-            System.err.println("⚠️ Class is too large (" + codeOnlyLines + " lines). Consider splitting it.");
-        }
-
-        System.out.println("\n=== TypeDeclaration Analysis ===");
-        List<TypeDeclaration<?>> types = cu.getTypes();
-        for (TypeDeclaration<?> type : types) {
-            analyzeType(type, methodCalls);
-        }
-    }
-    
-    private static void analyzeType(TypeDeclaration<?> type, List<MethodCallExpr> methodCalls) {
-    	boolean includingModifiers = true, includingThrows = true, includingParameterName = true;
-    	
-    	Set<String> calledMethods = new HashSet<>();
-        methodCalls.forEach(call -> calledMethods.add(call.getNameAsString()));
-
-        // Analyze constructors - List<ConstructorDeclaration> constructors = cu.findAll(ConstructorDeclaration.class);
-        System.out.println("\n=== Constructor Analysis ===");
-        for (ConstructorDeclaration constructor : type.getConstructors()) {
-            int len = constructor.getEnd().get().line - constructor.getBegin().get().line + 1;
-            String sig = constructor.getDeclarationAsString(includingModifiers, includingThrows, includingParameterName);
-            System.out.printf("✅ Constructor '%s' is %d %s. No action needed.%n", sig, len, lineWord(len));
-        }
-
-        // Analyze methods - List<MethodDeclaration> methods = cu.findAll(MethodDeclaration.class);
-        for (MethodDeclaration method : type.getMethods()) {
-            int len = method.getEnd().get().line - method.getBegin().get().line + 1;
-            String sig = method.getDeclarationAsString(includingModifiers, includingThrows, includingParameterName);
-            if (len > MAX_METHOD_LINES) {
-                System.err.printf("🔧 Method '%s' is too long (%d %s). Consider refactoring.%n", sig, len, lineWord(len));
-            } else {
-                System.out.printf("✅ Method '%s' is %d %s. No action needed.%n", sig, len, lineWord(len));
-            }
-            
-            boolean isPrivate = method.isPrivate();
-            boolean isUsed = calledMethods.contains(method.getNameAsString());
-
-            if (isPrivate && !isUsed) {
-                System.err.println("🗑️ Private method '" + sig + "' appears unused. Consider removing.");
-            }
-        }
-        
-     // Analyze Inner Members: Enums and Inner Classes
-        if (!type.getMembers().isEmpty()) {
-            for (BodyDeclaration<?> member : type.getMembers()) {
-
-                // Analyze inner enums
-                if (member instanceof EnumDeclaration) {
-                    EnumDeclaration enumDecl = (EnumDeclaration) member;
-                    System.out.println("\n=== Enum Declarations ===");
-                    System.out.println("🟦 Enum: " + enumDecl.getName());
-                    for (ConstructorDeclaration constructor : enumDecl.getConstructors()) {
-                        int len = constructor.getEnd().get().line - constructor.getBegin().get().line + 1;
-                        String sig = constructor.getDeclarationAsString(includingModifiers, includingThrows, includingParameterName);
-                        System.out.printf("  ✅ Enum Constructor '%s' is %d %s. No action needed.%n", sig, len, lineWord(len));
-                    }
-                }
-
-                // Analyze inner classes
-                if (member instanceof ClassOrInterfaceDeclaration) {
-                    ClassOrInterfaceDeclaration innerClass = (ClassOrInterfaceDeclaration) member;
-                    System.out.println("\n=== Inner Class Declarations ===");
-                    System.out.println("📦 Inner Class: " + innerClass.getName());
-
-                    // Constructors
-                    for (ConstructorDeclaration constructor : innerClass.getConstructors()) {
-                        int len = constructor.getEnd().get().line - constructor.getBegin().get().line + 1;
-                        String sig = constructor.getDeclarationAsString(includingModifiers, includingThrows, includingParameterName);
-                        System.out.printf("  ✅ Constructor '%s' is %d %s. No action needed.%n", sig, len, lineWord(len));
-                    }
-
-                    // Methods
-                    for (MethodDeclaration method : innerClass.getMethods()) {
-                        int len = method.getEnd().get().line - method.getBegin().get().line + 1;
-                        String sig = method.getDeclarationAsString(includingModifiers, includingThrows, includingParameterName);
-                        if (len > MAX_METHOD_LINES) {
-                            System.err.printf("  ❗ Method '%s' is too long (%d %s). Consider refactoring.%n", sig, len, lineWord(len));
-                        } else {
-                            System.out.printf("  ✅ Method '%s' is %d %s. No action needed.%n", sig, len, lineWord(len));
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private static String lineWord(int lines) {
-        return lines == 1 ? "line" : "lines";
+    /**
+     * Standard Spring Boot entry point for launching the application with an embedded web server.
+     *
+     * @param args Command-line arguments passed to the application.
+     */
+    public static void main(String[] args) {
+        SpringApplication.run(MyApplication.class, args);
     }
 }
+
+/*
+================================================================================
+📝 Configuration Notes:
+
+✔ Use this class when:
+- You want to run the application as a standalone JAR with an embedded web server.
+- You are NOT deploying it as a WAR file in an external servlet container.
+
+🔧 Enable this class by setting the property:
+    server.app.war.deployment=NO
+
+❌ If this property is not set, and no other Spring Boot Application class is active,
+   Spring Boot may fail with:
+
+   org.springframework.boot.web.context.MissingWebServerFactoryBeanException:
+   No qualifying bean of type 'ServletWebServerFactory' available
+
+✅ Recommended Setup:
+- Define `server.app.war.deployment=NO` in application.properties or pass as a runtime argument.
+- Use in combination with `MyApplicationWarDeployment` class to switch between WAR and JAR modes.
+
+================================================================================
+*/
 ```
 
 ```java
-package com.github.yash777.file;
+package com.github.yash777.myworld.api;
 
-import java.io.BufferedInputStream;
-import java.io.BufferedWriter;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.util.Properties;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.Banner.Mode;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
+import org.springframework.context.annotation.ComponentScan;
+
+/**
+ * Main entry point for the WAR-based deployment of the Spring Boot application.
+ * <p>
+ * This class extends {@link SpringBootServletInitializer}, which allows the
+ * application to be deployed as a traditional WAR file inside an external
+ * servlet container like Tomcat, JBoss, or WebLogic.
+ * </p>
+ *
+ * <p>
+ * The application is conditionally enabled using {@link ConditionalOnProperty},
+ * which checks the value of the property {@code server.app.war.deployment}.
+ * When this property is set to {@code YES}, this class is active and initializes
+ * a web application context. Otherwise, it is ignored.
+ * </p>
+ *
+ * <p>
+ * The {@link ComponentScan} annotation is configured to scan child modules or
+ * packages starting with <code>com.github.yash777.myworld</code>.
+ * </p>
+ *
+ * <p><b>IMPORTANT:</b> If {@code server.app.war.deployment=NO}, and this is the only
+ * configuration class, Spring Boot will fail to start due to the missing embedded
+ * web server configuration, leading to:
+ * <pre>
+ * org.springframework.boot.web.context.MissingWebServerFactoryBeanException
+ * </pre>
+ * </p>
+ *
+ * @author Yash
+ */
+@SpringBootApplication
+@ComponentScan(basePackages = "com.github.yash777.myworld") // To scan configuration classes of child modules
+@ConditionalOnProperty(
+    value = "server.app.war.deployment", 
+    havingValue = "YES", 
+    matchIfMissing = false
+)
+public class MyApplicationWarDeployment extends SpringBootServletInitializer implements CommandLineRunner {
+
+    /**
+     * Entry point for the Spring Boot application.
+     * This sets custom application properties and disables the Spring Boot banner.
+     *
+     * @param args Command-line arguments passed to the application.
+     */
+    public static void main(String[] args) {
+        SpringApplication app = new SpringApplication(MyApplicationWarDeployment.class);
+        Properties props = new Properties();
+        
+        // Optional: Define any default properties here if needed.
+        app.setBannerMode(Mode.CONSOLE); // Show banner in the console
+        app.setDefaultProperties(props);
+        
+        app.run(args);
+    }
+
+    /**
+     * This method is executed after the Spring application context is initialized.
+     * Use it to perform any post-startup logic or initialization.
+     *
+     * @param args Command-line arguments.
+     * @throws Exception if any error occurs during execution.
+     */
+    @Override
+    public void run(String... args) throws Exception {
+        // Post-startup logic can go here.
+    }
+}
+
+/*
+================================================================================
+📝 Configuration Notes:
+
+This class is intended for use in WAR deployment scenarios. It is only loaded 
+when the property `server.app.war.deployment=YES` is explicitly set.
+
+If this property is set to NO or omitted, and no alternative Spring Boot 
+application class is available to bootstrap the context (like a CLI-based main 
+class), the application will fail with:
+
+❌ Exception:
+org.springframework.boot.web.context.MissingWebServerFactoryBeanException:
+No qualifying bean of type 'org.springframework.boot.web.servlet.server.ServletWebServerFactory' available
+
+✅ Solution:
+- Ensure you have a separate entry point for non-web contexts when needed.
+- Or, provide a fallback configuration that disables web server initialization.
+================================================================================
+*/
+```
+----
+
+----
+
+```
+@OpenAPIDefinition(
+    info = @Info(
+        title = "My World API",
+        version = "1.0",
+        description = """
+        📘 My World API Documentation.
+
+        <ul>🔐 Note: To access secured endpoints.
+        <li> Click here to access <a href="/myworld/public/mylogin.html"> 👉 Login Page</a> 
+        on success Redirects to <a href="/myworld/swagger-ui/index.html">🔁 Swagger UI</a>
+        <li>To access Swagger UI URLs in doc style of metadata, OpenAPI Specs (YAML/JSON) of all services: 
+        <a href="/myworld/v3/api-docs">JSON 🧾 /v3/api-docs</a>, <a href="/myworld/v3/api-docs.yaml">YAML 🧾 /v3/api-docs.yaml</a>
+        <li> Access an <a href="/myworld/public/mylogin.html">🌐 Unauthorized resource</a> which redirects to Login Page.
+        </ul>
+        """
+    ),
+```
+
+
+```java
+package com.github.yash777.security.crypto;
+
+import java.io.FileNotFoundException;
+import java.io.UnsupportedEncodingException;
+import java.nio.ByteBuffer;
+import java.security.AlgorithmParameters;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.security.SecureRandom;
+
+import javax.crypto.BadPaddingException;
+import javax.crypto.Cipher;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.apache.commons.codec.binary.Base64;
+
+import lombok.Data;
 
 /**
- * Utility class for file operations such as generating large files and splitting them into smaller chunks.
- */
-public class LargeFileSplitterUtility {
-	
-	public static void main(String[] args) {
-		String dir = "D:\\ProjectSetup\\";
-		String inputFile = dir + "application.log"; // Input file path
-		String outputDir = dir + "split_parts"; // Output directory - More readable and consistent
-		
-		// Uncomment to generate a 10MB dummy file
-		createDummyFile(inputFile, 10);
-		
-		// Split the file into 2MB chunks (can be changed via parameter)
-		splitFile(inputFile, outputDir, 2);
-	}
-	
-	/**
-	 * Creates a dummy file with the specified size in MB, filled with repeated lines of text.
-	 *
-	 * @param filePath Path to the file to create.
-	 * @param sizeMB   Desired size of the file in megabytes.
-	 */
-	public static void createDummyFile(String filePath, int sizeMB) {
-		File file = new File(filePath);
-		long targetSize = sizeMB * 1024L * 1024L; // Convert MB to bytes
-		long currentSize = 0;
-		
-		SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss,SSS");
-		long currentTime = System.currentTimeMillis();
-		
-		try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
-			while (currentSize < targetSize) {
-				String timestamp = sdf.format(new Date(currentTime));
-				String line = timestamp + " INFO  This is a dummy log line for testing purposes.\n";
-				writer.write(line);
-				currentSize += line.getBytes().length;
-				currentTime += 1000; // increment by 1 second
-				
-				writer.write(line);
-				currentSize += line.getBytes().length;
-			}
-			System.out.println("Dummy file created with size: " + sizeMB + "MB");
-		} catch (IOException e) {
-			System.err.println("Error while creating dummy file: " + e.getMessage());
-		}
-	}
-	
-	/**
-	 * Splits the specified input file into smaller files of the given chunk size.
-	 *
-	 * @param inputFilePath Path to the file to be split.
-	 * @param outputDirPath Directory where split files will be saved.
-	 * @param chunkSizeMB   Size of each chunk in megabytes.
-	 */
-	public static void splitFile(String inputFilePath, String outputDirPath, int chunkSizeMB) {
-		File inputFile = new File(inputFilePath);
-		long chunkSize = chunkSizeMB * 1024L * 1024L; // Convert MB to bytes
-		String baseName = inputFile.getName().replaceFirst("[.][^.]+$", ""); // Remove file extension
-		
-		File outputDirectory = new File(outputDirPath);
-		if (!outputDirectory.exists()) {
-			outputDirectory.mkdir();
-		}
-		
-		try (BufferedInputStream bis = new BufferedInputStream(new FileInputStream(inputFile))) {
-			byte[] buffer = new byte[1024 * 1024]; // 1 MB buffer
-			int bytesRead;
-			long bytesWritten = 0;
-			int partCounter = 1;
-			
-			FileOutputStream fos = new FileOutputStream(new File(outputDirectory,
-					baseName + "_part_" + partCounter + ".txt"));
-			
-			while ((bytesRead = bis.read(buffer)) != -1) {
-				if (bytesWritten + bytesRead > chunkSize) {
-					fos.close();
-					partCounter++;
-					fos = new FileOutputStream(new File(outputDirectory,
-							baseName + "_part_" + partCounter + ".txt"));
-					bytesWritten = 0;
-				}
-				fos.write(buffer, 0, bytesRead);
-				bytesWritten += bytesRead;
-			}
-			
-			fos.close();
-			System.out.println("File split successfully into " + partCounter + " parts.");
-		} catch (IOException e) {
-			System.err.println("Error while splitting the file: " + e.getMessage());
-		}
-	}
-}
-```
-
-```java
-package com.github.yash777.file;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-
-/**
- * ModularStructurePrinterPomTree is a utility program that prints a tree-structured view
- * of a multi-module Maven project directory, displaying only folders
- * that contain a {@code pom.xml} file or have subfolders that do.
+ * Encryption and Decryption of String data; PBE(Password Based Encryption and Decryption)
  * 
- * <p>It skips Maven build output folders such as {@code target} and
- * compiled class folders like {@code bin}.
- *
- * <h2>Example Directory:</h2>
- * <pre>
- * D:\MySpringMultiModules\MyWorld
- * ├── myworld-api
- * │   └── pom.xml
- * ├── myworld-db
- * │   └── pom.xml
- * ├── myworld-common
- * │   └── pom.xml
- * ├── target  (skipped)
- * └── bin	 (skipped)
- * </pre>
- *
- * <h2>Sample Output:</h2>
- * <pre>
- * 📦 MyWorld
- * ├── 📦 myworld-api
- * ├── 📦 myworld-db
- * └── 📦 myworld-common
- * </pre>
- *
- * @author Yashwanth
- */
-public class ModularStructurePrinterPomTree {
-
-	/**
-	 * Entry point of the application. This method determines the root path for the modular Maven project:
-	 * <ul>
-	 *   <li>If a command-line argument is provided, it uses that as the project root path.</li>
-	 *   <li>If no argument is provided, it falls back to a hardcoded default path.</li>
-	 * </ul>
-	 * Then it recursively prints a tree structure of folders that contain {@code pom.xml} files,
-	 * excluding Maven build folders like {@code target} and {@code bin}.
-	 *
-	 * @param args Optional. The first argument can be the root directory path for the multi-module project.
-	 *             If omitted, the default path {@code D:\MySpringMultiModules\MyWorld} is used.
-	 */
-	public static void main(String[] args) {
-		String rootPath;
-		if (args.length == 0) {
-			// Hardcoded path to the root directory of the multi-module project
-			//rootPath = "D:\\MySpringMultiModules\\MyWorld";
-			rootPath = "D:\\Vorwork_DSPRO\\VCE-25474\\code_VCE_25474";
+* @author Yash
+* https://stackoverflow.com/a/32583766/5081877
+* https://stackoverflow.com/questions/992019/java-256-bit-aes-password-based-encryption
+*/
+//dependency:commons-codec
+@SuppressWarnings("resource")
+//@Slf4j
+@Data 
+public class CipherKeyEncryptDecrypt {
+	public static void main(String[] args) throws Exception {
+		System.out.println("Current JVM version - " + System.getProperty("java.version"));
+		
+		CipherKeyEncryptDecrypt obj = new CipherKeyEncryptDecrypt();
+		
+		secretPasswordKey = ENCRYPT_PASS_DB;
+		
+		String salt_UserName = "admin@dspro.com";
+		Date dateFrom = getDateFrom("2023-12-29 10:09:34");
+		String raw_Password = "D$Pr^0@dm!n%)";
+		String dbEncodeWithDate = "YWRtaW5AZHNwcm8uY29tMjAyMy0xMi0yOVQxMDowOUujxOjQ6K8UZpQ76Mgpd6Y=";
+		
+		String encoded = obj.encode(raw_Password, salt_UserName, null);
+		System.out.println("encode : "+encoded);
+		String encodeWithDate = obj.encode(raw_Password, salt_UserName, dateFrom);
+		System.out.println("encodeWithDate : "+encodeWithDate);
+		String DBDoecodedPassDate = obj.decode(dbEncodeWithDate, salt_UserName, dateFrom);
+		System.out.println("DB DoecodedPassDate : "+DBDoecodedPassDate);
+		
+		obj.checkDefaultFlow();
+	}
+	private void checkDefaultFlow() throws Exception {
+		String creationDate = "2023-12-29 10:09:34"; // yyyy-MM-dd HH:mm:ss
+		//String creationDate = "2023-12-29T10:09:34"; // dateFormat = "yyyy-MM-dd'T'HH:mm:ss";
+		
+		Date dateFrom = getDateFrom(creationDate);
+		String salt_UserName = "yash@gmail.com";
+		String raw_Password = "Yash@001";
+		setSecretPasswordKey();
+		for (int i = 0; i < 2; i++) {
+			System.err.println("====================================================== Date:"+new Date());
+			// Generated Unique String every time - as date is same
+			String encodeWithDate = this.encode(raw_Password, salt_UserName, dateFrom);
+			System.out.println("encodeWithDate : "+encodeWithDate);
+			String doecodedPassDate = this.decode(encodeWithDate, salt_UserName, dateFrom);
+			System.out.println("doecodedPassDate : "+doecodedPassDate);
+			
+			this.matchesDecoded(encodeWithDate, salt_UserName, null, raw_Password);
+			this.matchesEncoded(encodeWithDate, salt_UserName, dateFrom, raw_Password);
+			
+			System.err.println("======================================================");
+			
+			// Generated non-Unique String every time - as date is same current-timestamp
+			String encode = this.encode(raw_Password, salt_UserName, null);
+			System.out.println("encode : "+encode);
+			String doecodedPass = this.decode(encode, salt_UserName, null);
+			System.out.println("doecodedPass : "+doecodedPass);
+			
+			this.matchesDecoded(encode, salt_UserName, raw_Password);
+			this.matchesEncoded(encode, salt_UserName, raw_Password);
+		}
+	}
+	
+	// Define characters that will be used to generate the password
+	
+	static boolean isENCRYPT_PASS_From_File = false;
+	// Change this to your desired key
+	static String KEY_PATH = "D:/security/SecretPasswordKey.key";
+	static String ENCRYPT_PASS_1 = "AW'X;hNxK7^VpogH#tXr(p1hT?!1L;)La.s6tc$T@NO%\"Fh,jN%dey5'PqBz6/9?";
+	static String ENCRYPT_PASS_2 = "U,XXx:LO2Lk,^tqA%Ei=#1*Z,FVsEDV68M>>M$A1w3_ST?:|fnDCe&<#q1zvY'&i";
+	static String ENCRYPT_PASS_DB = "B&^0QUV^?^SQ.{D|]C[[(+hm'^e7|FJ}Ga-4$T54:(bgpyD,)K{fpE8~M,YMzvu";
+	
+	static String UTF_8 = "UTF-8";
+	static int SALT_SIZE = 24;
+	
+	static String secretPasswordKey;
+	static void setSecretPasswordKey() {
+		String generatedPassword = generateRandomPassword(PASSWORD_LENGTH);
+		System.out.println("Generated secretKeyPassword: " + generatedPassword);
+		ENCRYPT_PASS_1 = generatedPassword;
+		
+		if (isENCRYPT_PASS_From_File) {
+			try {
+				secretPasswordKey = new java.util.Scanner(new java.io.File(KEY_PATH)).useDelimiter("\\Z").next();
+			} catch (FileNotFoundException e) {
+				e.printStackTrace();
+			}
 		} else {
-			rootPath = args[0];
+			secretPasswordKey = ENCRYPT_PASS_1;
 		}
-		File rootDir = new File(rootPath);
-
-		if (!rootDir.exists() || !rootDir.isDirectory()) {
-			System.out.println("Invalid directory: " + rootPath);
-			return;
-		}
-
-		System.out.println("Maven Modules Containing pom.xml: \n📦 " + rootDir.getName());
-		printPomTree(rootDir, "", true);
+		
+		System.err.println("Generated Salt Size(16) : " + generateRandomSalt(16));
+		System.err.println("Generated Salt Size24(24) : " + generateRandomSalt(24));
+		
+		System.err.println("Generated Salt Based on User Input (16): " + generateUserSpecificSalt("Yash", 16));
 	}
-
-	/**
-	 * Recursively prints a directory tree structure starting from the given folder.
-	 * Only includes folders that contain a {@code pom.xml} or have descendants that do.
-	 * Skips folders named {@code target} or {@code bin}.
-	 *
-	 * @param dir	The current directory to process
-	 * @param prefix Prefix for formatting the output tree structure
-	 * @param isLast True if this is the last item in the current directory
-	 */
-	private static void printPomTree(File dir, String prefix, boolean isLast) {
-		File[] children = dir.listFiles(File::isDirectory);
-		if (children == null || children.length == 0) return;
-
-		List<File> pomFolders = new ArrayList<>();
-		for (File child : children) {
-			String folderName = child.getName();
-			if (folderName.equalsIgnoreCase("target") || folderName.equalsIgnoreCase("bin")) {
-				continue; // Skip build output folders
-			}
-
-			if (containsPom(child)) {
-				pomFolders.add(child);
-			} else if (hasPomDescendant(child)) {
-				pomFolders.add(child);
-			}
+	
+	static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[{]}|;:'\",<.>/?";
+	static final int PASSWORD_LENGTH = 64; // Length of the generated password
+	// Method to generate a random password
+	private static String generateRandomPassword(int length) {
+		SecureRandom random = new SecureRandom(); // Secure random number generator
+		StringBuilder password = new StringBuilder(length);
+		
+		for (int i = 0; i < length; i++) {
+			int randomIndex = random.nextInt(CHARACTERS.length()); // Random index to pick a character
+			password.append(CHARACTERS.charAt(randomIndex));
 		}
-
-		for (int i = 0; i < pomFolders.size(); i++) {
-			File child = pomFolders.get(i);
-			boolean last = (i == pomFolders.size() - 1);
-
-			System.out.println(prefix + (last ? "└── " : "├── ") + "📦 " + child.getName());
-
-			printPomTree(child, prefix + (last ? "	" : "│   "), last);
+		
+		return password.toString(); // Return the generated password as a string
+	}
+	// Generate a random salt of the required length
+	private static String generateRandomSalt(int saltSize) {
+		java.security.SecureRandom random = new java.security.SecureRandom();
+		byte[] salt = new byte[saltSize]; // Define the required salt size (e.g., 16 or 24 bytes)
+		//Salt Size: The length of the salt (in bytes) will be specified by the saltSize parameter.
+		// A 16-byte salt will produce a Base64 string of 24 characters.
+		// A 24-byte salt will produce a Base64 string of 32 characters.
+		random.nextBytes(salt); // Fill the byte array with random values
+		//return salt; - byte[]
+		String generatedSalt = java.util.Base64.getEncoder().encodeToString(salt);
+		System.out.println("Generated Salt as Base64-encoded string: " + generatedSalt);
+		return generatedSalt; // Return as Base64 string
+	}
+	//Generating Salt Based on User Input (e.g., username):
+	private static String generateUserSpecificSalt(String userName, int saltSize) {
+		//System.currentTimeMillis(): This is used to make the salt unique for each instance, based on the current time (you can use any string that ensures uniqueness).
+		String saltBase = userName + System.currentTimeMillis(); // Combine username with a timestamp
+		System.out.println("saltBase:"+saltBase);
+		
+		//Random Bytes: SecureRandom will still generate the cryptographically secure random salt.
+		SecureRandom random = new SecureRandom();
+		byte[] salt = new byte[saltSize]; // Generate random bytes of the required salt size
+		random.nextBytes(salt);
+		
+		// Combine the base salt with the username-based salt and return the final Base64 encoded salt
+		return java.util.Base64.getEncoder().encodeToString(salt);
+	}
+	
+	
+	static String dateFormat = "yyyy-MM-dd HH:mm:ss";
+	// Convert Date to String
+	public static String getStringFrom(Date enrollmentDate) {
+		SimpleDateFormat sdf = new SimpleDateFormat(dateFormat);
+		String dateAsString = sdf.format(enrollmentDate);
+		return dateAsString;
+	}
+	// Convert String to Date
+	public static Date getDateFrom(String creationDate) throws ParseException {
+		SimpleDateFormat sdf = new SimpleDateFormat(dateFormat);
+		Date date = sdf.parse(creationDate);
+		System.out.println("Date :"+date);
+		return date;
+	}
+	
+	byte[] saltBytes = new byte[SALT_SIZE];
+	
+	static int KEY_LENGTH = 128; // 256 // Define key length (256 bits)
+	static int ITERATIONS = 1024; // Define number of iterations - 10000
+	static String PBKDF2_ALGORITHM = "PBKDF2WithHmacSHA1"; // PBKDF2WithHmacSHA256 - // PBKDF2 with HMAC-SHA256
+	// Helper method to generate SecretKey
+	private SecretKey generateSecretKey(String salt) throws Exception {
+		this.saltBytes = salt.getBytes();
+		SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);
+		PBEKeySpec spec = new PBEKeySpec(secretPasswordKey.toCharArray(), saltBytes, ITERATIONS, KEY_LENGTH);
+		return factory.generateSecret(spec);
+	}
+	// Helper method to generate IvParameterSpec based on createdDate
+	private IvParameterSpec generateIvParameterSpec(Date createdDate) throws UnsupportedEncodingException {
+		String ivStrDate = getStringFrom(createdDate);
+		System.out.println("IvParameterSpec based on Date :"+ivStrDate);
+		
+		byte[] ivBytes = new byte[16]; // AES requires 16-byte IV
+		byte[] ivSource = ivStrDate.getBytes(UTF_8);
+		System.arraycopy(ivSource, 0, ivBytes, 0, Math.min(ivSource.length, ivBytes.length));
+		//System.arraycopy(ivStrDate.getBytes(UTF_8), 0, ivBytes, 0, 16);
+		IvParameterSpec ivParameterSpec = new IvParameterSpec(ivBytes);
+		
+		return ivParameterSpec;
+	}
+	// Extract IV bytes from AlgorithmParameters
+	private byte[] getIvBytesFromParams(AlgorithmParameters params) {
+		try {
+			return params.getParameterSpec(IvParameterSpec.class).getIV();
+		} catch (Exception e) {
+			return new byte[16]; // Default empty iv if there's an error
 		}
 	}
-
-	/**
-	 * Checks if the specified folder contains a {@code pom.xml} file.
-	 *
-	 * @param folder The directory to check
-	 * @return true if the folder contains {@code pom.xml}, false otherwise
-	 */
-	private static boolean containsPom(File folder) {
-		return new File(folder, "pom.xml").exists();
+	// Helper method to encode result (salt + iv + encrypted data)
+	private String encodeResult(byte[] saltBytes, AlgorithmParameters params, byte[] encryptedTextBytes) {
+		byte[] ivBytes = getIvBytesFromParams(params);
+		// prepend salt and iv
+		byte[] buffer = new byte[saltBytes.length + ivBytes.length + encryptedTextBytes.length];
+		System.arraycopy(saltBytes, 0, buffer, 0, saltBytes.length);
+		System.arraycopy(ivBytes, 0, buffer, saltBytes.length, ivBytes.length);
+		System.arraycopy(encryptedTextBytes, 0, buffer, saltBytes.length + ivBytes.length, encryptedTextBytes.length);
+		return java.util.Base64.getEncoder().encodeToString(buffer);
 	}
-
-	/**
-	 * Recursively checks whether any child directory (excluding {@code target} and {@code bin})
-	 * contains a {@code pom.xml}.
-	 *
-	 * @param folder The root folder to start checking from
-	 * @return true if a descendant contains {@code pom.xml}, false otherwise
-	 */
-	private static boolean hasPomDescendant(File folder) {
-		String folderName = folder.getName();
-		if (folderName.equalsIgnoreCase("target") || folderName.equalsIgnoreCase("bin")) {
-			return false;
+	
+	static String AES_ALGORITHM = "AES"; // SecretKeySpec - ALOG (AES)
+	static String TRANSFORMATION = "AES/CBC/PKCS5Padding"; // Cipher = "AES/CBC/PKCS5Padding"
+	public String encode(String rawPass, String salt, Date createdDate) throws Exception {
+		SecretKey secretKey = generateSecretKey(salt);
+		
+		SecretKeySpec secret = new SecretKeySpec(secretKey.getEncoded(), AES_ALGORITHM);
+		
+		// Encrypt the raw password
+		Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+		if (createdDate != null) { // AlgorithmParameterSpec
+			IvParameterSpec ivParameterSpec = generateIvParameterSpec(createdDate);
+			
+			cipher.init(Cipher.ENCRYPT_MODE, secret, ivParameterSpec);
+		} else {
+			cipher.init(Cipher.ENCRYPT_MODE, secret);
 		}
-
-		File[] files = folder.listFiles();
-		if (files == null) return false;
-
-		for (File file : files) {
-			if (file.isDirectory()) {
-				if (containsPom(file) || hasPomDescendant(file)) {
-					return true;
-				}
-			}
+		
+		AlgorithmParameters params = cipher.getParameters();
+		byte[] encryptedTextBytes = cipher.doFinal(rawPass.getBytes(UTF_8));
+		
+		return encodeResult(saltBytes, params, encryptedTextBytes);
+		//return new Base64().encodeToString(buffer);
+	}
+	
+	public String decode(String encryptedText, String salt, Date createdDate) throws Exception {
+		SecretKey secretKey = generateSecretKey(salt);
+		
+		Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+		// strip off the salt and iv
+		ByteBuffer buffer = ByteBuffer.wrap(new Base64().decode(encryptedText));
+		buffer.get(saltBytes, 0, saltBytes.length);
+		byte[] ivBytes1 = new byte[cipher.getBlockSize()];
+		buffer.get(ivBytes1, 0, ivBytes1.length);
+		byte[] encryptedTextBytes = new byte[buffer.capacity() - saltBytes.length - ivBytes1.length];
+		buffer.get(encryptedTextBytes);
+		// Deriving the key
+		SecretKeySpec secret = new SecretKeySpec(secretKey.getEncoded(), AES_ALGORITHM);
+		cipher.init(Cipher.DECRYPT_MODE, secret, new IvParameterSpec(ivBytes1));
+		byte[] decryptedTextBytes = null;
+		try {
+			decryptedTextBytes = cipher.doFinal(encryptedTextBytes);
+		} catch (IllegalBlockSizeException | BadPaddingException e) {
+			System.err.println("Error while decrypt ::"+ e.getMessage());
 		}
-		return false;
+		return new String(decryptedTextBytes);
+	}
+	
+	public boolean matchesDecoded(String encPass, String salt, String rawPass) throws Exception {
+		String decodedPass = decode(encPass, salt, null);
+		System.out.println("Fetch DB Password decode and match with raw password - IsMatched:"+decodedPass.equals(rawPass));
+		return decodedPass.equals(rawPass);
+	}
+	public boolean matchesEncoded(String encPass, String salt, String rawPass) throws Exception {
+		String reEncodedPassword = encode(rawPass, salt, null);
+		System.out.println("Fetch DB Password and match the raw password by decoding it - IsMatched:"+ reEncodedPassword.equals(encPass));
+		return reEncodedPassword.equals(encPass); // 
+	}
+	
+	public boolean matchesDecoded(String encPass, String salt, Date createdDate, String rawPass) throws Exception {
+		String decodedPass = decode(encPass, salt, null);
+		System.out.println("Fetch DB Password decode and match with raw password - IsMatched:"+decodedPass.equals(rawPass));
+		return decodedPass.equals(rawPass); // 
+	}
+	public boolean matchesEncoded(String encPass, String salt, Date createdDate, String rawPass) throws Exception {
+		String reEncodedPassword = encode(rawPass, salt, createdDate);
+		System.out.println("Fetch DB Password and match the raw password by decoding it - IsMatched:"+reEncodedPassword.equals(encPass));
+		return reEncodedPassword.equals(encPass); // 
+	}
+	
+	
+	// Common Validations
+	static boolean isValidPasswordPattern (String password) {
+		String regex = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%&*()-+=^])(?=\\S+$).{8,30}$";
+		Pattern pattern = Pattern.compile(regex);
+		Matcher matcher = pattern.matcher(password);
+		
+		return matcher.matches();
 	}
 }
 ```
-
