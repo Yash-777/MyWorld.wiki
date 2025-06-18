@@ -15,6 +15,13 @@ https://www.youtube.com/watch?v=bh0bi7ot414&list=PLCo6vu1MhylYJC-uBOeEif2HDSEocT
 
 https://www.youtube.com/watch?v=g2lPI_ab_aM&ab_channel=RakeshTaninki
 
+AWS Network Firewall : 
+ https://www.youtube.com/watch?v=j599Irl_kn0
+ https://www.youtube.com/watch?v=sLnXHOkaNTk
+
+How to use AWS WAF (Web application firewall)/Web ACL? : https://www.youtube.com/watch?v=FHRXXrQ765M
+Mastering AWS: NAT Gateway Setup in Your VPC : https://www.youtube.com/watch?v=ydxEeVAqVdo
+
 
 -----
 
