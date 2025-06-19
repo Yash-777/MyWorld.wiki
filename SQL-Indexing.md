@@ -1,6 +1,6 @@
 Here's a detailed explanation of SQL indexing in relation to your example, covering performance, behavior, and how SQL engines optimize queries.
 
-#### SQL Server index structure <sup>[sqlshack.com](https://www.sqlshack.com/sql-server-index-structure-and-concepts/)</sup>
+#### SQL Server index structure <sup>[sqlshack.com](https://www.sqlshack.com/sql-server-index-structure-and-concepts/) [MySQL Visual Explain Plan](https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html)</sup>
 
 SQL indexing is a crucial technique for optimizing database performance, especially for large tables and frequently executed queries. It's akin to creating an index in a book, allowing the database system to quickly locate specific data without scanning the entire table.
 
@@ -10,7 +10,7 @@ _Now, imagine that same library with a detailed index in the front. You look up 
 
 ----
 
-> **What is SQL Indexing?**
+> **What is SQL Indexing?** <sup>`Youtube`: [`Key/RID lookup`](https://www.youtube.com/watch?v=C6XXKFz07D0), [Unique Index](https://www.youtube.com/watch?v=VzpVrlmoPvU), [**`Clustered/Non-Clustered Index`**](https://www.youtube.com/watch?v=YuRO9-rOgv4)</sup>
 
 An SQL index is a special lookup table that the database search engine can use to speed up data retrieval. It's like an alphabetical list of terms, with pointers to where they can be found.
 
