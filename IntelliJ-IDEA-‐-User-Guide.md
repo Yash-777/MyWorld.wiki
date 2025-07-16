@@ -1,5 +1,4 @@
 
-
 ----
 
 #### IntelliJ IDEA
@@ -132,6 +131,24 @@ IntelliJ IDEA also maintains a list of files and folders that are completely exc
 
 ----
 
+#### [System Settings](https://www.jetbrains.com/help/idea/system-settings.html) - Reopen projects on startup
+
+To make IntelliJ IDEA open with your previous project setup automatically, you can configure it to reopen the last project on startup.
+
+ * Navigate to `File → Settings → Appearance & Behavior → System Settings`.
+ * Find the option: ✅ "Reopen last project on startup"
+ * Make sure it is checked.
+ * Click Apply and OK.
+
+<!--StartFragment-->
+Item | Description
+-- | --
+Reopen projects on startup | Open all projects that were open when you closed IntelliJ IDEA last time.
+
+<!--EndFragment-->
+
+----
+
 
 | Build tools﻿ | Run goals/tasks  |
 | :-- | :-- |
@@ -140,6 +157,7 @@ IntelliJ IDEA also maintains a list of files and folders that are completely exc
 | For manual synchronization, use the corresponding action on the Maven or Gradle tool window toolbar | Both the Maven and Gradle tool windows provide the **Run Task** action. It runs a Maven or Gradle command similarly to how you'd run it using the console. |
 
 -----
+
 
 
 
