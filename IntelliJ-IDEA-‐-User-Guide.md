@@ -1,3 +1,7 @@
+
+
+----
+
 #### IntelliJ IDEA
 
 If you’re looking for IntelliJ IDEA in a way that doesn’t require a formal installer (like a .exe or .dmg), but instead can be extracted from a ZIP or tar.gz and run directly, that is actually possible — and it’s the normal way JetBrains distributes it for Linux and also optionally for Windows/macOS.
@@ -105,7 +109,39 @@ Code completion | `Ctrl+Space` | Basic completion | CtrlSpace
 
 <!--EndFragment-->
 
+|  Call hierarchy﻿ - In Eclipse & IntelliJ IDEA, you access it by pressing `Ctrl+Alt+H` shortcut. | **Code formatting﻿** |
+| :-- | :-- |
+| Both IntelliJ IDEA and Eclipse provide features that allow you to examine the hierarchy and explore the structure of source files. For example, the Call Hierarchy feature shows you all the callers and `callees` of the selected method. | IntelliJ IDEA code formatting rules (available via **`Settings → Editor → Code Style`**) are similar to those in Eclipse, with some minor differences. You may want to take note of the fact that the **`Use tab character`** option is disabled by default, the **`Indent size`** may be different, etc. |
+| <img width="350" height="200" alt="Call hierarchy" src="https://resources.jetbrains.com/help/img/idea/2025.1/call-hierarchy-for-eclipse-guide.png" /> | <img width="300" height="200" alt="Code formatting" src="https://resources.jetbrains.com/help/img/idea/2025.1/migration_guide_code_style_java.png" /> |
+
+-----
+
+#### [Ignore files and folders﻿]()
+
+IntelliJ IDEA also maintains a list of files and folders that are completely excluded from any kind of processing. Out of the box, this list includes temporary files, service files related to version control systems, and so on:
+
+```
+*.pyc;*.pyo;*.rbc;*.yarb;*~;.DS_Store;.git;.hg;.svn;CVS;__pycache__;_svn;vssver.scc;vssver2.scc;
+```
+
+> Hiding Eclipse-specific files (`.classpath, .project, .settings`) from Project View in IntelliJ IDEA.
+
+| **Modify the list of ignored files and folders**                 | **Description**                                                 |
+| -------------------------- | --------------------------------------------------------------- |
+| <ol><li>**Open IntelliJ IDEA** - Open your project in IntelliJ IDEA.<li>**Open Settings** - Go to `File` → `Settings` (or press `Ctrl + Alt + S`).<li>**Navigate to File Types** - In Settings, go to `Editor` → `File Types`.<li><ul>**Switch to the `Ignored Files and Folders` tab.**<li>➕ Add: You can add a new extension<li>➖ Remove existing entries<li>✏️ Edit existing patterns</ul><li>**Apply and OK** - Click `Apply` and `OK` to save.<li>**Check Project View** - In the Project tool window, these files/folders will be hidden.</ol> | <img width="300" height="200" alt="image" src="https://github.com/user-attachments/assets/fe797127-1025-44f1-a578-f93f48393478" /> |
+
 ----
+
+
+| Build tools﻿ | Run goals/tasks  |
+| :-- | :-- |
+| IntelliJ IDEA doesn't provide visual forms for editing Maven and Gradle configuration files. Once you've imported or created your Maven or Gradle project, you can edit its pom.xml or build.gradle files directly in the editor. Later, you can [synchronize the project model](https://www.jetbrains.com/help/idea/maven-support.html) with the changed files on demand, or [automatically import changes](https://www.jetbrains.com/help/idea/work-with-gradle-projects.html#gradle_refresh_project) to the new build files. Any changes to the underlying build configuration will eventually need to be synced with the project model in IntelliJ IDEA.<br/><br/>For operations specific to Maven or Gradle, IntelliJ IDEA provides the [Maven Project tool window](https://www.jetbrains.com/help/idea/maven-projects-tool-window.html) and the [Gradle tool window](https://www.jetbrains.com/help/idea/jetgradle-tool-window.html). Apart from your project structure, these tool windows provide a list of goals or tasks plus a toolbar with the relevant actions. | Use the Maven or Gradle tool window to run any project goal or task. When you do, IntelliJ IDEA creates the corresponding run configuration, which you can reuse later to run the goal or task quickly.<br/><br/>It's worth mentioning that any goal or task can be attached to a run configuration. This may be useful when your goal or task generates specific files needed by the application. |
+| <img width="300" height="200" alt="image" src="https://resources.jetbrains.com/help/img/idea/2025.1/migration_guide_gradle.png" /> | <img width="300" height="200" alt="image" src="https://resources.jetbrains.com/help/img/idea/2025.1/migration_guide_run_before.png" /> |
+| For manual synchronization, use the corresponding action on the Maven or Gradle tool window toolbar | Both the Maven and Gradle tool windows provide the **Run Task** action. It runs a Maven or Gradle command similarly to how you'd run it using the console. |
+
+-----
+
+
 
 
 
