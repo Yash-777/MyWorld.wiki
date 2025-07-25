@@ -1,3 +1,234 @@
+#### 🧠 JpaEntityUtils — Utility for Entity State Debugging
+
+JpaEntityUtils is a utility class to help inspect and debug the state of JPA entities (`Managed`, `Detached`, or `Transient`) at runtime, particularly useful when troubleshooting issues like:
+ * Multiple representations of the same entity...
+ * Entity is detached... (Check whether a JPA entity is `managed`, `detached`, or `new`.)
+ * Not-null property references a `null` or `transient` value
+
+> 🛠️ API : 📁 `com.github.yash777.myworld.jpa.JpaEntityUtils.java` - `checkEntityState(EntityManager em, Object entity, Long entityId)`
+
+```java
+import jakarta.persistence.EntityManager;
+
+@lombok.extern.slf4j.Slf4j
+public final class JpaEntityUtils {
+
+    private JpaEntityUtils() {
+        // Prevent instantiation
+    }
+
+    /**
+     * Enable or disable console printing of entity state.
+     * Set to false to suppress System.err output.
+     */
+    public static boolean toPrintSysout = true;
+
+    /**
+     * Checks the persistence state of a given JPA entity and logs/prints status.
+     *
+     * @param em        The EntityManager used to check managed state.
+     * @param entity    The JPA entity instance to inspect.
+     * @param entityId  The ID of the entity (can be null).
+     */
+    public static void checkEntityState(EntityManager em, Object entity, Long entityId) {
+        if (entity == null) {
+            if (toPrintSysout) System.err.println("❌ Provided entity is null.");
+            log.warn("❌ Provided entity is null.");
+            return;
+        }
+
+        Class<?> clazz = entity.getClass();
+        String fullClassName = clazz.getName();
+        int identityHash = System.identityHashCode(entity);
+
+        boolean isManaged = em.contains(entity);
+        boolean hasId = entityId != null;
+
+        if (isManaged) {
+            String msg = String.format("✅ %s is MANAGED (fetched from DB) @ %d", fullClassName, identityHash);
+            if (toPrintSysout) System.err.println(msg);
+            log.debug(msg);
+        } else if (hasId) {
+            String msg = String.format("⚠️ %s is DETACHED with ID: %d @ %d", fullClassName, entityId, identityHash);
+            if (toPrintSysout) System.err.println(msg);
+            log.warn(msg);
+        } else {
+            String msg = String.format("🆕 %s is NEW (transient) @ %d", fullClassName, identityHash);
+            if (toPrintSysout) System.err.println(msg);
+            log.info(msg);
+        }
+    }
+}
+```
+
+⚙️ **Configuring Console Output**: By default, logs and `System.err` are both used.
+
+```
+JpaEntityUtils.toPrintSysout = false;
+JpaEntityUtils.checkEntityState(entityManager, productCategory, productCategory.getId());
+```
+
+🔍 When to Use
+
+ * Before calling `.save(...)` to ensure no detached duplicates are present
+ * During debugging of complex object graphs with nested shared entities
+ * When resolving issues like:
+   * **IllegalStateException**: Multiple representations of the same entity
+   * `javax.persistence.EntityExistsException`
+   * Hibernate `merge()` inconsistencies
+
+📌 Notes
+
+ * The identityHashCode is used to differentiate different object references even if they represent the same database row (i.e., same ID).
+ * Always pair this utility with proper entity resolution logic (e.g., use `EntityManager.merge()`, or resolve shared entities via cache/map).
+
+<details>
+  <summary>Example Usage of <code>compRateCardChannelUnits (2) - baseValueChainMaterial - productCategories</code></summary>
+
+<br/>
+> ✅ Use Case Recap :  You have a list of `CompRateCardChannelUnit`, each pointing to a `ValueChainMaterial`, which in turn contains a list of `ProductCategory` objects.
+
+These ProductCategory instances are:
+ * Sometimes fetched from DB
+ * Sometimes mapped manually using MapStruct (i.e., detached)
+ * And must be `de-duplicated` and resolved from DB before saving, otherwise Hibernate throws:
+
+```
+Multiple representations of the same entity [ProductCategory#83] are being merged
+```
+
+📁 `com.github.yash777.myworld.jpa.ValueChainMaterialHandler.java`
+
+```java
+package com.github.yash777.myworld.jpa;
+
+import com.---.entities.ProductCategory;
+import com.---.entities.ValueChainMaterial;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@RequiredArgsConstructor
+public class ValueChainMaterialHandler {
+
+    private final EntityManager entityManager;
+    private final ProductCategoryRepository productCategoryRepository;
+    private final ProductCategoryMapper productCategoryMapper;
+
+    /**
+     * Resolves and replaces detached ProductCategory entities within a ValueChainMaterial.
+     */
+    public void resolveProductCategories(ValueChainMaterial valueChainMaterial,
+                                         Map<Long, ProductCategory> productCategoryMap) {
+
+        if (CollectionUtils.isEmpty(valueChainMaterial.getProductCategories())) return;
+
+        List<Long> idsToFetch = new ArrayList<>();
+
+        // 1. Detect which IDs aren't already in map
+        for (ProductCategory pc : valueChainMaterial.getProductCategories()) {
+            if (pc != null && pc.getId() != null && !productCategoryMap.containsKey(pc.getId())) {
+                idsToFetch.add(pc.getId());
+            }
+        }
+
+        // 2. Fetch missing ProductCategories
+        if (!idsToFetch.isEmpty()) {
+            List<ProductCategory> fetched = productCategoryRepository.findByIdIn(idsToFetch)
+                .stream()
+                .map(productCategoryMapper::productCategoryModelToProductCategoryEntity)
+                .toList();
+
+            for (ProductCategory pc : fetched) {
+                productCategoryMap.put(pc.getId(), pc);
+            }
+        }
+
+        // 3. Replace all with managed instances from the map
+        List<ProductCategory> resolvedList = valueChainMaterial.getProductCategories().stream()
+            .map(pc -> productCategoryMap.get(pc.getId()))
+            .filter(Objects::nonNull)
+            .collect(Collectors.toList());
+
+        // Optional: log state
+        for (ProductCategory pc : resolvedList) {
+            JpaEntityUtils.checkEntityState(entityManager, pc, pc.getId());
+        }
+
+        valueChainMaterial.setProductCategories(resolvedList);
+    }
+}
+```
+✅ Example Usage in Service Layer
+
+```java
+@Autowired
+private EntityManager entityManager;
+
+@Autowired
+private ProductCategoryRepository productCategoryRepository;
+
+@Autowired
+private ProductCategoryMapper productCategoryMapper;
+
+public void processChannelUnits(List<CompRateCardChannelUnit> channelUnits) {
+    Map<Long, ProductCategory> productCategoryMap = new HashMap<>();
+
+    ValueChainMaterialHandler handler = new ValueChainMaterialHandler(
+        entityManager,
+        productCategoryRepository,
+        productCategoryMapper
+    );
+
+    for (CompRateCardChannelUnit channelUnit : channelUnits) {
+        ValueChainMaterial vcm = channelUnit.getBaseValueChainMaterial();
+        if (vcm != null) {
+            handler.resolveProductCategories(vcm, productCategoryMap);
+        }
+    }
+
+    // Now safe to save root entity, no detached ProductCategory errors
+    compRateCardRepository.save(compRateCard);
+}
+```
+
+📌 **Real Output (Sample)** - A DB-fetched entity is mapped to a model using MapStruct, but repeated calls inside a loop create separate instances (via **new**), causing multiple representations of the same entity.
+
+```
+org.springframework.dao.InvalidDataAccessApiUsageException: Multiple representations of the same entity [com.---.entities.ProductCategory#83] are being merged. Detached: [com.---.entities.ProductCategory@1507998641]; Detached: [com.---.entities.ProductCategory@1498089679]; 
+nested exception is java.lang.IllegalStateException: Multiple representations of the same entity [com.---.entities.ProductCategory#83] are being merged. Detached: [com.---.entities.ProductCategory@1507998641]; Detached: [com.---.entities.ProductCategory@1498089679]
+
+ValueChainMaterial :-1.0
+⚠️ com.---.entities.ValueChainMaterial is DETACHED with ID: 52 @ 594732926
+⚠️ com.---.entities.ProductCategory is DETACHED with ID: 83 @ 1507998641
+⚠️ com.---.entities.ProductCategory is DETACHED with ID: 98 @ 1982752910
+ValueChainMaterial :null
+⚠️ com.---.entities.ValueChainMaterial is DETACHED with ID: 154 @ 1307307756
+⚠️ com.---.entities.ProductCategory is DETACHED with ID: 83 @ 1498089679
+⚠️ com.---.entities.ProductCategory is DETACHED with ID: 98 @ 108635086
+
+Directly fetched from DB:
+✅ com.---.entities.ProductCategory is MANAGED (fetched from DB) @ 187634902
+```
+
+🧠 Pro Tip: Also include this in your mapper config:
+
+```java
+@Mapper(componentModel = "spring")
+public interface ProductCategoryMapper {
+    ProductCategory productCategoryModelToProductCategoryEntity(ProductCategoryModel model);
+}
+```
+
+And ensure that `ProductCategoryRepository.findByIdIn(List<Long>)` returns managed entities (or explicitly merged into context).
+
+</details>
+
+----
+
 #### 📘 JPA ID Generation with MySQL: Full Guide with Transaction & Batch Uploads
 
 🔍 Overview: This document explains how JPA/Hibernate handles ID generation with different strategies, especially in MySQL. It covers:
