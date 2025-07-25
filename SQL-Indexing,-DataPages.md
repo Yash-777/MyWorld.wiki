@@ -1,3 +1,14 @@
+
+| [How is data stored in sql database](https://www.youtube.com/watch?v=OyBwIjnQLtI) |
+| :--: |
+| <img width="800" height="200" alt="image" src="https://github.com/user-attachments/assets/d6399c3a-9455-4bef-8e9e-0ed51e54b10a" /> |
+| Data is stored in series of data-pages in a Tree-Like structure (Root, Leaf Nodes) (B-Tree) (Clustered Index Structure) |
+| <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/43d9c144-425d-4fa7-8519-c14024495a46" /> |
+
+
+
+-------
+
 Here's a detailed explanation of SQL indexing in relation to your example, covering performance, behavior, and how SQL engines optimize queries.
 
 #### SQL Server index structure <sup>[sqlshack.com](https://www.sqlshack.com/sql-server-index-structure-and-concepts/) [MySQL Visual Explain Plan](https://dev.mysql.com/doc/workbench/en/wb-performance-explain.html)</sup>
@@ -12,12 +23,17 @@ _Now, imagine that same library with a detailed index in the front. You look up 
 
 > **What is SQL Indexing?** <sup>`Youtube`: [`Key/RID lookup`](https://www.youtube.com/watch?v=C6XXKFz07D0), [Unique Index](https://www.youtube.com/watch?v=VzpVrlmoPvU), [**`Clustered/Non-Clustered Index`**](https://www.youtube.com/watch?v=YuRO9-rOgv4)</sup>
 
+| RID Lookup / Non-Clustered Index | Key Lookup / Clustered Index |
+| :--: | :--: |
+|  <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/bd36b6a3-1ef3-4f17-a510-eb97a3e36587" /> | <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/fcd86088-4f54-4947-bc0c-fdba3265105d" />  |
+| <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/387dcdb7-ea4a-4031-ba1c-bf7640b1aa09" /> | <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/cda777c4-3fa7-428f-9303-07c6d5acd83e" /> |
+
 An SQL index is a special lookup table that the database search engine can use to speed up data retrieval. It's like an alphabetical list of terms, with pointers to where they can be found.
 
-   * **Read Performance Improvement:** When you ask MySQL to find something, it first checks if there's an index that can help. If there is, it uses the index to quickly pinpoint the location of the data, instead of scanning through every single record. This is how it dramatically improves "read" (SELECT) performance.
-      * How MySQL Converts SQL to Native and Fetches Records: When you write a SQL query like SELECT * FROM feature WHERE name = "Card View";, MySQL goes through several steps:
-         * Parsing: MySQL first reads and understands your SQL query. It checks for syntax errors.
-         * Optimization: This is where the magic happens! MySQL's "optimizer" (a smart piece of software) looks at your query and the available indexes. It tries to figure out the fastest way to get the data. It considers:
+   * **Read Performance Improvement:** When you ask MySQL to find something, it first checks if there's an index that can help. If there is, it uses the index to quickly pinpoint the location of the data, instead of scanning through every single record. **This is how it dramatically improves "read" (SELECT) performance**.
+      * How MySQL Converts SQL to Native and Fetches Records: When you write a SQL query like `SELECT * FROM feature WHERE name = "Card View";`, MySQL goes through several steps:
+         * **Parsing**: MySQL first reads and understands your SQL query. It checks for syntax errors.
+         * **Optimization**: This is where the magic happens! MySQL's "optimizer" (a smart piece of software) looks at your query and the available indexes. It tries to figure out the fastest way to get the data. It considers:
             * Which indexes exist?
             * How selective is the WHERE clause (how many rows will it likely match)?
             * What's the cost of using an index versus a full table scan?
@@ -29,7 +45,7 @@ An SQL index is a special lookup table that the database search engine can use t
                * Quickly find "Card View" in the index (indexes are typically stored in a highly organized way, like a B-Tree, which allows for very fast lookups).
                * The index entry for "Card View" contains "pointers" (or direct references) to the actual rows in the feature table where "Card View" exists.
                * MySQL then directly jumps to those specific rows to retrieve the data. This is significantly faster.
-   * **Write Performance (Lack of Performance):** While indexes are great for reading, they come with a cost for writing (INSERT, UPDATE, DELETE).
+   * **Write Performance (Lack of Performance):** While indexes are great for reading, they come with a cost for writing (**`INSERT, UPDATE, DELETE`**).
       * Whenever you add, change, or remove a record, MySQL not only has to update the actual data in the table but also needs to update all the indexes that involve those columns.
       * This extra work means that INSERT, UPDATE, and DELETE operations can be slower on tables with many indexes. It's a trade-off: faster reads for slightly slower writes.
 
