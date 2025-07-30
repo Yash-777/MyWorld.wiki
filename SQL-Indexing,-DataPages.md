@@ -1,9 +1,173 @@
 
+
+
+
+In MySQL, there is no concept of clustered vs nonclustered indexes like in SQL Server. However, MySQL supports:
+
+ * `Primary key` = `clustered index` (in InnoDB)
+ * `Secondary index` = `nonclustered-like`
+
+So, to create an index on the `Name` column in MySQL (`equivalent to a nonclustered index in SQL Server`), you simply use:
+
+```sql
+CREATE INDEX IDX_Employees_Name ON Employees(Name);
+```
+
+📌 Additional Notes:
+ * In MySQL's InnoDB engine, the primary key is always the clustered index.
+ * Any secondary index (like above) stores a copy of the indexed column plus a reference to the primary key, which is used to look up the full row — similar to a nonclustered index with row locator in SQL Server.
+ * You can also use **UNIQUE INDEX** if you want to enforce uniqueness:
+
+```sql
+CREATE UNIQUE INDEX IDX_Employees_Email ON Employees(Email);
+```
+
+<details>
+  <summary><b>MySQL Script (1M Employee Inserts)</b></summary>
+
+
+```sql
+-- Create the Employees table
+CREATE TABLE Employees (
+    Id INT AUTO_INCREMENT PRIMARY KEY,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50)
+);
+
+DELIMITER $$
+
+-- Create a stored procedure to perform the inserts
+CREATE PROCEDURE InsertEmployees()
+BEGIN
+    DECLARE counter INT DEFAULT 1;
+
+    WHILE counter <= 1000000 DO
+        INSERT INTO Employees (Name, Email, Department)
+        VALUES (
+            CONCAT('ABC ', counter),
+            CONCAT('abc', counter, '@pragimtech.com'),
+            CONCAT('Dept ', counter)
+        );
+
+        -- Optional: Print progress for every 100,000 rows (only visible if run in a compatible client)
+        IF MOD(counter, 100000) = 0 THEN
+            SELECT CONCAT(counter, ' rows inserted') AS progress;
+        END IF;
+
+        SET counter = counter + 1;
+    END WHILE;
+END$$
+
+DELIMITER ;
+
+-- Call the procedure to insert the data
+CALL InsertEmployees();
+
+-- Drop the procedure if no longer needed
+DROP PROCEDURE InsertEmployees;
+```
+
+</details>
+
+Example: `Employees table with 200000 records`
+
+```sql
+select * from Employees;
+select count(*) from Employees; -- 200000
+
+Describe Employees;
+SHOW INDEXES FROM Employees;
+
+ANALYZE TABLE Employees;
+EXPLAIN SELECT * from Employees;
+EXPLAIN ANALYZE SELECT * from Employees where name = "ABC 7";
+/* Total Rows: 200000
+-> Filter: (employees.`Name` = 'ABC 7')  (cost=20172 rows=19940) (actual time=0.111..150 rows=1 loops=1)
+     -> Table scan on Employees  (cost=20172 rows=199396) (actual time=0.103..109 rows=200000 loops=1)
+*/
+```
+
+#### MySQL allows redundant indexes
+
+> Why does MySQL allow CREATE INDEX on a column that's already the PRIMARY KEY?
+>> (e.g., `CREATE INDEX IDX_Employees_ID ON Employees(id);` when id is already the PRIMARY key)
+
+🔍 Detailed Explanation
+
+In InnoDB (the default storage engine):
+ * The **`PRIMARY KEY`** is a clustered index, and it already indexes the column (Id in your case).
+ * Creating a secondary index on the same column (Id) is allowed, but it creates a separate index structure — which:
+    * Takes extra disk space
+    * Requires extra maintenance on `inserts/updates/deletes`
+    * Provides no performance benefit in this case
+
+
+📌 Example
+```sql
+-- Suppose you already have this:
+PRIMARY KEY (Id)
+
+-- And then you do:
+CREATE INDEX IDX_Employees_ID ON Employees(Id);
+```
+Now, MySQL has:
+  * A `clustered index` (PRIMARY)
+  * A `redundant secondary index` (IDX_Employees_ID) that indexes the same column
+
+<table width="100%">
+  <tr>
+    <th>MySQL allows redundant indexes</th>
+  </tr>
+  <tr>
+    <td>
+      <pre lang="sql">CREATE INDEX IDX_Employees_ID ON Employees(id);
+CREATE UNIQUE INDEX IDX_Employees_ID_UNIQUE ON Employees(id);</pre>
+    </td>
+  </tr>
+<tr>
+    <td>Before creating indexes, always check existing ones:
+      <pre lang="sql">SHOW INDEX FROM Employees;</pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<img width="1000" height="100" alt="image" src="https://github.com/user-attachments/assets/d75e5dd6-6a8f-468d-be3d-917f6be497ca" />
+    </td>
+  </tr>
+</table>
+
+> 🔥 Why Does MySQL Allow It?
+
+Because:
+ * MySQL doesn't enforce index uniqueness by definition, only by column content (UNIQUE)
+ * It's **`up to the developer to manage redundancy`**
+
+Some databases (like PostgreSQL) avoid creating redundant indexes, but MySQL doesn't.
+
+> 🧹 What Should You Do?
+
+You can safely drop the redundant index:
+
+```sql
+DROP INDEX IDX_Employees_ID ON Employees;
+```
+
+And rely on the existing `PRIMARY KEY (Id)` for any lookups, joins, or sorts on Id.
+
+
+------
+------
+
+
 | [How is data stored in sql database](https://www.youtube.com/watch?v=OyBwIjnQLtI) |
 | :--: |
 | <img width="800" height="200" alt="image" src="https://github.com/user-attachments/assets/d6399c3a-9455-4bef-8e9e-0ed51e54b10a" /> |
 | Data is stored in series of data-pages in a Tree-Like structure (Root, Leaf Nodes) (B-Tree) (Clustered Index Structure) |
 | <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/43d9c144-425d-4fa7-8519-c14024495a46" /> |
+
+-------
+
 
 
 
@@ -19,14 +183,75 @@ _Imagine a giant library without any kind of catalog or organization. If you wan
 
 _Now, imagine that same library with a detailed index in the front. You look up the book title, and the index tells you exactly which shelf and row it's on. This is what an index does for your database._
 
+
 ----
 
-> **What is SQL Indexing?** <sup>`Youtube`: [`Key/RID lookup`](https://www.youtube.com/watch?v=C6XXKFz07D0), [Unique Index](https://www.youtube.com/watch?v=VzpVrlmoPvU), [**`Clustered/Non-Clustered Index`**](https://www.youtube.com/watch?v=YuRO9-rOgv4)</sup>
+> **SQL Server** : **What is SQL Indexing?** <sup>`Youtube`: [`Key/RID lookup`](https://www.youtube.com/watch?v=C6XXKFz07D0), [Unique Index](https://www.youtube.com/watch?v=VzpVrlmoPvU), [**`Clustered/Non-Clustered Index`**](https://www.youtube.com/watch?v=YuRO9-rOgv4)</sup>
 
-| RID Lookup / Non-Clustered Index | Key Lookup / Clustered Index |
-| :--: | :--: |
-|  <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/bd36b6a3-1ef3-4f17-a510-eb97a3e36587" /> | <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/fcd86088-4f54-4947-bc0c-fdba3265105d" />  |
-| <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/387dcdb7-ea4a-4031-ba1c-bf7640b1aa09" /> | <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/cda777c4-3fa7-428f-9303-07c6d5acd83e" /> |
+<table width="100%">
+  <tr>
+    <th width="50%">
+      RID Lookup / <a href="https://learn.microsoft.com/en-us/previous-versions/sql/sql-server-2008-r2/ms177484(v=sql.105)">Nonclustered Index Structures</a>
+    </th>
+    <th width="50%">
+      Key Lookup / <a href="https://learn.microsoft.com/en-us/previous-versions/sql/sql-server-2008-r2/ms177443(v=sql.105)?redirectedfrom=MSDN">Clustered Index Structures</a>
+    </th>
+  </tr>
+  <tr>
+    <td>
+      <ul>
+        Nonclustered indexes have the same B-tree structure as clustered indexes, except for the following significant differences:
+        <li>The data rows of the underlying table are not sorted and stored in order based on their nonclustered keys.</li>
+        <li>The leaf layer of a nonclustered index is made up of index pages instead of data pages.</li>
+      </ul>
+      <strong>Nonclustered indexes can be defined on a table or view with a clustered index or a 
+        <a href="https://learn.microsoft.com/en-us/previous-versions/sql/sql-server-2008-r2/ms188270(v=sql.105)">heap</a>.
+      </strong>
+      Each index row in the nonclustered index contains the nonclustered key value and a row locator. This locator points to the data row in the clustered index or heap having the key value.
+      <ul>
+        The row locators in nonclustered index rows are either a pointer to a row or are a clustered index key for a row, as described below:
+        <li>If the table is a heap (no clustered index), the row locator is a pointer built from file ID, page number, and row number on the page — known as a <code>Row ID (RID)</code>.</li>
+        <li>If the table has a clustered index (or the index is on an indexed view), the row locator is the clustered index key. If the clustered index is not unique, SQL Server adds a uniqueifier — a 4-byte hidden value to ensure uniqueness in nonclustered indexes.</li>
+      </ul>
+      SQL Server retrieves the data row by searching the clustered index using the clustered index key stored in the leaf row of the nonclustered index.
+    </td>
+    <td>
+      In SQL Server, indexes are organized as B-trees.
+      <ul>
+        <li>Each page in an index B-tree is called an index node.</li>
+        <li>The top node is the <strong><code>root node</code></strong>.</li>
+        <li>The bottom level is the <strong><code>leaf nodes</code></strong>.</li>
+        <ul>
+          <li>Any levels between root and leaf are <strong><code>intermediate levels</code></strong>.</li>
+        </ul>
+        <li><strong>In a clustered index, the <code>leaf nodes contain the data pages</code> of the table.</strong></li>
+        <li><strong>The <code>root</code> and <code>intermediate nodes</code> contain index pages with index rows.</strong></li>
+      </ul>
+      <strong>Each <code>index row contains a key</code> and a <code>pointer</code> to:</strong>
+      <ul>
+        <li>Either an intermediate level page,</li>
+        <li>Or a data row in the leaf level.</li>
+      </ul>
+      Pages in each level of the index are linked in a <strong>doubly-linked list</strong>.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/bd36b6a3-1ef3-4f17-a510-eb97a3e36587" />
+    </td>
+    <td>
+      <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/fcd86088-4f54-4947-bc0c-fdba3265105d" />
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/387dcdb7-ea4a-4031-ba1c-bf7640b1aa09" />
+    </td>
+    <td>
+      <img width="800" height="300" alt="image" src="https://github.com/user-attachments/assets/cda777c4-3fa7-428f-9303-07c6d5acd83e" />
+    </td>
+  </tr>
+</table>
 
 An SQL index is a special lookup table that the database search engine can use to speed up data retrieval. It's like an alphabetical list of terms, with pointers to where they can be found.
 
