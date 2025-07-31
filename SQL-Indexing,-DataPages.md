@@ -90,11 +90,48 @@ SHOW INDEXES FROM Employees;
 
 ANALYZE TABLE Employees;
 EXPLAIN SELECT * from Employees;
-EXPLAIN ANALYZE SELECT * from Employees where name = "ABC 7";
-/* Total Rows: 200000
--> Filter: (employees.`Name` = 'ABC 7')  (cost=20172 rows=19940) (actual time=0.111..150 rows=1 loops=1)
-     -> Table scan on Employees  (cost=20172 rows=199396) (actual time=0.103..109 rows=200000 loops=1)
-*/
+```
+
+<table width="100%">
+  <tr>
+    <th>Employees Table with Total of Records/Rows: 200000 <pre lang="sql">EXPLAIN ANALYZE SELECT * from Employees where name = "ABC 7";</pre></th>
+  </tr>
+  <tr>
+    <td> Before Index - Table Scan
+      <pre lang="sql">-> Filter: (employees.`Name` = 'ABC 7')  (cost=20172 rows=19940) (actual time=0.111..150 rows=1 loops=1)
+     -> Table scan on Employees  (cost=20172 rows=199396) (actual time=0.103..109 rows=200000 loops=1)</pre>
+    </td>
+  </tr>
+  <tr>
+    <td> After Index - Index lookup
+<pre lang="sql">CREATE INDEX IDX_Employees_Name ON Employees(Name); -- Secondary index = nonclustered-like</pre>
+<pre lang="sql">-> Index lookup on Employees using IDX_Employees_Name (Name='ABC 7')  (cost=0.35 rows=1) (actual time=0.0453..0.0487 rows=1 loops=1)</pre>
+    </td>
+  </tr>
+  <tr>
+    <td> On Duplicate Index - Index lookup
+<pre lang="sql">CREATE INDEX IDX_Employees_Name_2 ON Employees(Name);</pre>
+MySQL Warning Code 1831 indicates the creation of a duplicate index.
+<pre lang="sql">⚠️ warning(s): 1831 Duplicate index 'IDX_Employees_Name_2' defined on the table 'employees'. This is deprecated and will be disallowed in a future release.
+ Records: 0  Duplicates: 0  Warnings: 1</pre>
+<pre lang="sql">-> Index lookup on Employees using IDX_Employees_Name (Name='ABC 7')  (cost=0.35 rows=1) (actual time=0.0457..0.049 rows=1 loops=1)
+ </pre>
+    </td>
+  </tr>
+</table>
+
+In MySQL, when multiple indexes exist on the same column(s) in the same order (even if they have different names), they are considered redundant. However:
+
+> ✅ Index Lookup Behavior:
+
+MySQL will typically use the **`first-created` index** (based on internal order in the `INFORMATION_SCHEMA.STATISTICS` table) that satisfies the query optimizer's requirements.
+
+So, the **first `B-tree` structure** (i.e., the first index created) is likely to be used for lookups, and the second will **`rarely` (if ever) be used** unless the first is dropped or becomes unavailable.
+
+Identify and delete the duplicate index.
+
+```sql
+DROP INDEX IDX_Employees_Name_2 ON Employees;
 ```
 
 #### MySQL allows redundant indexes
