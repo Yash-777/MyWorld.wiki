@@ -1,8 +1,17 @@
 
+------
 
 
+| [How is data stored in sql database](https://www.youtube.com/watch?v=OyBwIjnQLtI) |
+| :--: |
+| <img width="800" height="200" alt="image" src="https://github.com/user-attachments/assets/d6399c3a-9455-4bef-8e9e-0ed51e54b10a" /> |
+| Data is stored in series of data-pages in a Tree-Like structure (Root, Leaf Nodes) (B-Tree) (Clustered Index Structure) |
+| <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/43d9c144-425d-4fa7-8519-c14024495a46" /> |
 
-In MySQL, there is no concept of clustered vs nonclustered indexes like in SQL Server. However, MySQL supports:
+----
+
+
+**In MySQL, there is no concept of clustered vs nonclustered indexes like in SQL Server.** However, MySQL supports:
 
  * `Primary key` = `clustered index` (in InnoDB)
  * `Secondary index` = `nonclustered-like`
@@ -115,6 +124,10 @@ Now, MySQL has:
   * A `clustered index` (PRIMARY)
   * A `redundant secondary index` (IDX_Employees_ID) that indexes the same column
 
+---
+
+> MySQL Index Creation Script (on Employees table)
+
 <table width="100%">
   <tr>
     <th>MySQL allows redundant indexes</th>
@@ -129,15 +142,304 @@ CREATE UNIQUE INDEX IDX_Employees_ID_UNIQUE ON Employees(id);</pre>
     <td>Before creating indexes, always check existing ones:
       <pre lang="sql">SHOW INDEX FROM Employees;</pre>
     </td>
-  </tr>
+</tr>
   <tr>
     <td>
 <img width="1000" height="100" alt="image" src="https://github.com/user-attachments/assets/d75e5dd6-6a8f-468d-be3d-917f6be497ca" />
     </td>
   </tr>
+
+<tr>
+    <td>MySQL index creation on sequential columns, we’ll simulate different combinations. Below is a script that creates multiple indexes with varying column order for comparison, focusing on combinations of:
+      <pre lang="sql">CREATE UNIQUE INDEX IDX_Employees_Email ON Employees(Email); -- Secondary index = nonclustered-like
+CREATE INDEX IDX_Employees_Name ON Employees(Name); -- Secondary index = nonclustered-like
+
+-- 1. Index on (id, name, email)
+CREATE INDEX idx_id_name_email_1 ON Employees(id, name, email);
+CREATE INDEX idx_id_name_email_2 ON Employees(id, name, email); -- Identical index, redundant
+-- 2. Index on (id, email)
+CREATE INDEX idx_id_email ON Employees(id, email);
+-- 3. Index on (name, email, id)
+CREATE INDEX idx_name_email_id ON Employees(name, email, id);
+-- 4. Index on (name, id, email)
+CREATE INDEX idx_name_id_email ON Employees(name, id, email);
+-- 5. Another variation of (name, email, id) - identical to idx_name_email_id
+CREATE INDEX idx_name_email_id_2 ON Employees(name, email, id); -- Redundant</pre>
+    </td>
+</tr>
+
+<tr>
+    <td>Indexes Recap <sup><a href="https://grok.com/share/c2hhcmQtMg%3D%3D_34b31721-1edc-4c38-96b0-8439597a3a45">grok.com</a></sup>
+      <pre lang="sql">SELECT 
+    TABLE_SCHEMA AS table_schema,
+    TABLE_NAME AS table_name,
+    INDEX_NAME AS `index`,
+    GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS index_columns,
+    NON_UNIQUE AS NON_UNIQUE
+FROM 
+    INFORMATION_SCHEMA.STATISTICS
+WHERE 
+    TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Employees'
+GROUP BY 
+    TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, NON_UNIQUE
+ORDER BY 
+    INDEX_NAME;</pre>
+    </td>
+</tr>
+
+  <tr>
+    <td>
+<pre lang="text">| table_schema | table_name | index                    | index_columns  | NON_UNIQUE |
+|--------------|------------|--------------------------|----------------|------------|
+| mydb         | Employees  | PRIMARY                  | Id             | 0          |
+| mydb         | Employees  | IDX_Employees_ID_UNIQUE  | Id             | 0          |
+| mydb         | Employees  | IDX_Employees_ID         | Id             | 1          |
+| mydb         | Employees  | IDX_Employees_Name       | Name           | 1          |
+| mydb         | Employees  | IDX_Employees_Email      | Email          | 1          |
+| mydb         | Employees  | idx_id_email             | Id,Email       | 1          |
+| mydb         | Employees  | idx_id_name_email_1      | Id,Name,Email  | 1          |
+| mydb         | Employees  | idx_id_name_email_2      | Id,Name,Email  | 1          |
+| mydb         | Employees  | idx_name_email_id        | Name,Email,Id  | 1          |
+| mydb         | Employees  | idx_name_email_id_2      | Name,Email,Id  | 1          |
+| mydb         | Employees  | idx_name_id_email        | Name,Id,Email  | 1          |</pre>
+    </td>
+  </tr>
 </table>
 
-> 🔥 Why Does MySQL Allow It?
+<details>
+  <summary>Identify redundant or duplicate indexes to optimize query performance and reduce write overhead on the table.<sup><a href="https://grok.com/share/c2hhcmQtMg%3D%3D_34b31721-1edc-4c38-96b0-8439597a3a45">grok.com</a></summary>
+
+```sql
+-- Set the table names variable (comma-separated list, e.g., 'Employees,OtherTable')
+-- SET @table_names = ''; -- Modify this to include desired table names or leave empty for all tables
+SET @table_names = 'Employees';
+
+-- Drop temporary tables if they exist
+DROP TEMPORARY TABLE IF EXISTS selected_tables;
+DROP TEMPORARY TABLE IF EXISTS selected_tables_copy;
+DROP TEMPORARY TABLE IF EXISTS id_indexes;
+DROP TEMPORARY TABLE IF EXISTS id_indexes_copy;
+DROP TEMPORARY TABLE IF EXISTS general_redundant_indexes;
+DROP TEMPORARY TABLE IF EXISTS id_redundant_indexes;
+DROP TEMPORARY TABLE IF EXISTS redundant_indexes;
+
+-- Create temporary table to store selected table names
+CREATE TEMPORARY TABLE selected_tables (
+    table_name VARCHAR(64)
+);
+
+-- Create a copy of selected_tables to avoid 'Can't reopen table' error
+CREATE TEMPORARY TABLE selected_tables_copy (
+    table_name VARCHAR(64)
+);
+
+-- Create temporary table to store single-column 'id' indexes
+CREATE TEMPORARY TABLE id_indexes (
+    table_schema    VARCHAR(64),
+    table_name      VARCHAR(64),
+    index_name      VARCHAR(64)
+);
+
+-- Create a copy of id_indexes to avoid 'Can't reopen table' error
+CREATE TEMPORARY TABLE id_indexes_copy (
+    table_schema    VARCHAR(64),
+    table_name      VARCHAR(64),
+    index_name      VARCHAR(64)
+);
+
+-- Create temporary table for general redundant indexes (non-PRIMARY, excluding single-column 'id' indexes)
+CREATE TEMPORARY TABLE general_redundant_indexes (
+    table_schema     VARCHAR(64),
+    table_name       VARCHAR(64),
+    redundant_index  VARCHAR(64),
+    kept_index       VARCHAR(64),
+    index_columns    TEXT,
+    drop_statement   TEXT
+);
+
+-- Create temporary table for id-specific redundant indexes (against PRIMARY)
+CREATE TEMPORARY TABLE id_redundant_indexes (
+    table_schema     VARCHAR(64),
+    table_name       VARCHAR(64),
+    redundant_index  VARCHAR(64),
+    kept_index       VARCHAR(64),
+    index_columns    TEXT,
+    drop_statement   TEXT
+);
+
+-- Create final storage table for redundant index info
+CREATE TEMPORARY TABLE redundant_indexes (
+    table_schema     VARCHAR(64),
+    table_name       VARCHAR(64),
+    redundant_index  VARCHAR(64),
+    kept_index       VARCHAR(64),
+    index_columns    TEXT,
+    drop_statement   TEXT
+);
+
+-- Step 1: Parse table names from @table_names variable
+INSERT INTO selected_tables (table_name)
+SELECT TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(@table_names, ',', numbers.n), ',', -1)) AS table_name
+FROM (
+    SELECT a.N + b.N * 10 + 1 AS n
+    FROM 
+        (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) a,
+        (SELECT 0 AS N UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b
+    ORDER BY n
+) numbers
+WHERE 
+    @table_names IS NOT NULL 
+    AND @table_names != ''
+    AND n <= 1 + (LENGTH(@table_names) - LENGTH(REPLACE(@table_names, ',', '')))
+UNION
+SELECT TABLE_NAME 
+FROM INFORMATION_SCHEMA.TABLES 
+WHERE TABLE_SCHEMA = DATABASE() 
+    AND (@table_names IS NULL OR @table_names = '');
+
+-- Step 2: Copy selected_tables to selected_tables_copy
+INSERT INTO selected_tables_copy (table_name)
+SELECT table_name FROM selected_tables;
+
+-- Step 3: Identify single-column 'id' indexes
+INSERT INTO id_indexes (table_schema, table_name, index_name)
+SELECT 
+	TABLE_SCHEMA, TABLE_NAME, INDEX_NAME
+FROM 
+    INFORMATION_SCHEMA.STATISTICS
+WHERE 
+    TABLE_SCHEMA = DATABASE()
+    AND INDEX_NAME != 'PRIMARY'
+    AND COLUMN_NAME = 'id'
+    AND SEQ_IN_INDEX = 1
+    AND TABLE_NAME IN (SELECT table_name FROM selected_tables)
+    AND NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.STATISTICS s2
+        WHERE s2.TABLE_SCHEMA = TABLE_SCHEMA
+          AND s2.TABLE_NAME = TABLE_NAME
+          AND s2.INDEX_NAME = INDEX_NAME
+          AND s2.SEQ_IN_INDEX > 1
+    );
+
+-- Step 4: Copy id_indexes to id_indexes_copy
+INSERT INTO id_indexes_copy (table_schema, table_name, index_name)
+SELECT * FROM id_indexes;
+
+-- Step 5: Insert general redundant indexes (non-PRIMARY, excluding single-column 'id' indexes)
+INSERT INTO general_redundant_indexes (table_schema, table_name, redundant_index, kept_index, index_columns, drop_statement)
+SELECT 
+    s1.TABLE_SCHEMA,
+    s1.TABLE_NAME,
+    s1.INDEX_NAME AS redundant_index,
+    s2.INDEX_NAME AS kept_index,
+    GROUP_CONCAT(s1.COLUMN_NAME ORDER BY s1.SEQ_IN_INDEX) AS index_columns,
+    CONCAT('ALTER TABLE `', s1.TABLE_NAME, '` DROP INDEX `', s1.INDEX_NAME, '`;') AS drop_statement
+FROM 
+    INFORMATION_SCHEMA.STATISTICS s1
+JOIN 
+    INFORMATION_SCHEMA.STATISTICS s2
+    ON s1.TABLE_SCHEMA = s2.TABLE_SCHEMA
+    AND s1.TABLE_NAME = s2.TABLE_NAME
+    AND s1.SEQ_IN_INDEX = s2.SEQ_IN_INDEX
+    AND s1.COLUMN_NAME = s2.COLUMN_NAME
+    AND s1.INDEX_NAME != s2.INDEX_NAME
+WHERE 
+    s1.TABLE_SCHEMA = DATABASE()
+    AND s1.INDEX_NAME != 'PRIMARY'
+    AND s2.INDEX_NAME != 'PRIMARY'
+    AND s1.TABLE_NAME IN (SELECT table_name FROM selected_tables)
+    AND s2.TABLE_NAME IN (SELECT table_name FROM selected_tables_copy)
+    AND s1.INDEX_NAME NOT IN (
+        SELECT index_name 
+        FROM id_indexes 
+        WHERE table_schema = s1.TABLE_SCHEMA 
+          AND table_name = s1.TABLE_NAME
+    )
+    AND s2.INDEX_NAME NOT IN (
+        SELECT index_name 
+        FROM id_indexes_copy 
+        WHERE table_schema = s2.TABLE_SCHEMA 
+          AND table_name = s2.TABLE_NAME
+    )
+GROUP BY 
+    s1.TABLE_SCHEMA, s1.TABLE_NAME, s1.INDEX_NAME, s2.INDEX_NAME
+HAVING 
+    COUNT(*) = (
+        SELECT COUNT(*) 
+        FROM INFORMATION_SCHEMA.STATISTICS s3
+        WHERE s3.TABLE_SCHEMA = s1.TABLE_SCHEMA
+          AND s3.TABLE_NAME = s1.TABLE_NAME
+          AND s3.INDEX_NAME = s1.INDEX_NAME
+    )
+    AND COUNT(*) = (
+        SELECT COUNT(*) 
+        FROM INFORMATION_SCHEMA.STATISTICS s4
+        WHERE s4.TABLE_SCHEMA = s2.TABLE_SCHEMA
+          AND s4.TABLE_NAME = s2.TABLE_NAME
+          AND s4.INDEX_NAME = s2.INDEX_NAME
+    )
+    AND redundant_index > kept_index;
+
+-- Step 6: Insert id-specific redundant indexes (single-column 'id' against PRIMARY)
+INSERT INTO id_redundant_indexes (table_schema, table_name, redundant_index, kept_index, index_columns, drop_statement)
+SELECT 
+    s.TABLE_SCHEMA,
+    s.TABLE_NAME,
+    s.INDEX_NAME AS redundant_index,
+    'PRIMARY' AS kept_index,
+    'id' AS index_columns,
+    CONCAT('ALTER TABLE `', s.TABLE_NAME, '` DROP INDEX `', s.INDEX_NAME, '`;') AS drop_statement
+FROM 
+    INFORMATION_SCHEMA.STATISTICS s
+WHERE 
+    s.TABLE_SCHEMA = DATABASE()
+    AND s.INDEX_NAME != 'PRIMARY'
+    AND s.COLUMN_NAME = 'id'
+    AND s.SEQ_IN_INDEX = 1
+    AND s.TABLE_NAME IN (SELECT table_name FROM selected_tables)
+    AND NOT EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.STATISTICS s2
+        WHERE s2.TABLE_SCHEMA = s.TABLE_SCHEMA
+          AND s2.TABLE_NAME = s.TABLE_NAME
+          AND s2.INDEX_NAME = s.INDEX_NAME
+          AND s2.SEQ_IN_INDEX > 1
+    )
+    AND EXISTS (
+        SELECT 1
+        FROM INFORMATION_SCHEMA.STATISTICS s3
+        WHERE s3.TABLE_SCHEMA = s.TABLE_SCHEMA
+          AND s3.TABLE_NAME = s.TABLE_NAME
+          AND s3.INDEX_NAME = 'PRIMARY'
+          AND s3.COLUMN_NAME = 'id'
+          AND s3.SEQ_IN_INDEX = 1
+    );
+
+-- Step 7: Combine results into final redundant_indexes table
+INSERT INTO redundant_indexes
+	SELECT * FROM general_redundant_indexes where index_columns != 'id'
+	UNION
+	SELECT * FROM id_redundant_indexes;
+
+-- Clean up temporary tables
+DROP TEMPORARY TABLE IF EXISTS selected_tables;
+DROP TEMPORARY TABLE IF EXISTS selected_tables_copy;
+DROP TEMPORARY TABLE IF EXISTS id_indexes;
+DROP TEMPORARY TABLE IF EXISTS id_indexes_copy;
+DROP TEMPORARY TABLE IF EXISTS general_redundant_indexes;
+DROP TEMPORARY TABLE IF EXISTS id_redundant_indexes;
+
+-- Step 8: Select final results
+SELECT * FROM redundant_indexes ORDER BY table_name, redundant_index;
+```
+
+
+</details>
+
+---
+
+> 🔥 Why Does MySQL Allow Duplicate Index's?
 
 Because:
  * MySQL doesn't enforce index uniqueness by definition, only by column content (UNIQUE)
@@ -155,22 +457,7 @@ DROP INDEX IDX_Employees_ID ON Employees;
 
 And rely on the existing `PRIMARY KEY (Id)` for any lookups, joins, or sorts on Id.
 
-
-------
-------
-
-
-| [How is data stored in sql database](https://www.youtube.com/watch?v=OyBwIjnQLtI) |
-| :--: |
-| <img width="800" height="200" alt="image" src="https://github.com/user-attachments/assets/d6399c3a-9455-4bef-8e9e-0ed51e54b10a" /> |
-| Data is stored in series of data-pages in a Tree-Like structure (Root, Leaf Nodes) (B-Tree) (Clustered Index Structure) |
-| <img width="800" height="400" alt="image" src="https://github.com/user-attachments/assets/43d9c144-425d-4fa7-8519-c14024495a46" /> |
-
 -------
-
-
-
-
 -------
 
 Here's a detailed explanation of SQL indexing in relation to your example, covering performance, behavior, and how SQL engines optimize queries.
@@ -187,6 +474,9 @@ _Now, imagine that same library with a detailed index in the front. You look up 
 ----
 
 > **SQL Server** : **What is SQL Indexing?** <sup>`Youtube`: [`Key/RID lookup`](https://www.youtube.com/watch?v=C6XXKFz07D0), [Unique Index](https://www.youtube.com/watch?v=VzpVrlmoPvU), [**`Clustered/Non-Clustered Index`**](https://www.youtube.com/watch?v=YuRO9-rOgv4)</sup>
+
+ * [What is heap table | Full table scan](https://www.pragimtech.com/blog/sql-optimization/what-is-heap-table/)
+ * [Key lookup and RID lookup in SQL Server execution plans](https://www.pragimtech.com/blog/sql-optimization/key-lookup-and-rid-lookup-in-sql%20server/)
 
 <table width="100%">
   <tr>
