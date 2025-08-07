@@ -142,7 +142,20 @@ CREATE TABLE Employe (
 	-- ,KEY `Employees_Id_INDEX` (`Id`) -- Duplicate index => ALTER TABLE Employees ADD CONSTRAINT Employees_Id_INDEX (Id);
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 ```
+📋 `DESCRIBE Employees;` — **Structure of Table**
 
+```sql
+DESCRIBE Employees;
+
++-------------+--------------+------+-----+---------+----------------+
+| Field       | Type         | Null | Key | Default | Extra          |
++-------------+--------------+------+-----+---------+----------------+
+| Id          | int          | NO   | PRI | NULL    | auto_increment |
+| Name        | varchar(50)  | YES  |     | NULL    |                |
+| Email       | varchar(50)  | YES  |     | NULL    |                |
+| Department  | varchar(50)  | YES  |     | NULL    |                |
++-------------+--------------+------+-----+---------+----------------+
+```
 📊 `SHOW TABLE STATUS LIKE 'Employees';` — **Table Info Summary**
 
 ```sql
@@ -347,7 +360,7 @@ total_estimated_row_size_bytes
 > * Most string fields are not filled up to their max (50 characters)
 > * Data is sparse or strings are typically shorter
 
-📌 Short Description: The query retrieves column metadata (name, type, and size details) for the table named Employees from the INFORMATION_SCHEMA.COLUMNS view. It shows maximum lengths for string types and precision/scale for numeric types.
+📌 **Short Description**: The query retrieves column metadata (name, type, and size details) for the table named Employees from the `INFORMATION_SCHEMA.COLUMNS` view. It shows maximum lengths for string types and precision/scale for numeric types.
 ```sql
 SELECT 
     ORDINAL_POSITION AS position,
@@ -623,7 +636,7 @@ CREATE INDEX idx_name_email_id_2 ON Employees(name, email, id); -- Redundant</pr
 </tr>
 
 <tr>
-    <td>Indexes Recap <sup><a href="https://grok.com/share/c2hhcmQtMg%3D%3D_34b31721-1edc-4c38-96b0-8439597a3a45">grok.com</a></sup>
+    <td><b>Indexes Recap</b> <sup><a href="https://grok.com/share/c2hhcmQtMg%3D%3D_34b31721-1edc-4c38-96b0-8439597a3a45">grok.com</a></sup>
       <pre lang="sql">SELECT 
     TABLE_SCHEMA AS table_schema,
     TABLE_NAME AS table_name,
@@ -634,9 +647,8 @@ FROM
     INFORMATION_SCHEMA.STATISTICS
 WHERE 
     TABLE_SCHEMA = DATABASE() -- Applies to all tables in the current DB
-    -- AND TABLE_NAME = 'Employees'
-    AND INDEX_NAME != 'PRIMARY' -- AND SEQ_IN_INDEX = 1
-    AND COLUMN_NAME != 'id'
+    AND TABLE_NAME = 'Employees'
+    -- AND INDEX_NAME != 'PRIMARY' -- AND SEQ_IN_INDEX = 1  (AND COLUMN_NAME != 'id')
 GROUP BY 
     TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, NON_UNIQUE
 ORDER BY 
@@ -645,7 +657,7 @@ ORDER BY
 </tr>
 
   <tr>
-    <td>
+    <td>Understand Leftmost Prefix <sup><a href="https://grok.com/share/c2hhcmQtMg%3D%3D_ab358e64-019c-4657-892b-79136f93528e">grok.com </a></sup>
 <pre lang="text">| table_schema | table_name | index                    | index_columns  | NON_UNIQUE |
 |--------------|------------|--------------------------|----------------|------------|
 | mydb         | Employees  | PRIMARY                  | Id             | 0          |
@@ -659,6 +671,13 @@ ORDER BY
 | mydb         | Employees  | idx_name_email_id        | Name,Email,Id  | 1          |
 | mydb         | Employees  | idx_name_email_id_2      | Name,Email,Id  | 1          |
 | mydb         | Employees  | idx_name_id_email        | Name,Id,Email  | 1          |</pre>
+    </td>
+  </tr>
+<tr>
+    <td>
+<pre lang="sql">DROP INDEX IDX_Employees_ID_UNIQUE ON Employees;
+DROP INDEX IDX_Employees_ID ON Employees;
+</pre>
     </td>
   </tr>
 </table>
