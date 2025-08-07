@@ -1,4 +1,340 @@
 
+To check the MySQL version, you can use any of the following methods:
+```sql
+SELECT VERSION(); -- 8.0.33
+```
+
+
+<details>
+<summary>MySQL SQL script that estimates the allocated size of each field in a table and computes the total estimated row size.</summary>
+
+```sql
+CREATE TABLE Employees (
+    Id INT AUTO_INCREMENT PRIMARY KEY,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50) -- active BOOLEAN,
+);
+```
+
+<details>
+  <summary><b>🛠️ Bulk Data Insertion in MySQL Using Batching and Delay (Insert Up to 200,000 Rows)</b></summary>
+
+used stored procedure to:
+ * Insert in smaller batches (e.g. 10,000 rows at a time).
+ * Add a short delay (SLEEP) between each batch.
+ * Ensure the connection doesn’t time out. `Error Code: 2013. Lost connection to MySQL server during query`
+
+```sql
+
+DROP TABLE IF EXISTS Employees;
+
+-- Create the Employees table
+CREATE TABLE Employees (
+    Id INT AUTO_INCREMENT PRIMARY KEY,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50)
+);
+
+DROP PROCEDURE IF EXISTS InsertEmployees;
+DELIMITER $$
+
+CREATE PROCEDURE InsertEmployees()
+BEGIN
+    DECLARE counter INT DEFAULT 1;
+    DECLARE batchSize INT DEFAULT 10000; -- Insert 10,000 rows per batch
+    DECLARE totalRows INT DEFAULT 200000;
+
+    WHILE counter <= totalRows DO
+        -- Inner loop to insert a batch
+        BEGIN
+            DECLARE i INT DEFAULT 0;
+            WHILE i < batchSize AND counter <= totalRows DO
+                INSERT INTO Employees (Name, Email, Department)
+                VALUES (
+                    CONCAT('ABC ', counter),
+                    CONCAT('abc', counter, '@pragimtech.com'),
+                    CONCAT('Dept ', counter)
+                );
+                SET i = i + 1;
+                SET counter = counter + 1;
+            END WHILE;
+        END;
+
+        -- Optional progress output
+        SELECT CONCAT(counter - 1, ' rows inserted') AS progress;
+
+        -- Sleep for a short time to avoid timeout (adjust as needed)
+        DO SLEEP(0.5);  -- 0.5 seconds
+    END WHILE;
+END$$
+
+DELIMITER ;
+
+-- Call the procedure
+CALL InsertEmployees();
+
+-- Optional: Drop the procedure after running
+DROP PROCEDURE InsertEmployees;
+
+-- Check inserted row count
+SELECT COUNT(*) FROM Employees;
+```
+
+</details>
+
+To calculate the allocated size of each field (column) and the total size of a table row (and overall table),
+
+📋 `DESCRIBE Employees;` — **Structure of Table**
+
+```sql
+DESCRIBE Employees;
+
++-------------+--------------+------+-----+---------+----------------+
+| Field       | Type         | Null | Key | Default | Extra          |
++-------------+--------------+------+-----+---------+----------------+
+| Id          | int          | NO   | PRI | NULL    | auto_increment |
+| Name        | varchar(50)  | YES  | MUL | NULL    |                |
+| Email       | varchar(50)  | YES  |     | NULL    |                |
+| Department  | varchar(50)  | YES  | MUL | NULL    |                |
++-------------+--------------+------+-----+---------+----------------+
+```
+📊 `SHOW TABLE STATUS LIKE 'Employees';` — **Table Info Summary**
+
+```sql
+SHOW TABLE STATUS LIKE 'Employees';
+
++-----------+--------+---------+-------------+----------------------+--------------------+
+| Name      | Engine | Rows    | Avg_row_len | Data_length (bytes)  | Collation          |
++-----------+--------+---------+-------------+----------------------+--------------------+
+| employees | InnoDB | 199,384 | 76          | 15,220,736           | utf8mb4_0900_ai_ci |
++-----------+--------+---------+-------------+----------------------+--------------------+
+```
+📐 Estimated Field-wise Size Calculation (Using utf8mb4)
+
+Assume:
+ * int = 4 bytes
+ * varchar(N) with `utf8 = N × 3 + 1 bytes` / **`utf8mb4 = N × 4 + 1 bytes`** (length prefix)
+
+<details>
+  <summary><b>🛠️ 📄 SQL Script Field-wise Size Calculation (MySQL)</b></summary>
+
+```sql
+-- Replace 'your_database' and 'your_table' with actual values
+SET @schema_name =  (SELECT DATABASE()); -- 'your_database';
+SET @table_name =  'Employees'; -- 'your_table';
+```
+
+```sql
+SELECT 
+    ORDINAL_POSITION,
+    COLUMN_NAME,
+    DATA_TYPE,
+    
+    CASE 
+        -- Fixed-size types
+        WHEN DATA_TYPE IN ('tinyint') THEN 1
+        WHEN DATA_TYPE IN ('smallint') THEN 2
+        WHEN DATA_TYPE IN ('mediumint') THEN 3
+        WHEN DATA_TYPE IN ('int', 'integer') THEN 4
+        WHEN DATA_TYPE IN ('bigint') THEN 8
+        WHEN DATA_TYPE IN ('float') THEN 4
+        WHEN DATA_TYPE IN ('double', 'real') THEN 8
+        WHEN DATA_TYPE IN ('date') THEN 3
+        WHEN DATA_TYPE IN ('time') THEN 3
+        WHEN DATA_TYPE IN ('year') THEN 1
+        WHEN DATA_TYPE IN ('datetime') THEN 8
+        WHEN DATA_TYPE IN ('timestamp') THEN 4
+        WHEN DATA_TYPE IN ('bit') THEN CEIL(CHARACTER_MAXIMUM_LENGTH / 8)
+
+        -- Decimal: estimated as (precision + 2) / 2 bytes
+        WHEN DATA_TYPE IN ('decimal', 'numeric') THEN 
+            CEIL((NUMERIC_PRECISION + 2) / 2)
+
+        -- Variable-length string types (VARCHAR, TEXT)
+        WHEN DATA_TYPE IN ('varchar') THEN 
+            CHARACTER_MAXIMUM_LENGTH * 
+            CASE CHARACTER_SET_NAME 
+                WHEN 'utf8' THEN 3
+                WHEN 'utf8mb4' THEN 4
+                ELSE 1
+            END + 1  -- 1 or 2 bytes length prefix
+
+        WHEN DATA_TYPE IN ('char') THEN 
+            CHARACTER_MAXIMUM_LENGTH * 
+            CASE CHARACTER_SET_NAME 
+                WHEN 'utf8' THEN 3
+                WHEN 'utf8mb4' THEN 4
+                ELSE 1
+            END
+
+        -- TEXT types: use max size as estimation
+        WHEN DATA_TYPE IN ('tinytext') THEN 255
+        WHEN DATA_TYPE IN ('text') THEN 65535
+        WHEN DATA_TYPE IN ('mediumtext') THEN 16777215
+        WHEN DATA_TYPE IN ('longtext') THEN 4294967295
+
+        -- BLOB types: approximate similarly
+        WHEN DATA_TYPE IN ('tinyblob') THEN 255
+        WHEN DATA_TYPE IN ('blob') THEN 65535
+        WHEN DATA_TYPE IN ('mediumblob') THEN 16777215
+        WHEN DATA_TYPE IN ('longblob') THEN 4294967295
+
+        ELSE 0
+    END AS estimated_column_size_bytes
+FROM 
+    INFORMATION_SCHEMA.COLUMNS
+WHERE 
+    TABLE_SCHEMA = @schema_name
+    AND TABLE_NAME = @table_name
+ORDER BY 
+    ORDINAL_POSITION;
+```
+
+output:
+```sql
++------------------+--------------+-----------+-----------------------------+
+| ORDINAL_POSITION | COLUMN_NAME  | DATA_TYPE | estimated_column_size_bytes |
++------------------+--------------+-----------+-----------------------------+
+|        1         | Id           | int       |             4               |
+|        2         | Name         | varchar   |           201               |
+|        3         | Email        | varchar   |           201               |
+|        4         | Department   | varchar   |           201               |
++------------------+--------------+-----------+-----------------------------+
+```
+
+✅ Get Total Estimated Row Size - To get the sum of all column sizes:
+```sql
+SELECT 
+    SUM(
+        CASE 
+            WHEN DATA_TYPE IN ('tinyint') THEN 1
+            WHEN DATA_TYPE IN ('smallint') THEN 2
+            WHEN DATA_TYPE IN ('mediumint') THEN 3
+            WHEN DATA_TYPE IN ('int', 'integer') THEN 4
+            WHEN DATA_TYPE IN ('bigint') THEN 8
+            WHEN DATA_TYPE IN ('float') THEN 4
+            WHEN DATA_TYPE IN ('double', 'real') THEN 8
+            WHEN DATA_TYPE IN ('date') THEN 3
+            WHEN DATA_TYPE IN ('time') THEN 3
+            WHEN DATA_TYPE IN ('year') THEN 1
+            WHEN DATA_TYPE IN ('datetime') THEN 8
+            WHEN DATA_TYPE IN ('timestamp') THEN 4
+            WHEN DATA_TYPE IN ('bit') THEN CEIL(CHARACTER_MAXIMUM_LENGTH / 8)
+            WHEN DATA_TYPE IN ('decimal', 'numeric') THEN CEIL((NUMERIC_PRECISION + 2) / 2)
+            WHEN DATA_TYPE IN ('varchar') THEN CHARACTER_MAXIMUM_LENGTH * 
+                CASE CHARACTER_SET_NAME 
+                    WHEN 'utf8' THEN 3
+                    WHEN 'utf8mb4' THEN 4
+                    ELSE 1
+                END + 1
+            WHEN DATA_TYPE IN ('char') THEN CHARACTER_MAXIMUM_LENGTH * 
+                CASE CHARACTER_SET_NAME 
+                    WHEN 'utf8' THEN 3
+                    WHEN 'utf8mb4' THEN 4
+                    ELSE 1
+                END
+            WHEN DATA_TYPE IN ('tinytext') THEN 255
+            WHEN DATA_TYPE IN ('text') THEN 65535
+            WHEN DATA_TYPE IN ('mediumtext') THEN 16777215
+            WHEN DATA_TYPE IN ('longtext') THEN 4294967295
+            WHEN DATA_TYPE IN ('tinyblob') THEN 255
+            WHEN DATA_TYPE IN ('blob') THEN 65535
+            WHEN DATA_TYPE IN ('mediumblob') THEN 16777215
+            WHEN DATA_TYPE IN ('longblob') THEN 4294967295
+            ELSE 0
+        END
+    ) AS total_estimated_row_size_bytes
+FROM 
+    INFORMATION_SCHEMA.COLUMNS
+WHERE 
+    TABLE_SCHEMA = @schema_name
+    AND TABLE_NAME = @table_name;
+```
+
+output:
+```sql
+total_estimated_row_size_bytes
+------------------------------
+607
+```
+
+</details>
+
+```sql
++------------+---------------+------------------------------+----------------+
+| Column     | Type          | Size Calculation             | Approx. Size   |
++------------+---------------+------------------------------+----------------+
+| Id         | int           | Fixed size                   | 4 bytes        |
+| Name       | varchar(50)   | 50 × 4 + 1 = 201             | 201 bytes      |
+| Email      | varchar(50)   | 50 × 4 + 1 = 201             | 201 bytes      |
+| Department | varchar(50)   | 50 × 4 + 1 = 201             | 201 bytes      |
++------------+---------------+------------------------------+----------------+
+|            |               |              TOTAL           | 607 bytes max  |
++------------+---------------+------------------------------+----------------+
+```
+🧮 Quick Comparison:
+| Metric                  | Value                     |
+| ----------------------- | ------------------------- |
+| Max Theoretical Row     | 607 bytes                 |
+| Avg Row Length (actual) | 76 bytes                  |
+| Total Rows              | 199,384                   |
+| Data Length (total)     | 15,220,736 bytes (\~15MB) |
+> 🔎 The large difference between 607 bytes theoretical max and 76 bytes average implies that:
+> * Most string fields are not filled up to their max (50 characters)
+> * Data is sparse or strings are typically shorter
+
+📌 Short Description: The query retrieves column metadata (name, type, and size details) for the table named Employees from the INFORMATION_SCHEMA.COLUMNS view. It shows maximum lengths for string types and precision/scale for numeric types.
+```sql
+SELECT 
+    ORDINAL_POSITION AS position,
+    COLUMN_NAME AS column_name,
+    DATA_TYPE AS data_type,
+    CHARACTER_MAXIMUM_LENGTH AS char_max_length,
+    NUMERIC_PRECISION AS numeric_precision,
+    NUMERIC_SCALE AS numeric_scale,
+    IS_NULLABLE AS is_nullable,
+    COLUMN_KEY AS key_type,
+    COLUMN_DEFAULT AS default_value,
+    EXTRA AS extra_attributes
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()  -- ensures current DB context
+  AND TABLE_NAME = 'Employees'
+ORDER BY ORDINAL_POSITION;
+```
+
+output CSV data nicely formatted as a tabular plain-text table:
+```sql
++----------+-------------+------------+-------------------+-------------------+----------------+-------------+-----------+---------------+--------------------+
+| Position | Column Name | Data Type  | Char Max Length   | Numeric Precision | Numeric Scale  | Is Nullable | Key Type  | Default Value | Extra Attributes   |
++----------+-------------+------------+-------------------+-------------------+----------------+-------------+-----------+---------------+--------------------+
+|    1     | Id          | int        | NULL              | 10                | 0              | NO          | PRI       | NULL          | auto_increment     |
+|    2     | Name        | varchar    | 50                | NULL              | NULL           | YES         | MUL       | NULL          |                    |
+|    3     | Email       | varchar    | 50                | NULL              | NULL           | YES         |           | NULL          |                    |
+|    4     | Department  | varchar    | 50                | NULL              | NULL           | YES         | MUL       | NULL          |                    |
++----------+-------------+------------+-------------------+-------------------+----------------+-------------+-----------+---------------+--------------------+
+```
+
+❓ Why is key_type (COLUMN_KEY) empty for the Email column?
+
+The COLUMN_KEY field in `INFORMATION_SCHEMA.COLUMNS` shows whether a column is part of a key/index:
+
+| Value     | Meaning                                |
+| --------- | -------------------------------------- |
+| `PRI`     | Primary key                            |
+| `UNI`     | Unique key                             |
+| `MUL`     | Non-unique index (multiple duplicates) |
+| *(empty)* | No index/key on this column            |
+
+The `key_type` is empty, which means: There is no index (`primary, unique, or normal`) defined on the Email column.
+
+🛠️ If You Expect It to Be Indexed:
+ * You might have forgotten to add an index.
+ * Or you intended Email to be unique, but forgot to enforce it.
+
+</details>
+
 ------
 
 
@@ -32,10 +368,17 @@ CREATE UNIQUE INDEX IDX_Employees_Email ON Employees(Email);
 ```
 
 <details>
-  <summary><b>MySQL Script (1M Employee Inserts)</b></summary>
+  <summary><b>🛠️ Bulk Data Insertion in MySQL Using Batching and Delay (Insert Up to 200,000 Rows)</b></summary>
 
+used stored procedure to:
+ * Insert in smaller batches (e.g. 10,000 rows at a time).
+ * Add a short delay (SLEEP) between each batch.
+ * Ensure the connection doesn’t time out. `Error Code: 2013. Lost connection to MySQL server during query`
 
 ```sql
+
+DROP TABLE IF EXISTS Employees;
+
 -- Create the Employees table
 CREATE TABLE Employees (
     Id INT AUTO_INCREMENT PRIMARY KEY,
@@ -44,37 +387,49 @@ CREATE TABLE Employees (
     Department VARCHAR(50)
 );
 
+DROP PROCEDURE IF EXISTS InsertEmployees;
 DELIMITER $$
 
--- Create a stored procedure to perform the inserts
 CREATE PROCEDURE InsertEmployees()
 BEGIN
     DECLARE counter INT DEFAULT 1;
+    DECLARE batchSize INT DEFAULT 10000; -- Insert 10,000 rows per batch
+    DECLARE totalRows INT DEFAULT 200000;
 
-    WHILE counter <= 1000000 DO
-        INSERT INTO Employees (Name, Email, Department)
-        VALUES (
-            CONCAT('ABC ', counter),
-            CONCAT('abc', counter, '@pragimtech.com'),
-            CONCAT('Dept ', counter)
-        );
+    WHILE counter <= totalRows DO
+        -- Inner loop to insert a batch
+        BEGIN
+            DECLARE i INT DEFAULT 0;
+            WHILE i < batchSize AND counter <= totalRows DO
+                INSERT INTO Employees (Name, Email, Department)
+                VALUES (
+                    CONCAT('ABC ', counter),
+                    CONCAT('abc', counter, '@pragimtech.com'),
+                    CONCAT('Dept ', counter)
+                );
+                SET i = i + 1;
+                SET counter = counter + 1;
+            END WHILE;
+        END;
 
-        -- Optional: Print progress for every 100,000 rows (only visible if run in a compatible client)
-        IF MOD(counter, 100000) = 0 THEN
-            SELECT CONCAT(counter, ' rows inserted') AS progress;
-        END IF;
+        -- Optional progress output
+        SELECT CONCAT(counter - 1, ' rows inserted') AS progress;
 
-        SET counter = counter + 1;
+        -- Sleep for a short time to avoid timeout (adjust as needed)
+        DO SLEEP(0.5);  -- 0.5 seconds
     END WHILE;
 END$$
 
 DELIMITER ;
 
--- Call the procedure to insert the data
+-- Call the procedure
 CALL InsertEmployees();
 
--- Drop the procedure if no longer needed
+-- Optional: Drop the procedure after running
 DROP PROCEDURE InsertEmployees;
+
+-- Check inserted row count
+SELECT COUNT(*) FROM Employees;
 ```
 
 </details>
@@ -216,11 +571,14 @@ CREATE INDEX idx_name_email_id_2 ON Employees(name, email, id); -- Redundant</pr
 FROM 
     INFORMATION_SCHEMA.STATISTICS
 WHERE 
-    TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Employees'
+    TABLE_SCHEMA = DATABASE() -- Applies to all tables in the current DB
+    -- AND TABLE_NAME = 'Employees'
+    AND INDEX_NAME != 'PRIMARY' -- AND SEQ_IN_INDEX = 1
+    AND COLUMN_NAME != 'id'
 GROUP BY 
     TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, NON_UNIQUE
 ORDER BY 
-    INDEX_NAME;</pre>
+    TABLE_NAME, INDEX_NAME;</pre>
     </td>
 </tr>
 
