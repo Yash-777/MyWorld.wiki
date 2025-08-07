@@ -115,23 +115,91 @@ SHOW TABLE STATUS LIKE 'Employees';
 
 Assume:
  * int = 4 bytes
- * varchar(N) with `utf8 = N × 3 + 1 bytes` / **`utf8mb4 = N × 4 + 1 bytes`** (length prefix)
+ * varchar(N) with `utf8mb3 = N × 3 + 1 bytes` / **`utf8mb4 = N × 4 + 1 bytes`** (length prefix)
 
-<details>
-  <summary><b>🛠️ 📄 SQL Script Field-wise Size Calculation (MySQL)</b></summary>
+
+<table ><tbody ><tr></tr><tr><td><details ><summary>🛠️ 📋 Estimated Column Size Table (Based on <code>utf8 → utf8mb3, 3 bytes/char</code>)
+
+🛑 Warning Recap from MySQL:
+ * ✅ 'utf8' is currently an alias for **`UTF8MB3`**
+ * 🟨 It will become an alias for **`UTF8MB4`** in future releases
+ * ⚠️ Collation `utf8mb3_general_ci` is deprecated
+
+<p>On Using Charset as UTF8 leads to warning <pre lang="sql"> warning(s): 3719 'utf8' is currently an alias for the character set UTF8MB3, but will be an alias for UTF8MB4 in a future release.
+Please consider using UTF8MB4 in order to be unambiguous. 
+3778 'utf8mb3_general_ci' is a collation of the deprecated character set UTF8MB3. 
+Please consider using UTF8MB4 with an appropriate collation instead.<pre></p>
+</summary><hr>
+<h6></h6>
 
 ```sql
--- Replace 'your_database' and 'your_table' with actual values
-SET @schema_name =  (SELECT DATABASE()); -- 'your_database';
-SET @table_name =  'Employees'; -- 'your_table';
+CREATE TABLE Employe (
+    Id INT AUTO_INCREMENT,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50),
+	PRIMARY KEY (`Id`)
+	-- ,KEY `Employees_Id_INDEX` (`Id`) -- Duplicate index => ALTER TABLE Employees ADD CONSTRAINT Employees_Id_INDEX (Id);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 ```
 
+📊 `SHOW TABLE STATUS LIKE 'Employees';` — **Table Info Summary**
+
 ```sql
+SHOW TABLE STATUS LIKE 'Employees';
+
++-----------+--------+---------+-------------+----------------------+--------------------+
+| Name      | Engine | Rows    | Avg_row_len | Data_length (bytes)  | Collation          |
++-----------+--------+---------+-------------+----------------------+--------------------+
+| employees | InnoDB | 0       | 0           | 16384                | utf8mb3_general_ci |
++-----------+--------+---------+-------------+----------------------+--------------------+
+```
+On execution SQL Script Field-wise Size Calculation
+
+```sql
+-- Set current schema and table
+SET @schema_name = DATABASE(); -- use current database
+SET @table_name = 'Employe';   -- your table name
+
++------------------+-------------+-----------+---------------------+----------------------------+
+| ORDINAL_POSITION | COLUMN_NAME | DATA_TYPE | CHARACTER_SET_NAME  | estimated_column_size_bytes |
++------------------+-------------+-----------+---------------------+----------------------------+
+| 1                | Id          | int       | NULL                | 4                          |
+| 2                | Name        | varchar   | utf8mb3             | 151                        |
+| 3                | Email       | varchar   | utf8mb3             | 151                        |
+| 4                | Department  | varchar   | utf8mb3             | 151                        |
++------------------+-------------+-----------+---------------------+----------------------------+
+```
+
+</details></td></tr></tbody>
+</table>
+
+<details>
+  <summary><b>🛠️ 📄 SQL Script Field-wise Size Calculation - Charset <code>utf8mb3 and utf8mb4</code></b></summary>
+
+1. Set current schema and table
+```sql
+SET @schema_name = DATABASE(); -- use current database
+SET @table_name = 'Employe';   -- your table name
+```
+2. Get the character set of the table into a variable
+```sql
+SELECT 
+    CCSA.CHARACTER_SET_NAME 
+INTO @table_charset
+FROM INFORMATION_SCHEMA.TABLES T
+JOIN INFORMATION_SCHEMA.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+    ON T.TABLE_COLLATION = CCSA.COLLATION_NAME
+WHERE T.TABLE_SCHEMA = @schema_name
+  AND T.TABLE_NAME = @table_name;
+
+-- 3. Column size estimation
 SELECT 
     ORDINAL_POSITION,
     COLUMN_NAME,
     DATA_TYPE,
-    
+    CHARACTER_SET_NAME,
+
     CASE 
         -- Fixed-size types
         WHEN DATA_TYPE IN ('tinyint') THEN 1
@@ -148,60 +216,54 @@ SELECT
         WHEN DATA_TYPE IN ('timestamp') THEN 4
         WHEN DATA_TYPE IN ('bit') THEN CEIL(CHARACTER_MAXIMUM_LENGTH / 8)
 
-        -- Decimal: estimated as (precision + 2) / 2 bytes
+        -- Decimal types
         WHEN DATA_TYPE IN ('decimal', 'numeric') THEN 
             CEIL((NUMERIC_PRECISION + 2) / 2)
 
-        -- Variable-length string types (VARCHAR, TEXT)
-        WHEN DATA_TYPE IN ('varchar') THEN 
-            CHARACTER_MAXIMUM_LENGTH * 
-            CASE CHARACTER_SET_NAME 
-                WHEN 'utf8' THEN 3
-                WHEN 'utf8mb4' THEN 4
-                ELSE 1
-            END + 1  -- 1 or 2 bytes length prefix
+        -- VARCHAR and CHAR with charset fallback
+        WHEN DATA_TYPE IN ('varchar', 'char') THEN 
+            CHARACTER_MAXIMUM_LENGTH *
+            CASE 
+                WHEN CHARACTER_SET_NAME IS NOT NULL THEN
+                    CASE CHARACTER_SET_NAME
+                        WHEN 'utf8mb3' THEN 3
+                        WHEN 'utf8mb4' THEN 4
+                        ELSE 1
+                    END
+                ELSE
+                    CASE 
+                        WHEN @table_charset IN ('utf8', 'utf8mb3') THEN 3
+                        WHEN @table_charset = 'utf8mb4' THEN 4
+                        ELSE 1
+                    END
+            END +
+            CASE WHEN DATA_TYPE = 'varchar' THEN 1 ELSE 0 END
 
-        WHEN DATA_TYPE IN ('char') THEN 
-            CHARACTER_MAXIMUM_LENGTH * 
-            CASE CHARACTER_SET_NAME 
-                WHEN 'utf8' THEN 3
-                WHEN 'utf8mb4' THEN 4
-                ELSE 1
-            END
-
-        -- TEXT types: use max size as estimation
-        WHEN DATA_TYPE IN ('tinytext') THEN 255
-        WHEN DATA_TYPE IN ('text') THEN 65535
-        WHEN DATA_TYPE IN ('mediumtext') THEN 16777215
-        WHEN DATA_TYPE IN ('longtext') THEN 4294967295
-
-        -- BLOB types: approximate similarly
-        WHEN DATA_TYPE IN ('tinyblob') THEN 255
-        WHEN DATA_TYPE IN ('blob') THEN 65535
-        WHEN DATA_TYPE IN ('mediumblob') THEN 16777215
-        WHEN DATA_TYPE IN ('longblob') THEN 4294967295
+        -- TEXT and BLOB types
+        WHEN DATA_TYPE IN ('tinytext', 'tinyblob') THEN 255
+        WHEN DATA_TYPE IN ('text', 'blob') THEN 65535
+        WHEN DATA_TYPE IN ('mediumtext', 'mediumblob') THEN 16777215
+        WHEN DATA_TYPE IN ('longtext', 'longblob') THEN 4294967295
 
         ELSE 0
     END AS estimated_column_size_bytes
-FROM 
-    INFORMATION_SCHEMA.COLUMNS
-WHERE 
-    TABLE_SCHEMA = @schema_name
-    AND TABLE_NAME = @table_name
-ORDER BY 
-    ORDINAL_POSITION;
+
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = @schema_name
+  AND TABLE_NAME = @table_name
+ORDER BY ORDINAL_POSITION;
 ```
 
 output:
 ```sql
-+------------------+--------------+-----------+-----------------------------+
-| ORDINAL_POSITION | COLUMN_NAME  | DATA_TYPE | estimated_column_size_bytes |
-+------------------+--------------+-----------+-----------------------------+
-|        1         | Id           | int       |             4               |
-|        2         | Name         | varchar   |           201               |
-|        3         | Email        | varchar   |           201               |
-|        4         | Department   | varchar   |           201               |
-+------------------+--------------+-----------+-----------------------------+
++------------------+-------------+-----------+---------------------+----------------------------+
+| ORDINAL_POSITION | COLUMN_NAME | DATA_TYPE | CHARACTER_SET_NAME  | estimated_column_size_bytes |
++------------------+-------------+-----------+---------------------+----------------------------+
+| 1                | Id          | int       | NULL                | 4                          |
+| 2                | Name        | varchar   | utf8mb4             | 201                        |
+| 3                | Email       | varchar   | utf8mb4             | 201                        |
+| 4                | Department  | varchar   | utf8mb4             | 201                        |
++------------------+-------------+-----------+---------------------+----------------------------+
 ```
 
 ✅ Get Total Estimated Row Size - To get the sum of all column sizes:
