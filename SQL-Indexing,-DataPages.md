@@ -4,6 +4,256 @@ To check the MySQL version, you can use any of the following methods:
 SELECT VERSION(); -- 8.0.33
 ```
 
+<table ><tbody ><tr></tr><tr><td><details ><summary>🛠️ Table Schema and Collation Comparison
+<p>This page compares two table definitions using different character sets (utf8mb3 vs utf8mb4) and explores their structure and metadata using MySQL diagnostic commands.</p>
+
+<ul>
+  <li> 📐 Table Definitions and Character Set Differences
+  <li> 📋 Table Structure: <code>DESCRIBE 'your_table'</code>
+  <li> 📊 Table Metadata: <code>SHOW TABLE STATUS</code>
+</ul>
+
+
+</summary><hr>
+<h6></h6>
+
+> 📐 Table Definitions and Character Set Differences
+```sql
+-- Table using utf8mb4
+DROP TABLE IF EXISTS Employees;
+
+CREATE TABLE Employees (
+    Id INT AUTO_INCREMENT PRIMARY KEY,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50) -- active BOOLEAN,
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Table using utf8 (mapped to utf8mb3 internally)
+DROP TABLE IF EXISTS Employe;
+
+CREATE TABLE Employe (
+    Id INT AUTO_INCREMENT,
+    Name VARCHAR(50),
+    Email VARCHAR(50),
+    Department VARCHAR(50),
+	PRIMARY KEY (`Id`)
+	-- ,KEY `Employees_Id_INDEX` (`Id`) -- Duplicate index => ALTER TABLE Employees ADD CONSTRAINT Employees_Id_INDEX (Id);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
+```
+
+> 📋 `DESCRIBE Employees;` — **Structure of Table**
+
+```sql
+DESCRIBE Employees;
+
++-------------+--------------+------+-----+---------+----------------+
+| Field       | Type         | Null | Key | Default | Extra          |
++-------------+--------------+------+-----+---------+----------------+
+| Id          | int          | NO   | PRI | NULL    | auto_increment |
+| Name        | varchar(50)  | YES  |     | NULL    |                |
+| Email       | varchar(50)  | YES  |     | NULL    |                |
+| Department  | varchar(50)  | YES  |     | NULL    |                |
++-------------+--------------+------+-----+---------+----------------+
+```
+
+> 📊 Table Metadata: `SHOW TABLE STATUS LIKE 'Employees';` — **Table Info Summary**
+
+```sql
+SHOW TABLE STATUS LIKE 'Employees';
+
++-----------+--------+---------+-------------+----------------------+--------------------+
+| Name      | Engine | Rows    | Avg_row_len | Data_length (bytes)  | Collation          |
++-----------+--------+---------+-------------+----------------------+--------------------+
+| employees | InnoDB | 0       | 0           | 16384                | utf8mb3_general_ci |
++-----------+--------+---------+-------------+----------------------+--------------------+
+```
+> 📊 Combined Table Metadata from **`INFORMATION_SCHEMA.TABLES`** - `SHOW TABLE STATUS` for multiple tables at once in a single result.
+
+```sql
+SELECT 
+    T.TABLE_NAME, T.ENGINE, T.ROW_FORMAT, T.TABLE_ROWS, T.AVG_ROW_LENGTH, T.DATA_LENGTH,
+    T.INDEX_LENGTH, T.DATA_FREE, T.AUTO_INCREMENT, T.CREATE_TIME,  
+    T.TABLE_COLLATION, CCSA.CHARACTER_SET_NAME AS TABLE_CHARSET, T.TABLE_COMMENT
+FROM INFORMATION_SCHEMA.TABLES T
+LEFT JOIN INFORMATION_SCHEMA.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+	   ON T.TABLE_COLLATION = CCSA.COLLATION_NAME
+WHERE T.TABLE_SCHEMA = DATABASE()
+  AND T.TABLE_NAME IN ('Employees', 'Employe');
+
+-- result
++-----------+--------+---------+-------------+----------------------+--------------------+----------------+
+| Name      | Engine | Rows    | Avg_row_len | Data_length (bytes)  | Collation          | TABLE_CHARSET  |
++-----------+--------+---------+-------------+----------------------+--------------------+----------------+
+| employe   | InnoDB | 0       | 0           | 16384                | utf8mb3_general_ci | utf8mb3        |
++-----------+--------+---------+-------------+----------------------+--------------------+----------------+
+| employees | InnoDB | 0       | 0           | 16384                | utf8mb4_0900_ai_ci | utf8mb4        |
++-----------+--------+---------+-------------+----------------------+--------------------+----------------+
+
+-- employees after inserting 2000000 records.
+
+| TABLE_NAME | ENGINE | ROW_FORMAT  | TABLE_ROWS | AVG_ROW_LENGTH | DATA_LENGTH | INDEX_LENGTH | DATA_FREE | AUTO_INCREMENT | CREATE_TIME         | TABLE_COLLATION      | TABLE_CHARSET  |
+| -----------| ------ | ----------- | ---------- | -------------- | ----------- | ------------ | --------- | -------------- | ------------------- | -------------------- | -------------- |
+| employe    | InnoDB | Dynamic     | 0          | 0              | 16384       | 0            | 0         | 1              | 2025-08-07 13:59:45 | utf8mb3_general_ci   | utf8mb3        |
+| employees  | InnoDB | Dynamic     | 199384     | 76             | 15220736    | 0            | 16777216  | 200001         | 2025-08-07 22:51:51 | utf8mb4_0900_ai_ci   | utf8mb4        |
+
+```
+
+</details></td></tr></tbody>
+</table>
+
+<table ><tbody ><tr></tr><tr><td><details ><summary>🗂️ MySQL Indexing Summary : <code>Primary Key</code>, <code>Unique Key</code>, and <code>GEN_CLUST_INDEX</code> in MySQL (InnoDB)
+
+<p>InnoDB requires a clustered index for every table, using either a <code>PRIMARY KEY</code>, a <code>UNIQUE NOT NULL key</code>, or an auto-generated <code>GEN_CLUST_INDEX</code>. Defining a <code>PRIMARY KEY or UNIQUE NOT NULL key</code> is recommended for better control and performance.</p>
+
+<ul>
+  <li> 🔑 <b>Primary Key (Clustered Index)</b>: A PRIMARY KEY uniquely identifies each row in a table and cannot contain <code>NULL</code> values. <code>Default name: PRIMARY</code>
+<pre lang="sql">
+CREATE TABLE employees (
+  id INT NOT NULL AUTO_INCREMENT,
+  full_name VARCHAR(50),
+  PRIMARY KEY (id) // → Clustered index on `id` → The Primary Key becomes the clustered index.
+) ENGINE=InnoDB;
+</pre>
+  <li> 🧭 <b>Unique not-null index</b>: A UNIQUE KEY ensures all values in the specified column(s) are unique but allows <code>NULL</code> values (unlike PRIMARY KEY).<p>Allows <code>NULL</code> unless specified as <code>NOT NULL</code></p>
+<pre lang="sql">
+CREATE TABLE users (
+  user_id INT NOT NULL, // No Primary Key, but a UNIQUE NOT NULL index exists
+  email VARCHAR(100),
+  full_name VARCHAR(50),
+  UNIQUE KEY (email) // → InnoDB will use that index as the clustered index.
+) ENGINE=InnoDB;
+</pre>
+  <li><b>🕵️‍♂️ Generated Clustered Index</b>: No <code>PRIMARY KEY</code> or <code>UNIQUE NOT NULL</code> index → means InnoDB will internally create <code>GEN_CLUST_INDEX</code>. This is a <code>6-byte internal row ID</code> and not visible through SHOW INDEX.
+
+<pre lang="sql">
+CREATE TABLE logs (
+  event_id INT NOT NULL,
+  event_message VARCHAR(255)
+) ENGINE=InnoDB;
+</pre>
+<p>⚙️ Is It Possible to See GEN_CLUST_INDEX?
+⚠️ Unfortunately, you can't see GEN_CLUST_INDEX via SHOW INDEX or SHOW CREATE TABLE SQL, but its presence is guaranteed when no explicit index is defined.</p>
+
+⚠️ Best Practice: Always define a <code>PRIMARY KEY</code> or <code>UNIQUE NOT NULL</code> to avoid relying on internal indexes.
+</ul>
+
+<p> for more info check <a href="https://grok.com/chat/e843b44d-b5bc-42c2-9f65-a5db8cbbd978">grok.com chat</a></p>
+</summary><hr>
+<h6></h6>
+
+> 📐 Table Definitions and Character Set Differences
+
+```sql
+/*
+Check if a Table Has a Clustered Index, If not InnoDB uses a hidden clustered index (GEN_CLUST_INDEX).
+ * If you see PRIMARY KEY (column_name), the table has a clustered index on that column (e.g., Id).
+ * If no PRIMARY KEY exists, look for a UNIQUE index on non-nullable columns.
+ * If neither is present, the table uses a hidden clustered index (not visible in the output).
+⚙️ Is It Possible to See GEN_CLUST_INDEX?
+Unfortunately, you can't see GEN_CLUST_INDEX via SHOW INDEX or SHOW CREATE TABLE.
+
+⚠️ You cannot view GEN_CLUST_INDEX directly via SQL, but its presence is guaranteed when no explicit index is defined.
+*/
+DROP TABLE IF EXISTS NoPrimaryIndex;
+
+CREATE TABLE NoPrimaryIndex ( id INT UNIQUE NOT NULL, Name VARCHAR(50) ) ENGINE=InnoDB;
+SHOW INDEX FROM NoPrimaryIndex;
+
+SHOW CREATE TABLE Employees;
+/*
+CREATE TABLE `NoPrimaryIndex` (
+   `id` int NOT NULL,
+   `Name` varchar(50) DEFAULT NULL
+ ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+*/
+
+INSERT INTO NoPrimaryIndex (id, Name) VALUES (1, 'Alice'), (2, 'Bob'), (3, 'Charlie');
+
+-- Check inserted row count
+SELECT COUNT(*) FROM NoPrimaryIndex;
+select * from NoPrimaryIndex;
+select * from NoPrimaryIndex order by 1 desc;
+
+EXPLAIN ANALYZE SELECT * FROM NoPrimaryIndex WHERE id = 2;
+EXPLAIN ANALYZE SELECT * FROM NoPrimaryIndex WHERE Name = 'ABC 99990';
+/*
+-> Filter: (noprimaryindex.id = 2)  (cost=0.55 rows=1) (actual time=0.0612..0.0826 rows=1 loops=1)
+     -> Table scan on NoPrimaryIndex  (cost=0.55 rows=3) (actual time=0.0506..0.0765 rows=3 loops=1)
+  
+After Inserting total of 100000 (from 4 to 100000)
+-> Filter: (noprimaryindex.id = 255)  (cost=10091 rows=10018) (actual time=0.345..109 rows=1 loops=1)
+     -> Table scan on NoPrimaryIndex  (cost=10091 rows=100183) (actual time=0.0542..100 rows=100000 loops=1)
+     
+-> Filter: (noprimaryindex.`Name` = 'ABC 99990')  (cost=10091 rows=10018) (actual time=143..143 rows=1 loops=1)
+     -> Table scan on NoPrimaryIndex  (cost=10091 rows=100183) (actual time=0.0466..117 rows=100000 loops=1)
+*/
+CREATE INDEX NoPrimaryIndex_name_idx ON NoPrimaryIndex(name);
+
+EXPLAIN ANALYZE SELECT * FROM NoPrimaryIndex WHERE Name = 'ABC 990';
+/*
+-> Index lookup on NoPrimaryIndex using NoPrimaryIndex_name_idx (Name='ABC 99990')  (cost=0.35 rows=1) (actual time=0.0368..0.0407 rows=1 loops=1)
+
+-> Index lookup on NoPrimaryIndex using NoPrimaryIndex_name_idx (Name='ABC 990')  (cost=0.35 rows=1) (actual time=0.0487..0.0546 rows=1 loops=1)
+...
+-> Index lookup on NoPrimaryIndex using NoPrimaryIndex_name_idx (Name='ABC 990')  (cost=0.35 rows=1) (actual time=0.0292..0.0337 rows=1 loops=1)
+ */
+
+-- Add Primary Key to a Single Column, ⚠️ If Column Is Not NOT NULL, You Must Modify It First
+ALTER TABLE NoPrimaryIndex ADD PRIMARY KEY (id);
+
+EXPLAIN ANALYZE SELECT * FROM NoPrimaryIndex WHERE Name = 'ABC 990';
+/*
+-> Covering index lookup on NoPrimaryIndex using NoPrimaryIndex_name_idx (Name='ABC 990')  (cost=1.1 rows=1) (actual time=0.0305..0.0348 rows=1 loops=1)
+ 
+-> Covering index lookup on NoPrimaryIndex using NoPrimaryIndex_name_idx (Name='ABC 990')  (cost=1.1 rows=1) (actual time=0.0178..0.0213 rows=1 loops=1)
+*/
+
+
+-- Inserting total of 100000 (from 4 to 100000)
+DROP PROCEDURE IF EXISTS InsertNoPrimaryIndex;
+DELIMITER $$
+
+CREATE PROCEDURE InsertNoPrimaryIndex()
+BEGIN
+    DECLARE counter INT DEFAULT 4;
+    DECLARE batchSize INT DEFAULT 10000; -- Insert 10,000 rows per batch
+    DECLARE totalRows INT DEFAULT 100000;
+
+    WHILE counter <= totalRows DO
+        -- Inner loop to insert a batch
+        BEGIN
+            DECLARE i INT DEFAULT 0;
+            WHILE i < batchSize AND counter <= totalRows DO
+                INSERT INTO NoPrimaryIndex (id, Name)
+                VALUES (
+					counter,
+                    CONCAT('ABC ', counter)
+                );
+                SET i = i + 1;
+                SET counter = counter + 1;
+            END WHILE;
+        END;
+
+        -- Optional progress output
+        SELECT CONCAT(counter - 1, ' rows inserted') AS progress;
+
+        -- Sleep for a short time to avoid timeout (adjust as needed)
+        DO SLEEP(0.5);  -- 0.5 seconds
+    END WHILE;
+END$$
+
+DELIMITER ;
+
+-- Call the procedure
+CALL InsertNoPrimaryIndex();
+
+-- Optional: Drop the procedure after running
+DROP PROCEDURE InsertNoPrimaryIndex;
+```
+
+</details></td></tr></tbody>
+</table>
 
 <details>
 <summary>MySQL SQL script that estimates the allocated size of each field in a table and computes the total estimated row size.</summary>
