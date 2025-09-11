@@ -1,5 +1,4 @@
-
-Flyway is an open-source database-migration tool
+#### Flyway is an open-source database-migration tool <sup>[Redgate Flyway Documentation](https://documentation.red-gate.com/fd/redgate-flyway-documentation-138346877.html)</sup>
 
 There are 2 approaches when it comes to a database build:
 
@@ -119,40 +118,80 @@ Settings are loaded in the following order (higher items in the list take preced
 
 ----
 
+> Flyway + Maven [setup](https://documentation.red-gate.com/fd/quickstart-maven-184127578.html) 👇
 
-Plugin configuration : `Pom.xml`
+⚙️ Plugin configuration :  `pom.xml` (plugin + dependencies) with driver specific dependencies `quarkus-jdbc-postgresql, flyway-sqlserver, flyway-mysql, flyway-database-oracle, flyway-database-postgresql, flyway-database-db2, flyway-database-derby, flyway-database-hsqldb`
 
 ```xml
+<properties>
+    <flywaydb.flyway.maven>8.5.13</flywaydb.flyway.maven>
+    <mysql.connector.j>8.0.33</mysql.connector.j>
+</properties>
+
 <plugin>
     <groupId>org.flywaydb</groupId>
     <artifactId>flyway-maven-plugin</artifactId>
-    <version>8.5.13</version>
+    <version>${flywaydb.flyway.maven}</version>
+
+    <!-- mvn -Dskip.flyway=true clean install -->
+    <executions>
+        <execution>
+            <id>default-cli</id>
+            <phase>none</phase> <!-- Disable default binding -->
+            <goals>
+                <goal>migrate</goal>
+            </goals>
+            <configuration>
+                <skip>${skip.flyway}</skip> <!-- Skips Flyway when -Dskip.flyway=true -->
+            </configuration>
+        </execution>
+    </executions>
+
+    <!-- Optional inline config (better in .conf file) -->
+    <!--
+    <configuration>
+        <url>jdbc:mysql://localhost:3306/</url>
+        <user>root</user>
+        <password>root</password>
+        <schemas>myapp</schemas>
+    </configuration>
+    -->
+
     <dependencies>
-        <!-- Flyway -->
+        <!-- Core Flyway runtime -->
         <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
-            <version>8.0.5</version>
+            <version>${flywaydb.flyway.maven}</version>
         </dependency>
+        <!-- JDBC driver MariaDB/MySQL specific support -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+            <version>${flywaydb.flyway.maven}</version>
+        </dependency>
+        <!-- MySQL JDBC driver -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
-            <version>8.0.33</version>
+            <version>${mysql.connector.j}</version>
         </dependency>
     </dependencies>
 </plugin>
 ```
+
+📄 flyway.conf (external config file)
 
 [Configuration Files](https://documentation.red-gate.com/fd/configuration-files-224003079.html)
 See [configuration](https://documentation.red-gate.com/fd/flyway-cli-and-api/configuration/parameters) for a full list of supported configuration parameters.
 
 The default configuration file name is `flyway.conf` and by default it loads configuration files from:
 
- * installDir/conf/flyway.conf
- * userhome/flyway.conf
- * workingDir/flyway.conf
+ * `installDir/conf/flyway.conf`
+ * `userhome/flyway.conf`
+ * `workingDir/flyway.conf`
 
-If we use any other name (e.g customConfig.conf/myFlywayConfig.conf) as the configuration file, then we have to specify this explicitly when invoking the Maven command: {[workingDirectory](https://documentation.red-gate.com/fd/flyway-cli-and-api/configuration/parameters/flyway/working-directory)}/`resources/config/local/  flyway.conf / myFlywayConfig.conf`
+If we use any other name (e.g `customConfig.conf/myFlywayConfig.conf`) as the configuration file, then we have to specify this explicitly when invoking the Maven command: {[workingDirectory](https://documentation.red-gate.com/fd/flyway-cli-and-api/configuration/parameters/flyway/working-directory)}/`resources/config/local/  flyway.conf / myFlywayConfig.conf`
 
 ```properties
 # Enable schema creation (if the schema doesn't already exist)
@@ -169,14 +208,26 @@ flyway.defaultSchema=schema1
 flyway.placeholderReplacement=false
 ```
 
-Maven command to run:
+🚀 Your Current Build Command: Maven command to run:
+
+**Maven Build:** `Flyway (Non-Recursive Clean & Migrate)`
+ * **Base Directory:** `${workspace_loc:/my-parent}`
+ * **Goals:**
+
 ```mvn
-mvn --non-recursive 
-	-Dflyway.configFiles=resources/config/local/flyway.conf 
-	-Dflyway.locations=filesystem:resources/mySqlDB/migration/common,filesystem:resources/mySqlDB/migration/env 
-	flyway:clean 
-	flyway:migrate
+mvn --non-recursive \
+  -Dclient=IN \
+  -Dskip.flyway=true \
+  -Dmaven.test.skip=true \
+  -Dflyway.configFiles=resources/config/local/flyway.conf \
+  -Dflyway.locations=filesystem:resources/mySqlDB/migration/common,filesystem:resources/mySqlDB/migration/env \
+  flyway:clean flyway:migrate
 ```
+
+Notes:
+ * Flyway execution is skipped via `-Dskip.flyway=true`
+ * Tests are skipped via `-Dmaven.test.skip=true` to bypass migrations during normal builds.
+ * Flyway config and migration paths are manually specified
 
 OutPut:
 ```
@@ -193,42 +244,14 @@ OutPut:
 
 On upgrading flyway core module faced following issue: Add **`JDBC driver MySQL specific dependencies`**
 
-> Failed to execute goal org.flywaydb:flyway-maven-plugin:8.5.13:clean (default-cli) on project MyApp: org.flywaydb.core.api.FlywayException: No database found to handle jdbc:mysql://localhost:3306/ -> [Help 1]
+> Failed to execute goal `org.flywaydb:flyway-maven-plugin:8.5.13:clean (default-cli) on project MyApp: org.flywaydb.core.api.FlywayException: No database found to handle jdbc:mysql://localhost:3306/` -> [Help 1]
 
 To resolve this we have added dependency `flyway-mysql` in plugin.
 
-Plugin configuration : `pom.xml` with driver specific dependencies `quarkus-jdbc-postgresql, flyway-sqlserver, flyway-mysql, flyway-database-oracle, flyway-database-postgresql, flyway-database-db2, flyway-database-derby, flyway-database-hsqldb`
-
-```xml
-<plugin>
-    <groupId>org.flywaydb</groupId>
-    <artifactId>flyway-maven-plugin</artifactId>
-    <version>${flywaydb.flyway.maven}</version>
-    <dependencies>
-        <!-- Flyway -->
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-            <version>${flywaydb.flyway.maven}</version>
-        </dependency>
-        <!-- JDBC driver MariaDB/MySQL specific dependencies -->
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-mysql</artifactId>
-            <version>${flywaydb.flyway.maven}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.mysql</groupId>
-            <artifactId>mysql-connector-j</artifactId>
-            <version>${mysql.connector.j}</version>
-        </dependency>
-    </dependencies>
-</plugin>
-```
 
 ---
 
-The filenames V1.1.1__schema.sql and V1.1.2__migration.sql are valid for Flyway, as long as you're using Flyway 5.0 or later, which supports semantic versioning (e.g., 1.1.1).
+The filenames `V1.1.1__schema.sql` and `V1.1.2__migration.sql` are valid for Flyway, as long as you're using **`Flyway 5.0 or later`**, which supports semantic versioning (e.g., `1.1.1`).
 
 ✅ Common File Naming Pattern
 
@@ -274,13 +297,13 @@ WHERE username = 'john_doe';
 🛠 Best Practices
 
  * Use Semantic Versioning only if needed:
-   * Keep it simple with V1, V2, V3 unless multiple migrations are released per feature or sprint.
-   * Use V1.1.1 only if you want very granular version tracking.
+   * Keep it simple with `V1, V2, V3` unless multiple migrations are released per feature or sprint.
+   * Use `V1.1.1` only if you want very granular version tracking.
  * Be descriptive in the filename:
    * `__schema`, `__migration` are okay, but better to name by purpose: `__create_users_table`, `__update_user_roles`, etc.
  * Avoid generic names like:
-   * V1__migration.sql ❌ (Too vague)
-   * V1.2__changes.sql ❌ (Unclear what the change is)
+   * `V1__migration.sql` ❌ (Too vague)
+   * `V1.2__changes.sql` ❌ (Unclear what the change is)
  * Keep file names lowercase with underscores:
    * This avoids inconsistencies across platforms and keeps Git diffs clean.
 
