@@ -30,323 +30,418 @@ Mastering AWS: NAT Gateway Setup in Your VPC : https://www.youtube.com/watch?v=y
 chrome.exe --disable-web-security --user-data-dir=D:\Vorwork_DSPRO\Chrome_Disabled_Security
 ```
 
-If you want Swagger/OpenAPI annotations to work, add these to your pom.xml:
-```xml
-<dependency>
-    <groupId>org.springdoc</groupId>
-    <artifactId>springdoc-openapi-ui</artifactId>
-    <version>1.7.0</version>
-</dependency>
+```java
+
+package com.github.yash777.myworld.api.online;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.github.yash777.security.crypto.CipherKeyEncryptDecrypt;
+
+import io.swagger.v3.oas.annotations.Parameter;
+
+@RestController
+@RequestMapping("/pswd")
+public class PasswordController {
+	
+	private static final String UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	private static final String LOWERCASE = "abcdefghijklmnopqrstuvwxyz";
+	private static final String DIGITS = "0123456789";
+	private static final String SPECIAL_CHARS = "!@#$%^&*()-_+=";
+	
+	private static final SecureRandom random = new SecureRandom();
+	
+	@GetMapping("/generate/default")
+	public String generatePassword(
+			@RequestParam int length,
+			@Parameter(
+					description = "UPPERCASE = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\""
+					)
+			@RequestParam(required = false, defaultValue = "true") boolean useUppercase,
+			@Parameter(
+					description = "LOWERCASE = \"abcdefghijklmnopqrstuvwxyz\""
+					)
+			@RequestParam(required = false, defaultValue = "true") boolean useLowercase,
+			@Parameter(
+					description = "DIGITS = \"0123456789\""
+					)
+			@RequestParam(required = false, defaultValue = "true") boolean useDigits,
+			@Parameter(
+					description = "SPECIAL_CHARS = \"!@#$%^&*()-_+=\""
+					)
+			@RequestParam(required = false, defaultValue = "true") boolean useSpecial
+			) {
+		if (length < 4) {
+			return "Password length must be at least 4";
+		}
+		
+		StringBuilder characterPool = new StringBuilder();
+		List<Character> passwordChars = new ArrayList<>();
+		
+		if (useUppercase) {
+			characterPool.append(UPPERCASE);
+			passwordChars.add(UPPERCASE.charAt(random.nextInt(UPPERCASE.length())));
+		}
+		
+		if (useLowercase) {
+			characterPool.append(LOWERCASE);
+			passwordChars.add(LOWERCASE.charAt(random.nextInt(LOWERCASE.length())));
+		}
+		
+		if (useDigits) {
+			characterPool.append(DIGITS);
+			passwordChars.add(DIGITS.charAt(random.nextInt(DIGITS.length())));
+		}
+		
+		if (useSpecial) {
+			characterPool.append(SPECIAL_CHARS);
+			passwordChars.add(SPECIAL_CHARS.charAt(random.nextInt(SPECIAL_CHARS.length())));
+		}
+		
+		if (characterPool.length() == 0) {
+			return "At least one character type must be selected.";
+		}
+		
+		while (passwordChars.size() < length) {
+			char ch = characterPool.charAt(random.nextInt(characterPool.length()));
+			passwordChars.add(ch);
+		}
+		
+		Collections.shuffle(passwordChars);
+		
+		StringBuilder finalPassword = new StringBuilder();
+		for (char c : passwordChars) {
+			finalPassword.append(c);
+		}
+		
+		return finalPassword.toString();
+	}
+	
+	@GetMapping("/encode")
+	public String encodePassword(
+			@Parameter(
+					description = "Salted user identifier (e.g., email)",
+					example = "yash@myworld.com"
+					)
+			@RequestParam String salt_UserName,
+			
+			@Parameter(
+					description = "Raw password string",
+					example = "Y@sh^0@dm!n%)"
+					)
+			@RequestParam String raw_Password,
+			
+			@Parameter(
+					description = "Creation date in format yyyy-MM-dd HH:mm:ss (optional)",
+					example = "2025-09-27 10:07:37"
+					)
+			@RequestParam(required = false)
+			String creationDate,
+			
+			@Parameter(
+					description = "Custom character set for encryption (optional)",
+					example = "B&^0QUV^?^SQ.{D|]C[[(+hm'^e7|FJ}Ga-4$T54:(bgpyD,)K{fpE8~M,YMzvu"
+					)
+			@RequestParam(required = false)
+			String customChars
+			) throws Exception {
+		
+		CipherKeyEncryptDecrypt chiper = new CipherKeyEncryptDecrypt();
+		
+		// ✅ Handle creationDate parsing and validation
+		LocalDateTime parsedDate = null;
+		if (creationDate != null && !creationDate.isBlank()) {
+			try {
+				parsedDate = LocalDateTime.parse(creationDate, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+			} catch (DateTimeParseException e) {
+				throw new IllegalArgumentException("Invalid creationDate format. Use 'yyyy-MM-dd HH:mm:ss'");
+			}
+		}
+		
+		// ✅ Handle customChars fallback
+		if (customChars != null && !customChars.isBlank()) {
+			CipherKeyEncryptDecrypt.secretPasswordKey = customChars;
+		} else {
+			CipherKeyEncryptDecrypt.secretPasswordKey = CipherKeyEncryptDecrypt.ENCRYPT_PASS_DB;
+		}
+		
+		if (parsedDate != null) {
+			Date dateFrom = CipherKeyEncryptDecrypt.getDateFrom(creationDate);
+			
+			String encodeWithDate = chiper.encode(raw_Password, salt_UserName, dateFrom);
+			System.out.println("encodeWithDate : "+encodeWithDate);
+			String doecodedPassDate = chiper.decode(encodeWithDate, salt_UserName, dateFrom);
+			System.out.println("doecodedPassDate : "+doecodedPassDate);
+			
+			return encodeWithDate;
+		} else {
+			String encoded = chiper.encode(raw_Password, salt_UserName, null);
+			System.out.println("encode : "+encoded);
+			String decoded = chiper.decode(encoded, salt_UserName, null);
+			System.out.println("decoded : "+decoded);
+			
+			return encoded;
+		}
+	}
+	
+	@GetMapping("/decode")
+	public String decodePassword(
+			@Parameter(
+					description = "Salted user identifier (e.g., email)",
+					example = "yash@myworld.com"
+					)
+			@RequestParam String salt_UserName,
+			
+			@Parameter(
+					description = "encoded password string",
+					example = "eWFzaEBteXdvcmxkLmNvbTIwMjUtMDktMjcgMTA6MDdA11S9NKT1QWP0n93JC682"
+					)
+			@RequestParam String encoded_Password,
+			
+			@Parameter(
+					description = "Creation date in format yyyy-MM-dd HH:mm:ss (optional)",
+					example = "2025-09-27 10:07:37"
+					)
+			@RequestParam(required = false)
+			String creationDate,
+			
+			@Parameter(
+					description = "Custom character set for encryption (optional)",
+					example = "B&^0QUV^?^SQ.{D|]C[[(+hm'^e7|FJ}Ga-4$T54:(bgpyD,)K{fpE8~M,YMzvu"
+					)
+			@RequestParam(required = false)
+			String customChars
+			) throws Exception {
+		
+		CipherKeyEncryptDecrypt chiper = new CipherKeyEncryptDecrypt();
+		
+		// ✅ Handle creationDate parsing and validation
+		LocalDateTime parsedDate = null;
+		if (creationDate != null && !creationDate.isBlank()) {
+			try {
+				parsedDate = LocalDateTime.parse(creationDate, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+			} catch (DateTimeParseException e) {
+				throw new IllegalArgumentException("Invalid creationDate format. Use 'yyyy-MM-dd HH:mm:ss'");
+			}
+		}
+		
+		// ✅ Handle customChars fallback
+		if (customChars != null && !customChars.isBlank()) {
+			CipherKeyEncryptDecrypt.secretPasswordKey = customChars;
+		} else {
+			CipherKeyEncryptDecrypt.secretPasswordKey = CipherKeyEncryptDecrypt.ENCRYPT_PASS_DB;
+		}
+		
+		if (parsedDate != null) {
+			Date dateFrom = CipherKeyEncryptDecrypt.getDateFrom(creationDate);
+			
+			String doecodedPassDate = chiper.decode(encoded_Password, salt_UserName, dateFrom);
+			System.out.println("DoecodedPassDate : "+doecodedPassDate);
+			
+			return doecodedPassDate;
+		} else {
+			String decoded = chiper.decode(encoded_Password, salt_UserName, null);
+			System.out.println("decoded : "+decoded);
+			
+			return decoded;
+		}
+	}
+
+}
 ```
 
-```java
-package com.github.yash777.basic;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+```java
+package com.github.yash777.myworld.api.online;
+
+import java.lang.management.ManagementFactory;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.nio.file.FileStore;
+import java.nio.file.FileSystems;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.github.yash777.basic.JsonUtil;
+import com.sun.management.OperatingSystemMXBean;
 
 /**
- * Utility class for JSON-related operations.
+ * REST API for exposing system and network information.
+ *
+ * Endpoints:
+ *  - GET /system-info/basic   : Returns CPU, memory, disk, Java, OS info
+ *  - GET /system-info/network : Returns network details (hostname, IPs, etc.)
  */
-public class JsonUtil {
-
-    private static final ObjectMapper mapper = new ObjectMapper()
-            .enable(SerializationFeature.INDENT_OUTPUT);
+@RestController
+@RequestMapping("/system-info")
+@SpringBootApplication
+public class SystemInfoController {
+    public static void main(String[] args) {
+    	System.out.println("System Properties   Info:\n"+ System.getProperties());
+    	System.out.println("System Properties   Info:\n"+ JsonUtil.toPrettyJson(System.getProperties()));
+    	SystemInfoController obj = new SystemInfoController();
+    	System.out.println("System Basic   Info:\n"+ obj.getBasicSystemInfo());
+    	System.out.println("System Basic   Info:\n"+ JsonUtil.toPrettyJson(obj.getBasicSystemInfo()));
+    	System.out.println("System Network Info:\n"+ obj.getNetworkInfo());
+    	System.out.println("System Network Info:\n"+ JsonUtil.toPrettyJson(obj.getNetworkInfo()));
+    }
 
     /**
-     * Converts any object to a pretty-printed JSON string.
+     * Endpoint to fetch basic system information.
      *
-     * @param obj the object to convert
-     * @return pretty JSON string
+     * @return A map containing system-level information (CPU, memory, OS, disk, etc.)
      */
-    public static String toPrettyJson(Object obj) {
+    @GetMapping("/basic")
+    public Map<String, Object> getBasicSystemInfo() {
+        Map<String, Object> info = new LinkedHashMap<>();
+
         try {
-            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(obj);
-        } catch (JsonProcessingException e) {
-            return "Failed to convert object to JSON: " + e.getMessage();
+            String hostname = InetAddress.getLocalHost().getHostName();
+            String username = System.getProperty("user.name");
+            String javaVersion = System.getProperty("java.version");
+            String pid = ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
+
+            Properties props = System.getProperties();
+            String osName = props.getProperty("os.name");
+            String osArch = props.getProperty("os.arch");
+            String osVersion = props.getProperty("os.version");
+
+            int cpuCores = Runtime.getRuntime().availableProcessors();
+            long heapMax = Runtime.getRuntime().maxMemory();
+
+            OperatingSystemMXBean osBean = (OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
+            long totalPhysicalMemory = osBean.getTotalPhysicalMemorySize();
+            long freePhysicalMemory = osBean.getFreePhysicalMemorySize();
+            long diskCache = (long) (totalPhysicalMemory * 0.6);
+
+            info.put("hostname", hostname);
+            info.put("user", username);
+            info.put("pid", pid);
+            info.put("javaVersion", javaVersion);
+            info.put("osName", osName);
+            info.put("osVersion", osVersion);
+            info.put("osArch", osArch);
+            info.put("cpuCores", cpuCores);
+
+            info.put("heapMemoryMax", formatBytes(heapMax));
+            info.put("physicalMemoryTotal", formatBytes(totalPhysicalMemory));
+            info.put("physicalMemoryFree", formatBytes(freePhysicalMemory));
+            info.put("diskCacheAutoConfig", formatBytes(diskCache));
+
+            List<Map<String, Object>> disks = new ArrayList<>();
+            for (FileStore store : FileSystems.getDefault().getFileStores()) {
+                try {
+                    Map<String, Object> disk = new LinkedHashMap<>();
+                    disk.put("disk", store.toString());
+                    disk.put("type", store.type());
+                    disk.put("total", formatBytesSafe(store.getTotalSpace()));
+                    disk.put("usable", formatBytesSafe(store.getUsableSpace()));
+                    disks.add(disk);
+                } catch (Exception e) {
+                    // Some filesystems may not support getUsableSpace
+                }
+            }
+            info.put("disks", disks);
+
+        } catch (Exception e) {
+            info.put("error", e.getMessage());
+        }
+
+        return info;
+    }
+
+    /**
+     * Endpoint to fetch network-related information.
+     *
+     * @return A map containing IPv4, IPv6, hostname, and (placeholder) ISP data
+     */
+    @GetMapping("/network")
+    public Map<String, Object> getNetworkInfo() {
+        Map<String, Object> netInfo = new LinkedHashMap<>();
+        try {
+            InetAddress localHost = InetAddress.getLocalHost();
+            netInfo.put("hostname", localHost.getHostName());
+            netInfo.put("ipv4", localHost.getHostAddress());
+
+            List<String> ipv6List = new ArrayList<>();
+            List<String> ipv4List = new ArrayList<>();
+
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface ni = interfaces.nextElement();
+                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
+
+                Enumeration<InetAddress> addresses = ni.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    InetAddress addr = addresses.nextElement();
+                    if (addr instanceof Inet6Address) {
+                        ipv6List.add(addr.getHostAddress());
+                    } else if (addr instanceof Inet4Address) {
+                        ipv4List.add(addr.getHostAddress());
+                    }
+                }
+            }
+
+            netInfo.put("ipv4List", ipv4List);
+            netInfo.put("ipv6List", ipv6List);
+            netInfo.put("networkInterfaces", NetworkInterface.getNetworkInterfaces().toString());
+
+            // Placeholder for ISP
+            netInfo.put("internetProvider", "N/A (requires external IP lookup service)");
+
+        } catch (Exception e) {
+            netInfo.put("error", e.getMessage());
+        }
+
+        return netInfo;
+    }
+
+    /**
+     * Converts byte values into human-readable MB/GB representation.
+     *
+     * @param bytes number of bytes
+     * @return formatted map with bytes, MB, GB
+     */
+    private Map<String, Object> formatBytes(long bytes) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bytes", bytes);
+        result.put("MB", bytes / (1024 * 1024));
+        result.put("GB", bytes / (1024 * 1024 * 1024));
+        return result;
+    }
+
+    /**
+     * Safe wrapper for byte formatting in case file store access fails.
+     */
+    private Map<String, Object> formatBytesSafe(long bytes) {
+        try {
+            return formatBytes(bytes);
+        } catch (Exception e) {
+            return Map.of("error", e.getMessage());
         }
     }
-}
-```
-
-```java
-package com.github.yash777.basic;
-
-/**
- * Demonstrates the difference between {@code instanceof} and {@code Class.isAssignableFrom(...)} in Java.
- *
- * <p><strong>Explanation & When to Use Which</strong></p>
- *
- * <p><strong>instanceof</strong></p>
- * <ul>
- *     <li>Simple, concise, safe with {@code null} (if object is {@code null}, {@code instanceof} returns {@code false}).</li>
- *     <li>But you must know the type (on the right side) at compile time.</li>
- *     <li>You cannot write {@code if (obj instanceof cls)} where {@code cls} is a {@code Class<?>} variable.</li>
- *     <li>Best used when you are working with known types.</li>
- * </ul>
- *
- * <p><strong>Class.isAssignableFrom(...)</strong></p>
- * <ul>
- *     <li>More dynamic. You call it on a {@code Class<?>} and pass another {@code Class<?>} argument, so you can decide types at runtime.</li>
- *     <li>{@code A.class.isAssignableFrom(B.class)} returns {@code true} if {@code B} is the same as {@code A}, or a subclass
- *     (or implements {@code A}, if {@code A} is an interface).</li>
- *     <li>But if you do {@code someClass.isAssignableFrom(obj.getClass())}, and {@code obj} is {@code null},
- *     that will throw a {@code NullPointerException} if you don’t guard it.</li>
- *     <li>Also, {@code cls.isInstance(obj)} is kind of the dynamic equivalent of {@code instanceof} (returns {@code false} for {@code null}).</li>
- * </ul>
- */
-public class TypeCheckDemo {
-	
-	interface Animal { void speak(); }
-	
-	static class Dog implements Animal {
-		@Override public void speak() { System.out.println("Woof"); }
-	}
-	
-	static class Cat implements Animal {
-		@Override public void speak() { System.out.println("Meow"); }
-	}
-	
-	static class Bulldog extends Dog {
-		@Override public void speak() { System.out.println("Gruff"); }
-	}
-	
-	public static void main(String[] args) {
-		Object obj1 = new Dog();
-		Object obj2 = new Cat();
-		Object obj3 = new Bulldog();
-		
-		// Using instanceof — you must know the type at compile time
-		if (obj1 instanceof Dog) {
-			System.out.println("obj1 is a Dog (instanceof)");
-		}
-		if (obj2 instanceof Animal) {
-			System.out.println("obj2 is an Animal (instanceof)");
-		}
-		if (obj3 instanceof Dog) {
-			System.out.println("obj3 is a Dog (instanceof) — true because Bulldog extends Dog");
-		}
-		
-		// Null check with instanceof is safe
-		Object objNull = null;
-		if (objNull instanceof Dog) {
-			System.out.println("this won’t print");
-		} else {
-			System.out.println("objNull instanceof Dog is false");
-		}
-		
-		// Using Class.isAssignableFrom — useful when types are dynamic
-		Class<?> dogClass = Dog.class;
-		Class<?> bulldogClass = Bulldog.class;
-		Class<?> catClass = Cat.class;
-		
-		// Check class hierarchy: can a Dog reference accept a Bulldog?
-		if (dogClass.isAssignableFrom(bulldogClass)) {
-			System.out.println("Dog.class.isAssignableFrom(Bulldog.class) => true");
-		}
-		if (dogClass.isAssignableFrom(catClass)) {
-			System.out.println("Dog.class.isAssignableFrom(Cat.class) => true??");
-		} else {
-			System.out.println("Dog.class.isAssignableFrom(Cat.class) => false");
-		}
-		
-		// Checking actual object’s class via isAssignableFrom
-		if (Animal.class.isAssignableFrom(obj3.getClass())) {
-			System.out.println("obj3's class is assignment-compatible with Animal");
-		}
-		
-		// A more general dynamic version (when you don't know the type at compile time)
-		testType(obj1, Dog.class);
-		testType(obj2, Dog.class);
-		testType(obj3, Animal.class);
-	}
-	
-	/**
-	 * Checks at runtime whether the passed object is an instance of the given class,
-	 * using both {@code isAssignableFrom()} and {@code isInstance()}.
-	 *
-	 * @param obj   object to check
-	 * @param cls   class to check against
-	 */
-	public static void testType(Object obj, Class<?> cls) {
-		System.out.println("----");
-		System.out.println("Testing obj = " + obj + " against " + cls.getSimpleName());
-		
-		if (obj != null && cls.isAssignableFrom(obj.getClass())) {
-			System.out.println("  via isAssignableFrom: YES, obj is instance of " + cls.getSimpleName());
-		} else {
-			System.out.println("  via isAssignableFrom: NO");
-		}
-		
-		// Alternative dynamic instanceof
-		if (cls.isInstance(obj)) {
-			System.out.println("  via cls.isInstance(obj): YES");
-		} else {
-			System.out.println("  via cls.isInstance(obj): NO");
-		}
-	}
-}
-```
-
-```java
-Selected Car Data: CarSelectiveFieldMapper.Car(id=CAR123, name=Tesla Model S, engine=null, tyres=CarSelectiveFieldMapper.SparePart(partId=TYR789, cost=2000.0), brakes=null, price=0.0)
-Selected Car Data: {
-  "id" : "CAR123",
-  "name" : "Tesla Model S",
-  "engine" : null,
-  "tyres" : {
-    "partId" : "TYR789",
-    "cost" : 2000.0
-  },
-  "brakes" : null,
-  "price" : 0.0
-}
-Selected Car Data: CarSelectiveFieldMapper.Car(id=null, name=Tesla Model S, engine=null, tyres=null, brakes=null, price=0.0)
-Selected Car Data: {
-  "id" : null,
-  "name" : "Tesla Model S",
-  "engine" : null,
-  "tyres" : null,
-  "brakes" : null,
-  "price" : 0.0
-}
-```
-
-```java
-package com.github.yash777.commons.file;
-
-import java.io.*;
-import java.util.*;
-
-import com.opencsv.CSVReader;
-
-/**
- * ✅ Demonstrates reading UTF-8 encoded CSV files using two approaches:
- * 
- * <ul>
- *   <li><b>BufferedReader + String.split()</b> - Basic approach. Does NOT handle quoted fields correctly.</li>
- *   <li><b>OpenCSV CSVReader</b> - Robust parser. Correctly handles quoted values, embedded commas, and UTF-8 characters.</li>
- * </ul>
- * 
- * <h2>📄 Example CSV Content (utf8Data.csv)</h2>
- * <pre>{@code
- * email,state,country,phone,name
- * "juan@example,com",Madrid,España,1234567890,Juan Álvarez
- * rama@example.com,తెలంగాణ,భారత్,9876543210,రామకృష్ణ
- * }</pre>
- * 
- * <h3>⚠️ Common Mismatch Example</h3>
- * <ul>
- *   <li>"juan@example.com" → ✅ Parsed correctly by both BufferedReader and CSVReader</li>
- *   <li>"juan@example,com" → ❌ Incorrectly split by BufferedReader due to comma inside quotes</li>
- * </ul>
- *
- * <h3>💡 Recommendation:</h3>
- * Always use <b>OpenCSV's CSVReader</b> for reading real-world CSVs containing:
- * <ul>
- *   <li>Quoted fields</li>
- *   <li>Special characters (emojis, non-English scripts)</li>
- *   <li>Embedded commas or newlines in fields</li>
- * </ul>
- */
-public class CsvParserComparison {
-	//Emphasizes the comparison between BufferedReader and CSVReader
-	public static void main(String[] args) {
-		String filePath = CsvParserComparison.class.getClassLoader()
-				.getResource("utf8Data.csv")
-				.getPath();
-		
-		System.out.println("📂 File path: " + filePath);
-		
-		// ❌ Using BufferedReader - not quote-aware
-		List<Map<String, String>> csvDataRaw = readUsingBufferedReader(filePath, true);
-		System.out.println("🔎 Parsed using BufferedReader (⚠️ not quote-safe):");
-		display(csvDataRaw);
-		
-		// ✅ Using OpenCSV - quote-aware
-		List<Map<String, String>> csvDataParsed = readUsingCsvReader(filePath, true);
-		System.out.println("✅ Parsed using CSVReader (quote-safe, UTF-8 safe):");
-		display(csvDataParsed);
-	}
-	
-	public static List<Map<String, String>> readUsingBufferedReader(String filePath, boolean keysLowerCase) {
-		List<Map<String, String>> csvData = new ArrayList<>();
-		
-		try (BufferedReader br = new BufferedReader(new InputStreamReader(
-				new FileInputStream(filePath), java.nio.charset.StandardCharsets.UTF_8))) {
-			
-			String headerLine = br.readLine();
-			if (headerLine == null) throw new RuntimeException("CSV file is empty!");
-			
-			// Remove UTF-8 BOM if present
-			headerLine = headerLine.replace("\uFEFF", "");
-			
-			String[] headers = Arrays.stream(headerLine.split(","))
-					.map(String::trim)
-					.toArray(String[]::new);
-			
-			String line;
-			while ((line = br.readLine()) != null) {
-				String[] values = line.split(","); // ❌ Not safe for quoted fields
-				Map<String, String> row = new LinkedHashMap<>();
-				for (int i = 0; i < headers.length; i++) {
-					String key = keysLowerCase ? headers[i].toLowerCase() : headers[i];
-					String value = (i < values.length) ? values[i].trim() : "";
-					row.put(key, value);
-				}
-				csvData.add(row);
-			}
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-		
-		return csvData;
-	}
-	
-	public static List<Map<String, String>> readUsingCsvReader(String filePath, boolean keysLowerCase) {
-		List<Map<String, String>> result = new ArrayList<>();
-		
-		try (CSVReader reader = new CSVReader(
-				new InputStreamReader(new FileInputStream(filePath), java.nio.charset.StandardCharsets.UTF_8))) {
-			
-			String[] headers = reader.readNext();
-			if (headers == null) throw new RuntimeException("CSV is empty");
-			
-			String[] line;
-			while ((line = reader.readNext()) != null) {
-				Map<String, String> row = new LinkedHashMap<>();
-				for (int i = 0; i < headers.length; i++) {
-					String key = keysLowerCase ? headers[i].trim().toLowerCase() : headers[i].trim();
-					String value = (i < line.length) ? line[i].trim() : "";
-					row.put(key, value);
-				}
-				result.add(row);
-			}
-			
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
-		
-		return result;
-	}
-	
-	public static void display(List<Map<String, String>> csvData) {
-		System.out.println("📋 ---- CSV Data ----");
-		for (Map<String, String> row : csvData) {
-			System.out.println("Row: " + row);
-		}
-		
-		if (!csvData.isEmpty()) {
-			Map<String, String> row = csvData.get(0);
-			System.out.println("🔑 Keys: " + row.keySet());
-			
-			// Example field access
-			if (row.containsKey("email")) System.out.println("📧 Email: " + row.get("email"));
-			if (row.containsKey("state")) System.out.println("🏙️ State: " + row.get("state"));
-			if (row.containsKey("country")) System.out.println("🌍 Country: " + row.get("country"));
-			if (row.containsKey("phone")) System.out.println("📞 Phone: " + row.get("phone"));
-		}
-	}
 }
 ```
