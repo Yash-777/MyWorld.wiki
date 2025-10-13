@@ -40,373 +40,313 @@ If you want Swagger/OpenAPI annotations to work, add these to your pom.xml:
 ```
 
 ```java
-package com.github.yash777.myworld.api.online;
+package com.github.yash777.basic;
 
-import io.swagger.v3.oas.annotations.Parameter;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
- * 📊 Text Analysis REST API
- *
- * This endpoint allows you to analyze input text for:
- * - Total characters (with and without spaces)
- * - Number of words
- * - Number of sentences
- * - Number of spaces
- * - Number of paragraphs
- *
- * 🔗 Online tools for reference:
- * - https://www.charactercountonline.com/
- * - https://www.grammarly.com/character-counter
- * - https://quillbot.com/character-counter
- *
- * 🧪 Example usage:
- * ```
- * GET /text/character-counter?input=Hello+world!+Welcome+to+Java.
- * ```
- *
- * @author yashwanth
+ * Utility class for JSON-related operations.
  */
-@RestController
-@RequestMapping("/text")
-public class TextAnalysisController {
+public class JsonUtil {
+
+    private static final ObjectMapper mapper = new ObjectMapper()
+            .enable(SerializationFeature.INDENT_OUTPUT);
+
+    /**
+     * Converts any object to a pretty-printed JSON string.
+     *
+     * @param obj the object to convert
+     * @return pretty JSON string
+     */
+    public static String toPrettyJson(Object obj) {
+        try {
+            return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(obj);
+        } catch (JsonProcessingException e) {
+            return "Failed to convert object to JSON: " + e.getMessage();
+        }
+    }
+}
+```
+
+```java
+package com.github.yash777.basic;
+
+/**
+ * Demonstrates the difference between {@code instanceof} and {@code Class.isAssignableFrom(...)} in Java.
+ *
+ * <p><strong>Explanation & When to Use Which</strong></p>
+ *
+ * <p><strong>instanceof</strong></p>
+ * <ul>
+ *     <li>Simple, concise, safe with {@code null} (if object is {@code null}, {@code instanceof} returns {@code false}).</li>
+ *     <li>But you must know the type (on the right side) at compile time.</li>
+ *     <li>You cannot write {@code if (obj instanceof cls)} where {@code cls} is a {@code Class<?>} variable.</li>
+ *     <li>Best used when you are working with known types.</li>
+ * </ul>
+ *
+ * <p><strong>Class.isAssignableFrom(...)</strong></p>
+ * <ul>
+ *     <li>More dynamic. You call it on a {@code Class<?>} and pass another {@code Class<?>} argument, so you can decide types at runtime.</li>
+ *     <li>{@code A.class.isAssignableFrom(B.class)} returns {@code true} if {@code B} is the same as {@code A}, or a subclass
+ *     (or implements {@code A}, if {@code A} is an interface).</li>
+ *     <li>But if you do {@code someClass.isAssignableFrom(obj.getClass())}, and {@code obj} is {@code null},
+ *     that will throw a {@code NullPointerException} if you don’t guard it.</li>
+ *     <li>Also, {@code cls.isInstance(obj)} is kind of the dynamic equivalent of {@code instanceof} (returns {@code false} for {@code null}).</li>
+ * </ul>
+ */
+public class TypeCheckDemo {
 	
-	/**
-	 * Analyze the given input text and return text metrics.
-	 *
-	 * @param input The text to be analyzed.
-	 * @return A map containing character, word, space, sentence, and paragraph counts.
-	 */
-	@GetMapping("/character-counter")
-	public Map<String, Object> analyzeText(
-			@Parameter(
-					description = "Text input to be analyzed",
-					example = "Hello world! Welcome to Java."
-					)
-			@RequestParam String input
-			) {
-		Map<String, Object> result = new HashMap<>();
+	interface Animal { void speak(); }
+	
+	static class Dog implements Animal {
+		@Override public void speak() { System.out.println("Woof"); }
+	}
+	
+	static class Cat implements Animal {
+		@Override public void speak() { System.out.println("Meow"); }
+	}
+	
+	static class Bulldog extends Dog {
+		@Override public void speak() { System.out.println("Gruff"); }
+	}
+	
+	public static void main(String[] args) {
+		Object obj1 = new Dog();
+		Object obj2 = new Cat();
+		Object obj3 = new Bulldog();
 		
-		if (input == null || input.isBlank()) {
-			result.put("error", "Input text cannot be empty.");
-			return result;
+		// Using instanceof — you must know the type at compile time
+		if (obj1 instanceof Dog) {
+			System.out.println("obj1 is a Dog (instanceof)");
+		}
+		if (obj2 instanceof Animal) {
+			System.out.println("obj2 is an Animal (instanceof)");
+		}
+		if (obj3 instanceof Dog) {
+			System.out.println("obj3 is a Dog (instanceof) — true because Bulldog extends Dog");
 		}
 		
-		String trimmedInput = input.trim();
+		// Null check with instanceof is safe
+		Object objNull = null;
+		if (objNull instanceof Dog) {
+			System.out.println("this won’t print");
+		} else {
+			System.out.println("objNull instanceof Dog is false");
+		}
 		
-		int totalChars = trimmedInput.length(); // Including spaces
-		int charCount = trimmedInput.replaceAll("\\s", "").length(); // Excluding all whitespace
-		int spaceCount = totalChars - charCount;
-		int wordCount = trimmedInput.split("\\s+").length;
+		// Using Class.isAssignableFrom — useful when types are dynamic
+		Class<?> dogClass = Dog.class;
+		Class<?> bulldogClass = Bulldog.class;
+		Class<?> catClass = Cat.class;
 		
-		// Sentences counted using punctuation delimiters (., !, ?) followed by space or end of line
-		int sentenceCount = trimmedInput.split("[.!?](\\s|$)").length;
-		if (trimmedInput.isEmpty()) sentenceCount = 0;
+		// Check class hierarchy: can a Dog reference accept a Bulldog?
+		if (dogClass.isAssignableFrom(bulldogClass)) {
+			System.out.println("Dog.class.isAssignableFrom(Bulldog.class) => true");
+		}
+		if (dogClass.isAssignableFrom(catClass)) {
+			System.out.println("Dog.class.isAssignableFrom(Cat.class) => true??");
+		} else {
+			System.out.println("Dog.class.isAssignableFrom(Cat.class) => false");
+		}
 		
-		// Paragraphs separated by two or more newlines
-		int paragraphCount = trimmedInput.split("(?m)(\\r?\\n){2,}").length;
+		// Checking actual object’s class via isAssignableFrom
+		if (Animal.class.isAssignableFrom(obj3.getClass())) {
+			System.out.println("obj3's class is assignment-compatible with Animal");
+		}
 		
-		result.put("Words", wordCount);
-		result.put("Characters without spaces", charCount);
-		result.put("Spaces", spaceCount);
-		result.put("Characters with spaces", totalChars);
-		result.put("Sentences", sentenceCount);
-		result.put("Paragraphs", paragraphCount);
+		// A more general dynamic version (when you don't know the type at compile time)
+		testType(obj1, Dog.class);
+		testType(obj2, Dog.class);
+		testType(obj3, Animal.class);
+	}
+	
+	/**
+	 * Checks at runtime whether the passed object is an instance of the given class,
+	 * using both {@code isAssignableFrom()} and {@code isInstance()}.
+	 *
+	 * @param obj   object to check
+	 * @param cls   class to check against
+	 */
+	public static void testType(Object obj, Class<?> cls) {
+		System.out.println("----");
+		System.out.println("Testing obj = " + obj + " against " + cls.getSimpleName());
+		
+		if (obj != null && cls.isAssignableFrom(obj.getClass())) {
+			System.out.println("  via isAssignableFrom: YES, obj is instance of " + cls.getSimpleName());
+		} else {
+			System.out.println("  via isAssignableFrom: NO");
+		}
+		
+		// Alternative dynamic instanceof
+		if (cls.isInstance(obj)) {
+			System.out.println("  via cls.isInstance(obj): YES");
+		} else {
+			System.out.println("  via cls.isInstance(obj): NO");
+		}
+	}
+}
+```
+
+```java
+Selected Car Data: CarSelectiveFieldMapper.Car(id=CAR123, name=Tesla Model S, engine=null, tyres=CarSelectiveFieldMapper.SparePart(partId=TYR789, cost=2000.0), brakes=null, price=0.0)
+Selected Car Data: {
+  "id" : "CAR123",
+  "name" : "Tesla Model S",
+  "engine" : null,
+  "tyres" : {
+    "partId" : "TYR789",
+    "cost" : 2000.0
+  },
+  "brakes" : null,
+  "price" : 0.0
+}
+Selected Car Data: CarSelectiveFieldMapper.Car(id=null, name=Tesla Model S, engine=null, tyres=null, brakes=null, price=0.0)
+Selected Car Data: {
+  "id" : null,
+  "name" : "Tesla Model S",
+  "engine" : null,
+  "tyres" : null,
+  "brakes" : null,
+  "price" : 0.0
+}
+```
+
+```java
+package com.github.yash777.commons.file;
+
+import java.io.*;
+import java.util.*;
+
+import com.opencsv.CSVReader;
+
+/**
+ * ✅ Demonstrates reading UTF-8 encoded CSV files using two approaches:
+ * 
+ * <ul>
+ *   <li><b>BufferedReader + String.split()</b> - Basic approach. Does NOT handle quoted fields correctly.</li>
+ *   <li><b>OpenCSV CSVReader</b> - Robust parser. Correctly handles quoted values, embedded commas, and UTF-8 characters.</li>
+ * </ul>
+ * 
+ * <h2>📄 Example CSV Content (utf8Data.csv)</h2>
+ * <pre>{@code
+ * email,state,country,phone,name
+ * "juan@example,com",Madrid,España,1234567890,Juan Álvarez
+ * rama@example.com,తెలంగాణ,భారత్,9876543210,రామకృష్ణ
+ * }</pre>
+ * 
+ * <h3>⚠️ Common Mismatch Example</h3>
+ * <ul>
+ *   <li>"juan@example.com" → ✅ Parsed correctly by both BufferedReader and CSVReader</li>
+ *   <li>"juan@example,com" → ❌ Incorrectly split by BufferedReader due to comma inside quotes</li>
+ * </ul>
+ *
+ * <h3>💡 Recommendation:</h3>
+ * Always use <b>OpenCSV's CSVReader</b> for reading real-world CSVs containing:
+ * <ul>
+ *   <li>Quoted fields</li>
+ *   <li>Special characters (emojis, non-English scripts)</li>
+ *   <li>Embedded commas or newlines in fields</li>
+ * </ul>
+ */
+public class CsvParserComparison {
+	//Emphasizes the comparison between BufferedReader and CSVReader
+	public static void main(String[] args) {
+		String filePath = CsvParserComparison.class.getClassLoader()
+				.getResource("utf8Data.csv")
+				.getPath();
+		
+		System.out.println("📂 File path: " + filePath);
+		
+		// ❌ Using BufferedReader - not quote-aware
+		List<Map<String, String>> csvDataRaw = readUsingBufferedReader(filePath, true);
+		System.out.println("🔎 Parsed using BufferedReader (⚠️ not quote-safe):");
+		display(csvDataRaw);
+		
+		// ✅ Using OpenCSV - quote-aware
+		List<Map<String, String>> csvDataParsed = readUsingCsvReader(filePath, true);
+		System.out.println("✅ Parsed using CSVReader (quote-safe, UTF-8 safe):");
+		display(csvDataParsed);
+	}
+	
+	public static List<Map<String, String>> readUsingBufferedReader(String filePath, boolean keysLowerCase) {
+		List<Map<String, String>> csvData = new ArrayList<>();
+		
+		try (BufferedReader br = new BufferedReader(new InputStreamReader(
+				new FileInputStream(filePath), java.nio.charset.StandardCharsets.UTF_8))) {
+			
+			String headerLine = br.readLine();
+			if (headerLine == null) throw new RuntimeException("CSV file is empty!");
+			
+			// Remove UTF-8 BOM if present
+			headerLine = headerLine.replace("\uFEFF", "");
+			
+			String[] headers = Arrays.stream(headerLine.split(","))
+					.map(String::trim)
+					.toArray(String[]::new);
+			
+			String line;
+			while ((line = br.readLine()) != null) {
+				String[] values = line.split(","); // ❌ Not safe for quoted fields
+				Map<String, String> row = new LinkedHashMap<>();
+				for (int i = 0; i < headers.length; i++) {
+					String key = keysLowerCase ? headers[i].toLowerCase() : headers[i];
+					String value = (i < values.length) ? values[i].trim() : "";
+					row.put(key, value);
+				}
+				csvData.add(row);
+			}
+		} catch (IOException e) {
+			e.printStackTrace();
+		}
+		
+		return csvData;
+	}
+	
+	public static List<Map<String, String>> readUsingCsvReader(String filePath, boolean keysLowerCase) {
+		List<Map<String, String>> result = new ArrayList<>();
+		
+		try (CSVReader reader = new CSVReader(
+				new InputStreamReader(new FileInputStream(filePath), java.nio.charset.StandardCharsets.UTF_8))) {
+			
+			String[] headers = reader.readNext();
+			if (headers == null) throw new RuntimeException("CSV is empty");
+			
+			String[] line;
+			while ((line = reader.readNext()) != null) {
+				Map<String, String> row = new LinkedHashMap<>();
+				for (int i = 0; i < headers.length; i++) {
+					String key = keysLowerCase ? headers[i].trim().toLowerCase() : headers[i].trim();
+					String value = (i < line.length) ? line[i].trim() : "";
+					row.put(key, value);
+				}
+				result.add(row);
+			}
+			
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 		
 		return result;
 	}
 	
-	/**
-	 * Standalone method to test text analysis logic without Spring Boot.
-	 */
-	public static void main(String[] args) {
-		TextAnalysisController analyzer = new TextAnalysisController();
+	public static void display(List<Map<String, String>> csvData) {
+		System.out.println("📋 ---- CSV Data ----");
+		for (Map<String, String> row : csvData) {
+			System.out.println("Row: " + row);
+		}
 		
-		System.out.println("🔹 Simple Sentence:");
-		System.out.println(analyzer.analyzeText("Hello world! Welcome to Java."));
-		
-		System.out.println("\n🔹 Short Paragraph:");
-		System.out.println(analyzer.analyzeText(
-				"The quick brown fox jumps over the lazy dog. This sentence contains all the letters of the English alphabet."
-				));
-		
-		String multiParagraph = """
-                It was a bright cold day in April, and the clocks were striking thirteen. Winston Smith, his chin nuzzled into his breast in an effort to escape the vile wind, slipped quickly through the glass doors of Victory Mansions.
-				
-                He was not quickly enough to prevent a swirl of gritty dust from entering along with him.
-                """;
-		
-		System.out.println("\n🔹 Multiple Paragraphs:");
-		System.out.println(analyzer.analyzeText(multiParagraph));
-		
-		System.out.println("\n🔹 Technical Description:");
-		System.out.println(analyzer.analyzeText(
-				"In Java, the ObjectMapper class from the Jackson library is used to serialize Java objects into JSON and deserialize JSON into Java objects. It provides methods like writeValueAsString() and readValue() for conversion."
-				));
-		
-		System.out.println("\n🔹 Lorem Ipsum Paragraph:");
-		System.out.println(analyzer.analyzeText(
-				"Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
-				));
-	}
-}
-```
-
-XML
-
-```java
-package com.github.yash777.myworld.api.online;
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
-
-import io.swagger.v3.oas.annotations.Parameter;
-
-/**
- * ✅ XML Validator API
- * 
- * This controller provides endpoints and utility methods to:
- * 
- * <ul>
- * <li>✔ Validate raw XML input and return a single-line (minified) version</li>
- * <li>📦 Extract Maven-style dependencies: <code>groupId</code>, <code>artifactId</code>, <code>version</code>, <code>classifier</code></li>
- * <li>🧪 Support standalone execution from <code>main()</code> method for CLI testing</li>
- * </ul>
- * 
- * 🔍 Test your XML online:
- * 
- * <ul>
- * <li><a href="https://www.freeformatter.com/xml-validator-xsd.html">FreeFormatter XML Validator</a></li>
- * <li><a href="https://xmlgrid.net/">XML Grid Editor</a></li>
- * <li><a href="https://codebeautify.org/xmlvalidator">CodeBeautify XML Validator</a></li>
- * </ul>
- * 
- * 📌 Usage Modes:
- * 
- * <ul>
- * <li>✅ Spring Boot REST endpoint (via <code>@RestController</code>)</li>
- * <li>✅ Standalone Java app via <code>main()</code> method</li>
- * </ul>
- * 
- * @author yashwanth
-*/
-@RestController
-@RequestMapping("/xml")
-public class XmlValidatorController {
-	
-	/**
-	 * Validate XML and return single-line version or error message.
-	 *
-	 * @param xmlInput The XML content as string
-	 * @return Compact XML string or error message
-	 */
-	@PostMapping("/validate")
-	public String validateXml(
-			@Parameter(description = "XML input", example = """
-			<user>
-				<name>Yash</name>
-			</user>
-			""")
-			@RequestParam(required = false)
-			String xmlInput
-			) {
-		try {
-			DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-			DocumentBuilder builder = factory.newDocumentBuilder();
-			Document doc = builder.parse(new ByteArrayInputStream(xmlInput.getBytes()));
-			doc.getDocumentElement().normalize();
+		if (!csvData.isEmpty()) {
+			Map<String, String> row = csvData.get(0);
+			System.out.println("🔑 Keys: " + row.keySet());
 			
-			// Minify XML (remove newlines, extra spaces)
-			return xmlInput.replaceAll("\n+", " ").replaceAll("\\s+", " ").trim();
-		} catch (ParserConfigurationException | SAXException | IOException e) {
-			return "❌ Invalid XML: " + e.getMessage();
+			// Example field access
+			if (row.containsKey("email")) System.out.println("📧 Email: " + row.get("email"));
+			if (row.containsKey("state")) System.out.println("🏙️ State: " + row.get("state"));
+			if (row.containsKey("country")) System.out.println("🌍 Country: " + row.get("country"));
+			if (row.containsKey("phone")) System.out.println("📞 Phone: " + row.get("phone"));
 		}
-	}
-	
-	/**
-	 * Standalone Java method for testing XML validation and Maven dependency parsing.
-	 */
-	public static void main(String[] args) {
-		// Java 15+ required for text blocks
-		String xmlInput = """
-		<dependencies>
-			<dependency>
-				<groupId>org.hibernate.orm</groupId>
-				<artifactId>hibernate-jcache</artifactId>
-				<version>${hibernate.version}</version>
-			</dependency>
-			<dependency>
-				<groupId>org.ehcache</groupId>
-				<artifactId>ehcache</artifactId>
-				<version>${ehcache3.version}</version>
-				<classifier>jakarta</classifier>
-			</dependency>
-			<dependency>
-				<groupId>org.springdoc</groupId>
-				<artifactId>springdoc-openapi-ui</artifactId>
-				<version>1.7.0</version>
-			</dependency>
-		</dependencies>
-		""";
-
-		
-		XmlValidatorController controller = new XmlValidatorController();
-		System.out.println("✅ Minified XML:\n" + controller.validateXml(xmlInput));
-		
-		System.out.println("\n📦 Extracted Maven Dependencies:");
-		extractDependencies(xmlInput);
-	}
-	
-	/**
-	 * Parse Maven-style <dependency> entries and print structured output.
-	 */
-	public static void extractDependencies(String xmlInput) {
-		try {
-			DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-			DocumentBuilder builder = factory.newDocumentBuilder();
-			Document doc = builder.parse(new ByteArrayInputStream(xmlInput.getBytes()));
-			doc.getDocumentElement().normalize();
-			
-			NodeList dependencies = doc.getElementsByTagName("dependency");
-			for (int i = 0; i < dependencies.getLength(); i++) {
-				Element dep = (Element) dependencies.item(i);
-				String groupId = dep.getElementsByTagName("groupId").item(0).getTextContent();
-				String artifactId = dep.getElementsByTagName("artifactId").item(0).getTextContent();
-				String version = dep.getElementsByTagName("version").item(0).getTextContent();
-				NodeList classifierNode = dep.getElementsByTagName("classifier");
-				String classifier = classifierNode.getLength() > 0 ? classifierNode.item(0).getTextContent() : "";
-				System.out.println(groupId + " : " + artifactId + " : " + version + (classifier.isEmpty() ? "" : " : " + classifier));
-			}
-		} catch (Exception e) {
-			System.err.println("❌ Error parsing dependencies: " + e.getMessage());
-		}
-	}
-}
-```
-
-```java
-package com.github.yash777.myworld.api.online;
-
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
-import io.swagger.v3.oas.annotations.Parameter;
-
-/**
- * 
- * ✅ JSON Validator API
- * 
- * This controller exposes functionality to:
- * 
- * <ul>
- * <li>✔ Validate a raw JSON string dynamically using Jackson</li>
- * <li>📦 Return a compact single-line version of the JSON if it's valid</li>
- * <li>❌ Return a clear, user-friendly error message if invalid (includes line/column info)</li>
- * </ul>
- * 
- * 🔍 Test your JSON online:
- * 
- * <ul>
- * <li><a href="https://jsonlint.com/">JSONLint</a></li>
- * <li><a href="https://jsonformatter.org/">JSON Formatter</a></li>
- * <li><a href="https://codebeautify.org/jsonvalidator">CodeBeautify Validator</a></li>
- * </ul>
- * 
- * 📌 Usage Modes:
- * 
- * <ul>
- * <li>✅ Spring Boot REST endpoint (via <code>@RestController</code>)</li>
- * <li>✅ Standalone Java CLI via <code>main()</code> method</li>
- * </ul>
- * 
- * @author yashwanth
- */
-@RestController
-@RequestMapping("/json")
-public class JsonValidatorController {
-	
-	private final ObjectMapper objectMapper;
-	
-	public JsonValidatorController() {
-		objectMapper = new ObjectMapper();
-		objectMapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-		objectMapper.configure(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
-		objectMapper.setSerializationInclusion(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL);
-	}
-	
-	/**
-	 * Validate JSON and return compact single-line JSON or error message.
-	 *
-	 * @param jsonInput The input JSON string
-	 * @return Compact JSON or error message
-	 */
-	@PostMapping("/validate")
-	public String validateJson(
-			@Parameter(description = "Raw JSON string", example = """
-			{
-				"name": "Yash",
-				"age": 30
-			}
-			""")
-			@RequestParam(required = false)
-			String jsonInput
-			) {
-		try {
-			JsonNode jsonNode = objectMapper.readTree(jsonInput);
-			return objectMapper.writeValueAsString(jsonNode);
-		} catch (JsonProcessingException e) {
-			return "❌ Invalid JSON at line " + e.getLocation().getLineNr()
-					+ ", column " + e.getLocation().getColumnNr()
-					+ ": " + e.getOriginalMessage();
-		}
-	}
-	
-	/**
-	 * Standalone Java main method for testing JSON validation.
-	 */
-	public static void main(String[] args) {
-		JsonValidatorController validator = new JsonValidatorController();
-		
-		// ✅ Valid JSON using text block
-		String validJson = """
-		{
-			"id": 101,
-			"name": "Alice",
-			"dob": "2025-10-04T10:15:30"
-		}
-		""";
-		System.out.println("✅ Valid JSON:\n" + validator.validateJson(validJson));
-		
-		// ❌ Invalid JSON using text block (missing closing brace)
-		String invalidJson = """
-		{
-			"id": 102,
-			"name": "Bob",
-			"dob": "2025-10-04T10:15:30"
-		""";
-		System.out.println("❌ Invalid JSON:\n" + validator.validateJson(invalidJson));
 	}
 }
 ```
