@@ -74,6 +74,69 @@ You can create visual hierarchy (multi-level look) just by naming convention:
 @Tag(name = "Product Module - Categories", description = "Category operations")
 ```
 
+----
+
+> **Prefix Tag Names (Recommended Visual Grouping)   `Only visually nested (not technically)`**
+
+```java
+@Tag(name = "Online Module: XML", description = "XML Validator API")
+@RestController
+@RequestMapping("/xml")
+public class XmlValidatorController { }
+
+@Tag(name = "Online Module: JSON", description = "JSON Validator API")
+@RestController
+@RequestMapping("/json")
+public class JsonValidatorController { }
+
+@Tag(name = "Online Module: Text", description = "Text Validator API")
+@RestController
+@RequestMapping("/text")
+public class TextAnalysisController { }
+```
+Result in Swagger UI
+```
+Online Module: JSON
+Online Module: Text
+Online Module: XML
+```
+You can use `colon (:), dash (-), or arrow (→)` for consistent look.
+
+> **One shared tag on each controller**
+
+You just make sure all controllers share the same `@Tag name and description`, e.g.:
+```java
+@Tag(name = "Online Module", description = "Online Module APIs for JSON, XML, Text")
+@RestController
+@RequestMapping("/json")
+public class JsonValidatorController {
+    // JSON APIs here
+}
+
+@Tag(name = "Online Module", description = "Online Module APIs for JSON, XML, Text")
+@RestController
+@RequestMapping("/text")
+public class TextAnalysisController {
+    // Text APIs here
+}
+
+@Tag(name = "Online Module", description = "Online Module APIs for JSON, XML, Text")
+@RestController
+@RequestMapping("/xml")
+public class XmlValidatorController {
+    // XML APIs here
+}
+```
+Result:
+
+In Swagger/OpenAPI UI, these 3 controllers will be grouped under one tag called "Online Module".
+```
+Online Module
+  ├── XML
+  ├── JSON
+  └── Text
+```
+
 -----
 
 #### ReadyAPI
