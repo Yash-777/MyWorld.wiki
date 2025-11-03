@@ -1,7 +1,16 @@
 
+```
+C:\Softwares\IDE\ideaIC-2025.2.3.win\bin
+idea64.exe
+
+Open Or Import Project
+Slect folder - Maven project
+
+
+```
 ----
 
-#### IntelliJ IDEA
+#### IntelliJ IDEA <sup>[Community Edition](https://download.jetbrains.com/idea/ideaIC-2025.2.3.win.zip)<sup>The IDE for Java and Kotlin enthusiasts</sup></sup>
 
 If you’re looking for IntelliJ IDEA in a way that doesn’t require a formal installer (like a .exe or .dmg), but instead can be extracted from a ZIP or tar.gz and run directly, that is actually possible — and it’s the normal way JetBrains distributes it for Linux and also optionally for Windows/macOS.
 
