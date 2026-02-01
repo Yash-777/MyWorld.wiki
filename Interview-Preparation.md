@@ -19,7 +19,375 @@ Parent pom providing dependency and plugin management for applications built wit
 
 Spring Boot simplifies Spring by providing auto-configuration, embedded servers, and faster application setup.
 
-#### [Using the @SpringBootApplication Annotation](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html) 
+----
+
+#### Spring Framework
+
+Bean: All the objects created by spring container and stores/manages by IOC is called `Spring Bean`
+
+<details>
+  <summary>What are different types of containers in Spring?</summary>
+
+There are basically two types of IOC Containers in Spring:
+ 1. **BeanFactory Container**: BeanFactory is like a factory class that contains a collection of beans. It instantiates the bean whenever asked for by clients.
+ 2. **ApplicationContext Container**: The ApplicationContext interface is built on top of the BeanFactory interface.
+
+</details>
+
+<details>
+  <summary>What are the bean scopes in Spring?</summary>
+
+----
+
+There are five types of spring bean scopes:
+
+ * **singleton** - only one instance of the spring bean will be created for the spring container. This is the default spring bean scope. While using this scope, make sure bean doesn’t have shared instance variables otherwise it might lead to data inconsistency issues.
+ * **prototype** – A new instance will be created every time the bean is requested from the spring container.
+ * **request** – This is same as prototype scope, however it’s meant to be used for web applications. A new instance of the bean will be created for each HTTP request.
+ * **session** – A new bean will be created for each HTTP session by the container.
+ * **global-session** – This is used to create global session beans for Portlet applications.
+
+> Spring IoC bean scopes (object creation):
+ * **Singleton**: Only one bean instance per Spring container. `bean.getBean()` called by T1 and T2 returns the same object.
+ * **Prototype**: A new bean instance is created for each request. `bean.getBean()` called by T1 and T2 returns different objects.
+
+----
+
+</details>
+
+> 🌱 [Spring Bean Lifecycle](https://javabeginnerstutorial.com/spring-framework-tutorial/java-spring-bean-lifecycle/)
+Spring beans are instantiated and managed by the Spring IoC container. Beans are created by providing bean configuration metadata to the container. This configuration metadata can be provided using XML, annotations, or Java-based configuration.
+
+<details><summary><code>Create → Inject → Aware → Before → Init → After → Use → Destroy</code></summary>
+
+<table>
+  <tr>
+    <th>Spring Bean Lifecycle 🔹 Bean Creation & Initialization Phase</th>
+    <th>👇 diagram-style explanation</th>
+  </tr>
+
+  <tr>
+    <td>
+ <p><strong>1. Read Configuration Metadata:</strong> IoC container identifies the bean definition from XML, Java config, or annotations.</p>
+
+<p><strong>2. Bean Instantiation:</strong> The bean object is created using reflection.</p>
+
+<p><strong>3. Dependency Injection:</strong> Properties are populated via <code>@Autowired</code>, <code>@Value</code>, setter injection, or constructor injection.</p>
+
+<p><strong>4. Aware Interfaces Callbacks (if implemented):</strong></p>
+<ul>
+  <li><code>setBeanName()</code> → BeanNameAware</li>
+  <li><code>setBeanClassLoader()</code> → BeanClassLoaderAware</li>
+  <li><code>setBeanFactory()</code> → BeanFactoryAware</li>
+</ul>
+
+<p><strong>5. ApplicationContext-Specific Aware Callbacks:</strong></p>
+<ul>
+  <li><code>setResourceLoader()</code> → ResourceLoaderAware</li>
+  <li><code>setApplicationEventPublisher()</code> → ApplicationEventPublisherAware</li>
+  <li><code>setMessageSource()</code> → MessageSourceAware</li>
+  <li><code>setApplicationContext()</code> → ApplicationContextAware</li>
+  <li><code>setServletContext()</code> → ServletContextAware (web apps only)</li>
+</ul>
+
+<p><strong>6. BeanPostProcessor – Before Initialization:</strong> <code>postProcessBeforeInitialization()</code></p>
+
+<p><strong>7. Initialization Callbacks:</strong> <code>@PostConstruct</code>, <code>afterPropertiesSet()</code> → InitializingBean, and custom <code>init-method</code> if defined.</p>
+
+<p><strong>8. BeanPostProcessor – After Initialization:</strong> <code>postProcessAfterInitialization()</code></p>
+
+<p><strong>9. Bean is Ready to Use:</strong> ApplicationContext is fully initialized, and the bean is ready for use.</p>
+
+<p><strong>🔹 Bean Destruction Phase (Container Shutdown):</strong></p>
+
+<p>Executed only for singleton beans:</p>
+<ul>
+  <li><code>@PreDestroy</code></li>
+  <li><code>destroy()</code> → DisposableBean</li>
+  <li>Custom <code>destroy-method</code> (if defined)</li>
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+┌─────────────────────────────┐
+│ 1. Read Bean Configuration  │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 2. Bean Instantiation       │
+│   (new / reflection)        │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 3. Dependency Injection     │
+│   (@Autowired, @Value)      │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 4. Aware Interfaces         │
+│   BeanNameAware             │
+│   BeanFactoryAware          │
+│   ApplicationContextAware   │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 5. BeanPostProcessor        │
+│   beforeInitialization()    │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 6. Initialization           │
+│   @PostConstruct            │
+│   afterPropertiesSet()      │
+│   custom init-method        │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 7. BeanPostProcessor        │
+│   afterInitialization()     │
+└──────────────┬──────────────┘
+               ↓
+┌─────────────────────────────┐
+│ 8. Bean Ready to Use        │
+└──────────────┬──────────────┘
+               ↓
+        (Container Shutdown)
+               ↓
+┌─────────────────────────────┐
+│ 9. Destruction Phase        │
+│   @PreDestroy               │
+│   DisposableBean.destroy()  │
+│   custom destroy-method     │
+└─────────────────────────────┘
+      </pre>
+    </td>
+  </tr>
+</table>
+
+<details><summary>Single Java class that demonstrates all 8 stages of the Spring Bean Lifecycle</summary>
+
+```java
+package com.example.lifecycle;
+
+import jakarta.annotation.*;
+import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.*;
+import org.springframework.context.*;
+import org.springframework.stereotype.Component;
+
+@lombok.extern.slf4j.Slf4j @Component
+public class BeanLifecycleDemo implements 
+        BeanNameAware, BeanFactoryAware, ApplicationContextAware, 
+        InitializingBean, DisposableBean, SmartInitializingSingleton {
+
+   {
+      // Why Not Use Instance Block?
+      // This runs immediately after constructor call, BEFORE dependencies are injected.
+   }
+
+    public BeanLifecycleDemo() {
+        log.info("1️⃣ Constructor called — Bean instance created");
+    }
+    @Override
+    public void setBeanName(String name) {
+        log.info("2️⃣ BeanNameAware — Bean name set: {}", name);
+    }
+    @Override
+    public void setBeanFactory(BeanFactory beanFactory) throws BeansException {
+        log.info("3️⃣ BeanFactoryAware — BeanFactory injected");
+    }
+    @Override
+    public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
+        log.info("4️⃣ ApplicationContextAware — ApplicationContext injected");
+    }
+    @PostConstruct
+    public void postConstruct() {
+        log.info("5️⃣ @PostConstruct — Bean fully constructed and dependencies injected");
+    }
+    @Override
+    public void afterPropertiesSet() throws Exception {
+        log.info("6️⃣ InitializingBean — afterPropertiesSet() called");
+    }
+    @Override
+    public void afterSingletonsInstantiated() {
+        log.info("7️⃣ SmartInitializingSingleton — All singleton beans are now instantiated");
+    }
+
+    @PreDestroy
+    public void preDestroy() {
+        log.info("8️⃣ @PreDestroy — Pre-destroy method called before bean is destroyed");
+    }
+    @Override
+    public void destroy() throws Exception {
+        log.info("8️⃣ DisposableBean — destroy() method called during shutdown");
+    }
+}
+```
+
+</details>
+</details>
+
+----
+
+<details>
+  <summary>What is <b>Spring Boot Starter Parent</b>?</summary>
+
+In a typical Spring Boot project, spring-boot-starter-parent is used as the parent POM.
+It provides sensible defaults for dependency versions, plugin management, and build configuration, allowing you to avoid repetitive manual setup.
+
+Using a parent POM enables centralized management across one or more child projects, including:
+ * **Configuration** – Java version and other project-wide properties
+ * **Dependency Management** – Consistent, centralized versions for dependencies
+ * **Default Plugin Configuration** – Preconfigured settings for commonly used Maven plugins
+
+This helps ensure consistency, reduces boilerplate, and minimizes version conflicts across projects.
+
+```xml
+<properties>
+    <java.version>17</java.version>
+    <resource.delimiter>@</resource.delimiter>
+    <maven.compiler.release>${java.version}</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    <spring-boot.run.main-class>${start-class}</spring-boot.run.main-class>
+</properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+
+<plugin>
+<groupId>org.apache.maven.plugins</groupId>
+<artifactId>maven-jar-plugin</artifactId>
+<configuration>
+    <archive>
+        <manifest>
+            <mainClass>${start-class}</mainClass>
+            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+        </manifest>
+    </archive>
+</configuration>
+</plugin>
+<plugin>
+<groupId>org.apache.maven.plugins</groupId>
+<artifactId>maven-war-plugin</artifactId>
+<configuration>
+    <archive>
+        <manifest>
+            <mainClass>${start-class}</mainClass>
+            <addDefaultImplementationEntries>true</addDefaultImplementationEntries>
+        </manifest>
+    </archive>
+</configuration>
+</plugin>
+```
+What’s happening here?
+ * **No Java version specified** → inherited
+ * **No dependency versions** → managed by Spring Boot 
+   <br/>Spring Boot ensures tested, compatible versions. [`Spring Framework`, `Jackson`, `Tomcat`, `Hibernate`, `Logging (Logback, SLF4J)`]
+ * **No plugin config** → auto-configured [`maven-compiler-plugin`, `maven-failsafe-plugin`, `maven-jar-plugin`, `maven-war-plugin`]
+   <br/> So this works without extra setup: [`mvn spring-boot:run`, `mvn package`]
+
+
+That’s the magic ✨
+
+</details>
+
+<details>
+  <summary>What is the purpose of <b>Spring Boot DevTools</b>, and how does it help developers?</summary>
+
+Spring Boot DevTools improves developer productivity by enabling automatic application restart and live reload. With DevTools, changes in code or resources are reflected immediately without manually restarting the server.
+
+Maven Dependency:
+```xml
+<!-- Boot LOG:
+OptionalLiveReloadServer       : LiveReload server is running on port 35729
+LocalDevToolsAutoConfiguration$RestartingClassPathChangeChangedEventListener - Restarting due to 1 class path change (0 additions, 0 deletions, 1 modification)
+ -->
+<dependency>
+	<groupId>org.springframework.boot</groupId>
+	<artifactId>spring-boot-devtools</artifactId>
+	<scope>runtime</scope>
+	<optional>true</optional>
+</dependency>
+```
+```java
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnInitializedRestarter
+@EnableConfigurationProperties(DevToolsProperties.class)
+public class LocalDevToolsAutoConfiguration {
+   // Local LiveReload configuration.
+   @Configuration(proxyBeanMethods = false)
+   @ConditionalOnProperty(prefix = "spring.devtools.livereload", name = "enabled", matchIfMissing = true)
+   static class LiveReloadConfiguration {
+
+   }
+
+   // Local Restart Configuration.
+   @Lazy(false)
+   @Configuration(proxyBeanMethods = false)
+   @ConditionalOnProperty(prefix = "spring.devtools.restart", name = "enabled", matchIfMissing = true)
+   static class RestartConfiguration {
+
+   }
+}
+```
+
+DevTools watches for `changes` → `restarts the IoC container` → all beans (auto-configured or custom) are reloaded without manual server restart.
+
+> Adding the `spring-boot-devtools` dependency enables automatic restart of the embedded Tomcat on classpath changes, during which **Spring Boot auto-configuration re-runs and the IoC container recreates all beans.**
+
+Adding the `spring-boot-devtools` dependency does not allow you to exclude auto-configuration defined in the main method. DevTools only restarts the application context; it does not change or bypass **@SpringBootApplication** or **@EnableAutoConfiguration** behavior.
+
+> DevTools restarts recreate the ApplicationContext, so auto-configuration always executes again.
+
+```java
+[ Code / Classpath Change ]
+            │
+            ▼
+ ┌──────────────────────────┐
+ │ Spring Boot DevTools     │
+ │ - Detects change         │
+ │ - Triggers restart       │
+ └────────────┬─────────────┘
+              ▼
+ ┌──────────────────────────┐
+ │ JVM Restart (partial)    │
+ │ - ApplicationContext     │
+ │   is closed              │
+ └────────────┬─────────────┘
+              ▼
+ ┌──────────────────────────┐
+ │ @SpringBootApplication   │
+ │ (includes                │
+ │  @EnableAutoConfiguration)│
+ └────────────┬─────────────┘
+              ▼
+ ┌──────────────────────────┐
+ │ Auto-Configuration Runs  │
+ │ - Conditions re-evaluated│
+ │ - Beans re-created       │
+ └────────────┬─────────────┘
+              ▼
+ ┌──────────────────────────┐
+ │ IoC Container Ready      │
+ │ - Embedded Tomcat starts │
+ │ - Beans available        │
+ └──────────────────────────┘
+```
+🔑 Key Explanation (Short & Clear)
+ * DevTools does not keep the same ApplicationContext
+ * It closes and recreates the context on every restart
+ * Since @SpringBootApplication includes @EnableAutoConfiguration, auto-configuration always runs again
+ * All conditional checks (@ConditionalOnClass, @ConditionalOnBean, etc.) are re-evaluated
+
+</details>
+
+
+#### SpringBoot - [Using the @SpringBootApplication Annotation](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html) 
 
 **@SpringBootApplication** annotation serves as the entry point for an application : This is a convenience annotation that is equivalent to declaring **@SpringBootConfiguration**, **@EnableAutoConfiguration**, and **@ComponentScan**. It enables `auto-configuration`, `component scanning`, and `Java-based configuration` in a single annotation.
 
@@ -109,6 +477,12 @@ public class MyApplication {
      */
     public static void main(String[] args) {
         SpringApplication.run(MyApplication.class, args);
+        
+        String[] beanNames = ctx.getBeanDefinitionNames();
+        Arrays.sort(beanNames);
+        for (String beanName : beanNames) {
+            System.out.println(beanName);
+        }
     }
 }
       </pre>
@@ -185,6 +559,7 @@ If you need to find out what **auto-configuration** is currently being applied, 
 
 <details><summary>DataSourceAutoConfiguration Code</summary>
 
+```java
 @SuppressWarnings("deprecation")
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass({ DataSource.class, EmbeddedDatabaseType.class })
@@ -213,7 +588,26 @@ public class DataSourceProperties implements BeanClassLoaderAware, InitializingB
 	private String username;
 	private String password;
 }
+```
 
 </details>
 
+> [Disabling Specific Auto-configuration Classes](https://docs.spring.io/spring-boot/reference/using/auto-configuration.html#using.auto-configuration.disabling-specific): If you find that specific auto-configuration classes that you do not want are being applied, you can use the exclude attribute of [@SpringBootApplication](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html) to disable them, as shown in the following example:
+```java
+// 1. Exclude in @SpringBootApplication (main class)
+@SpringBootApplication(exclude = { DataSourceAutoConfiguration.class })
+
+// 2. Exclude using @EnableAutoConfiguration
+@EnableAutoConfiguration(exclude = DataSourceAutoConfiguration.class)
+
+// 3. Exclude via application.properties
+spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+```
+If the class is not on the classpath, you can use the excludeName attribute of the annotation and specify the fully qualified name instead. If you prefer to use [@EnableAutoConfiguration](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html) rather than [@SpringBootApplication](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html), exclude and excludeName are also available. Finally, you can also control the list of auto-configuration classes to exclude by using the spring.autoconfigure.exclude property.
+
+
 -----
+
+
+----
+
