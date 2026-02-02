@@ -3,15 +3,42 @@
 
 > Enabling `@AspectJ` Support with Java configuration
 
-To enable `@AspectJ` support with Java `@Configuration` add the `@EnableAspectJAutoProxy` annotation:
+> [!IMPORTANT]
+> 📌 **`@EnableAutoConfiguration`** reacts mainly to Spring Boot starters, not plain Spring libraries.
 
-```java
+<table>
+  <tr>
+    <th><code>spring-boot-starter-aop</code> Spring Boot (Recommended)</th>
+    <th>Adding <code>spring-aspects</code> only provides AOP APIs: <br/><code>@EnableAspectJAutoProxy </code> is required to activate proxy-based AOP.</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="xml">
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-aop&lt;/artifactId&gt;
+&lt;/dependency&gt;
+      </pre>
+👉 Auto-configures AOP (no annotation needed)
+    </td>
+    <td>
+To enable <code>@AspectJ</code> support with Java <code>@Configuration</code> add the <code>@EnableAspectJAutoProxy</code> annotation
+      <pre lang="xml">
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-aspects&lt;/artifactId&gt;
+&lt;/dependency&gt;
+      </pre>
+      <pre lang="java">
 @Configuration
 @EnableAspectJAutoProxy
-public class AppConfig {
-
-}
-```
+public class AppConfig { }
+      </pre>
+👉 Required to enable AOP
+    </td>
+  </tr>
+</table>
 
 
 Aspect Oriented Programming (AOP) is a programming paradigm that enables the separation of **cross-cutting concerns**, or **aspects**, from the primary business logic in your code. This approach allows for the modularization of behaviors that span multiple classes, methods, or functions.
