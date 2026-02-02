@@ -1,6 +1,103 @@
+#### [URL](https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_URL), HTTP Request Response <sup>[wiki](https://github.com/Yash-777/SteamingServlet/wiki/HTTP-Request-Response)</sup>
 
+<table style="width:100%; table-layout:fixed;">
+  <colgroup>
+    <col style="width:50%">
+    <col style="width:50%">
+  </colgroup>
+  <tr>
+    <th>Uniform Resource Locators (URLs)</th>
+    <th>The Hypertext Transfer Protocol (HTTP) is designed to enable <br/>communications between <b>clients and servers</b></code></th>
+  </tr>
+
+  <tr>
+    <td>
+<p>A URL (Uniform Resource Locator) is the address of a unique resource on the internet. It is one of the key mechanisms used by browsers to retrieve published resources, such as HTML pages, CSS documents, images, and so on.
+</p>
+
+<img alt="image" src="https://github.com/user-attachments/assets/060e0a4d-e9f0-432d-83f5-7fcb67a25328" />
+<br/>
+<img alt="image" src="https://user-images.githubusercontent.com/17373064/222678978-a0372fcb-7841-408f-aac5-ad7161dea161.png" />
+
+The [Web Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API) extends the Window object with two new properties — `Window.sessionStorage` and `Window.localStorage`. — invoking one of these will create an instance of the Storage object, through which data items can be set, retrieved, and removed. A different Storage object is used for the [`sessionStorage and localStorage` for each origin (domain)](https://stackoverflow.com/a/49323105/5081877).
+
+[Document.cookie](https://stackoverflow.com/a/59051024/5081877) The Document property cookie lets you read and write cookies associated with the document. It serves as a getter and setter for the actual values of the cookies.
+      <pre lang="javascript">
+localStorage.setItem('colorSetting', '#a4509b');
+
+document.cookie = "yummy_cookie=choco";
+    </pre>
+    </td>
+    <td><p>
+The HTTP/1.0 specification defined the GET, HEAD and POST methods and the HTTP/1.1 specification added five new methods: OPTIONS, PUT, DELETE, TRACE and CONNECT.
+<br/>
+HTTP response status codes indicate whether a specific HTTP request has been successfully completed. Responses are grouped in five classes:</p>
+      <pre lang="xml">
+
+ * [Informational responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#information_responses) (100 – 199)
+ * [Successful responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#successful_responses) (200 – 299)
+ * [Redirection messages](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#redirection_messages) (300 – 399)
+ * [Client error responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#client_error_responses) (400 – 499)
+ * [Server error responses](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses) (500 – 599)
+      </pre>
+
+👉 Example
+      <pre lang="java">
+@RequestMapping(value = "/user/{id}", method = RequestMethod.GET)
+public ResponseEntity<User> getUser(@PathVariable Long id) {
+    return Optional
+            .ofNullable( userRepository.findOne(id) )
+            .map( user -> ResponseEntity.ok().body(user) )          //200 OK
+            .orElseGet( () -> ResponseEntity.notFound().build() );  //404 Not found
+}
+      </pre>
+    </td>
+  </tr>
+</table>
+
+> **HTTP Request & Response (Object Marshalling, unmarshalling)?**
+In HTTP communication, marshalling converts Java objects to JSON/XML for requests, and unmarshalling converts responses back to Java objects.
+
+> **Is marshalling the same as serialization?** Serialization is Java-specific; marshalling is broader and used in HTTP, REST, and RPC.
+
+#### Servlet API `servlet-api.jar`
+
+**Servlet lifecycle methods** (`init, service, destroy, getservletconfig, getservlet`)
+
+```java
+public abstract interface Servlet {
+  public abstract void init(ServletConfig paramServletConfig) throws ServletException;
+  public abstract ServletConfig getServletConfig();
+  public abstract void service(ServletRequest paramServletRequest, ServletResponse paramServletResponse)
+    throws ServletException, IOException;
+  public abstract String getServletInfo();
+  public abstract void destroy();
+}
+```
+
+> By default, a **web server** (or servlet container) creates only one instance of a servlet. When multiple requests arrive for that servlet, each request is processed by a separate thread. <br/>These threads are managed by a thread pool provided by the servlet container (for example, Tomcat).
+
+> Call we call **`destroy() inside service()`** « What will happen?   **Yes**, we can call **destroy()** from the **service()** « It will execute the code inside **destroy()** method, but it will not dispose the servlet object. **Servlet get instantiated, disposed by the container.**
+
+> The servlet container creates a ServletRequest & ServletResponse objects and passes both as an arguments to the servlet's service method.
+> * To send binary data in a MIME body response, use the ServletOutputStream returned by getOutputStream.
+> * To send character data, use the PrintWriter object returned by getWriter.
+
+---
 
 #### Spring Framework & Spring Boot
+
+
+**DispatcherServlet** is a Spring Framework component, not part of the standard Servlet API.
+It acts as the front controller in a Spring web application, meaning all incoming HTTP requests first go to the DispatcherServlet.
+
+Using the Servlet API, the DispatcherServlet receives requests from the web container (like Tomcat) and then applies Spring’s web features to process them. It is responsible for:
+ * Mapping URLs to controller methods
+ * Invoking the correct handler (@Controller, @RestController)
+ * Performing data binding and validation
+ * Handling exceptions centrally
+ * Resolving views and generating responses
+
 
 **Spring Framework**: A massive, powerful toolbox (framework) used to build Java applications. It provides features like **Dependency Injection (DI)** and **Inversion of Control (IoC)**, but it requires you to set everything up manually.
 
@@ -25,17 +122,134 @@ Spring Boot simplifies Spring by providing auto-configuration, embedded servers,
 
 Bean: All the objects created by spring container and stores/manages by IOC is called `Spring Bean`
 
+> What is IoC (Inversion of Control)?
+
+Inversion of Control is a **design principle** where the control of object creation and dependency management is shifted from the program to a **container/framework**.
+
+👉 Instead of creating objects manually, Spring handles object creation and lifecycle. We only provide configuration information to Spring about how an object should be created and managed.
+ * If a bean has dependencies, Spring ensures those dependencies are created and injected first using **@Autowired**.
+ * If the dependency is marked as **@Lazy**, Spring injects a proxy and creates the actual object only when it is first used.
+
 <details>
-  <summary>What are different types of containers in Spring?</summary>
+  <summary>What are different types of containers in Spring? <code>BeanFactory, ApplicationContext (@Autowired vs @Lazy)</code></summary>
+
+What is the IoC Container?
+
+The IoC container is the core of the Spring Framework. The Spring IoC container is responsible for creating, configuring, and managing the lifecycle of application objects, while injecting their dependencies to promote loose coupling.
+It is responsible for:
+ *  Read configuration (XML / annotations / Java config)
+ *  Create beans
+ *  Resolve dependencies
+ *  Inject dependencies
+ *  Manage lifecycle
+
+<table>
+  <tr>
+    <th>Without IoC (tight coupling)</th>
+    <th>With IoC (loose coupling)</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+class Car {
+    Engine engine = new Engine(); // tightly coupled
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+class Car {
+    Engine engine;
+    @Autowored // IOC Creates and Inject dependencies
+    Car(Engine engine) {
+        this.engine = engine;
+    }
+}
+      </pre>
+    </td>
+  </tr>
+</table>
 
 There are basically two types of IOC Containers in Spring:
  1. **BeanFactory Container**: BeanFactory is like a factory class that contains a collection of beans. It instantiates the bean whenever asked for by clients.
  2. **ApplicationContext Container**: The ApplicationContext interface is built on top of the BeanFactory interface.
 
+@Autowired and @Lazy are features of the ApplicationContext, not plain BeanFactory.
+
+ * BeanFactory is the basic IoC container
+ * ApplicationContext is a more advanced container built on top of BeanFactory
+ * Annotation-based dependency injection (like **`@Autowired, @Lazy, @Component`**, etc.) is fully supported by **ApplicationContext**
+ 
+> @Autowired and @Lazy are not features of the core BeanFactory. They are supported by the ApplicationContext, which extends BeanFactory and provides annotation processing via BeanPostProcessors.
+ 
+<table>
+  <tr>
+    <th>Eagerly injected using <code>@Autowired</code></th>
+    <th>Lazily initialized using <code>@Autowired @Lazy</code>, where Spring injects a proxy and creates the actual bean only when it is accessed</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul><b>How @Autowired works (internally)<b>
+<li>Handled by: AutowiredAnnotationBeanPostProcessor
+<li>Runs after bean creation
+<li>Injects dependencies automatically
+This post-processor is auto-registered by ApplicationContext, not by BeanFactory.
+</ul>
+Required dependencies are created first and injected automatically using <code>@Autowired</code>
+      <pre lang="java">
+class Car {
+    Engine engine = new Engine(); // tightly coupled
+}
+      </pre>
+    </td>
+    <td>
+<ul><b>How @Lazy works</b>
+<li>Tells the container when to initialize the bean
+<li>With ApplicationContext:
+<ol>
+<li>Default = eager initialization
+<li><b>@Lazy</b> = initialize only when requested
+</ol>
+Again, processed by the ApplicationContext infrastructure.
+</ul>
+<ul>If <code>@Lazy</code> is used along with <code>@Autowired</code>, the dependency is not created immediately
+<li>A proxy object is injected instead
+<li>The actual dependency is created and injected only when it is first needed
+</ul>
+      <pre lang="java">
+class Car {
+    Engine engine;
+    @Autowored // IOC Creates and Inject dependencies
+    Car(Engine engine) {
+        this.engine = engine;
+    }
+}
+      </pre>
+    </td>
+  </tr>
+</table>
+
+```java
+@Component
+class A {
+  @Autowired
+  B b;   // created before A
+}
+
+@Component
+class C {
+  @Autowired @Lazy
+  A a;   // proxy injected, real A created when used
+}
+```
+
 </details>
 
+
 <details>
-  <summary>What are the bean scopes in Spring?</summary>
+  <summary>What are the bean scopes in Spring? <code>singleton, prototype, request, session, global-session</code></summary>
 
 ----
 
@@ -50,6 +264,19 @@ There are five types of spring bean scopes:
 > Spring IoC bean scopes (object creation):
  * **Singleton**: Only one bean instance per Spring container. `bean.getBean()` called by T1 and T2 returns the same object.
  * **Prototype**: A new bean instance is created for each request. `bean.getBean()` called by T1 and T2 returns different objects.
+
+Common IoC Annotations
+
+Annotation | Purpose
+-- | --
+`@Component` | Marks a class as a Spring bean
+`@Service` | Business logic layer
+`@Repository` | Data access layer
+`@Controller` / `@RestController` | Web layer
+`@Autowired` | Inject dependencies
+`@Configuration` | Configuration class
+`@Bean` | Defines a bean
+
 
 ----
 
@@ -527,7 +754,7 @@ public class MyApplicationWarDeployment extends SpringBootServletInitializer imp
 
 ----
 
-> What is @EnableAutoConfiguration?
+> What is `@EnableAutoConfiguration?`
 
 <table>
   <tr>
@@ -557,7 +784,37 @@ DataSource myDataSource() { ... }
 
 If you need to find out what **auto-configuration** is currently being applied, and why, start your application with the `--debug` switch. Doing so enables debug logs for a selection of core loggers and logs a conditions report to the console.
 
-<details><summary>DataSourceAutoConfiguration Code</summary>
+<details><summary><b>@EnableAutoConfiguration</b> loads auto-config classes from metadata : DataSourceAutoConfiguration.class</summary>
+
+**`@EnableAutoConfiguration`** loads auto-config classes from metadata
+
+Depending on Spring Boot version:
+ * `Spring Boot ≤ 2.x` → `META-INF/spring.factories`
+ * `Spring Boot ≥ 3.x` → `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`
+
+📌 DataSourceAutoConfiguration is listed in this file : **`spring-boot-autoconfigure-2.7.18.jar`**
+
+`META-INF/spring.factories`  → That is what `@EnableAutoConfiguration` reads.
+```properties
+# Auto Configure
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,\
+```
+
+`META-INF/spring-autoconfigure-metadata.properties`
+```properteis
+org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration=
+org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration.AutoConfigureBefore=org.springframework.boot.autoconfigure.sql.init.SqlInitializationAutoConfiguration
+org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration.ConditionalOnClass=javax.sql.DataSource,org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Dbcp2=
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Dbcp2.ConditionalOnClass=org.apache.commons.dbcp2.BasicDataSource
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Hikari=
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Hikari.ConditionalOnClass=com.zaxxer.hikari.HikariDataSource
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$OracleUcp=
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$OracleUcp.ConditionalOnClass=oracle.jdbc.OracleConnection,oracle.ucp.jdbc.PoolDataSourceImpl
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Tomcat=
+org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Tomcat.ConditionalOnClass=org.apache.tomcat.jdbc.pool.DataSource
+```
 
 ```java
 @SuppressWarnings("deprecation")
@@ -605,8 +862,135 @@ spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSou
 ```
 If the class is not on the classpath, you can use the excludeName attribute of the annotation and specify the fully qualified name instead. If you prefer to use [@EnableAutoConfiguration](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html) rather than [@SpringBootApplication](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html), exclude and excludeName are also available. Finally, you can also control the list of auto-configuration classes to exclude by using the spring.autoconfigure.exclude property.
 
-
 -----
+
+#### Spring Boot Actuator <sup>[wiki](https://github.com/Yash-777/MyWorld/wiki/Spring-Boot-Actuator:-Production%E2%80%90ready-features)</sup>
+
+Spring Boot Actuator provides **`production-ready endpoints`** to _**monitor and manage** the health, metrics, and behavior of a running Spring Boot application._ 
+
+>  `Actuator = Monitor + Manage`
+```java
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-actuator</artifactId>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-web</artifactId> <!-- Required for HTTP exposure -->
+</dependency>
+```
+
+<details> <summary>Common Actuator Endpoints and Its details, Why Actuator Can Be a Security Risk</summary>
+
+Endpoint | Purpose
+-- | --
+`/actuator/health` | Application health (UP / DOWN)
+`/actuator/info` | App information
+`/actuator/metrics` | Performance metrics
+`/actuator/env` | Environment properties
+`/actuator/beans` | All Spring beans
+
+Request : `http://localhost:8080/actuator/health`
+Response: `{    "status": "UP"   }`
+
+> Why Actuator is Important
+
+ * Used in production monitoring
+ * Integrates with monitoring tools (Prometheus, Grafana)
+ * Helps DevOps and support teams
+ * Useful for microservices health checks
+
+
+> Why Actuator Can Be a Security Risk
+
+Spring Boot Actuator exposes internal application details.<br/>
+If these endpoints are publicly accessible, attackers can gain sensitive information or even control parts of the application.
+
+Spring Boot is secure by default:
+ * Only `/health` and `/info` are exposed over HTTP
+ * Other endpoints are disabled or protected
+ * `/shutdown` is disabled by default
+
+Best Practices to Secure Actuator 🔐: Actuator endpoints can expose sensitive application data, so they must be restricted, secured, or disabled to prevent unauthorized access in production.
+
+```properties
+# Expose Only What You Need
+management.endpoints.web.exposure.include=health,info
+
+# Use Separate Port (Recommended)
+management.server.port=9090
+
+# Require authentication, Restrict access to admin roles only
+management.endpoint.health.show-details=when_authorized
+
+# Disable Dangerous Endpoints
+management.endpoint.shutdown.enabled=false
+```
+
+Actuator Endpoint | Information Exposed | Security Risk
+-- | -- | --
+`/actuator/env` | Environment variables, config values | Leaks secrets like DB URLs, usernames, API keys
+`/actuator/beans` | All Spring bean definitions | Reveals internal application structure
+`/actuator/threaddump` | Thread execution details | Helps attackers analyze system behavior
+`/actuator/heapdump` | JVM memory snapshot | Memory data leak, may expose sensitive data
+`/actuator/shutdown` | Application control | Can stop the application remotely
+`/actuator/mappings` | All request mappings | Reveals all available APIs
+
+</details>
+
+----
+
+#### Spring AOP <sup>[wiki](https://github.com/Yash-777/MyWorld/wiki/Spring-%E2%80%90-Aspect%E2%80%90Oriented-Programming-(AOP))</sup>
+
+Spring AOP (Aspect-Oriented Programming) allows you to modularize **`cross-cutting concerns`**—like logging, security, or transactions—separately from your core business logic. 
+
+> Spring AOP applies **`cross-cutting logic to methods using proxies at runtime`**. 👉 It adds extra behavior to methods without changing the actual code.
+
+> [!IMPORTANT]
+> 📌 **`@EnableAutoConfiguration`** reacts mainly to Spring Boot starters, not plain Spring libraries.
+
+<table>
+  <tr>
+    <th><code>spring-boot-starter-aop</code> Spring Boot (Recommended)</th>
+    <th>Adding <code>spring-aspects</code> only provides AOP APIs: <br/><code>@EnableAspectJAutoProxy </code> is required to activate proxy-based AOP.</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="xml">
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-boot-starter-aop&lt;/artifactId&gt;
+&lt;/dependency&gt;
+      </pre>
+👉 Auto-configures AOP (no annotation needed)
+    </td>
+    <td>
+To enable <code>@AspectJ</code> support with Java <code>@Configuration</code> add the <code>@EnableAspectJAutoProxy</code> annotation
+      <pre lang="xml">
+&lt;dependency&gt;
+  &lt;groupId&gt;org.springframework&lt;/groupId&gt;
+  &lt;artifactId&gt;spring-aspects&lt;/artifactId&gt;
+&lt;/dependency&gt;
+      </pre>
+      <pre lang="java">
+@Configuration
+@EnableAspectJAutoProxy
+public class AppConfig { }
+      </pre>
+👉 Required to enable AOP
+    </td>
+  </tr>
+</table>
+
+> Key components of Aspect-Oriented Programming (AOP):
+
+Concept | Code Representation | Explanation
+-- | -- | --
+Aspect | `@Aspect` on LoggingAspect class | A class that encapsulates advices and pointcuts (cross-cutting logic)
+Join Point | `Parameter JoinPoint` joinPoint in advice methods | A point in execution like `method call` or `exception throw`
+Pointcut | `@Pointcut("execution(...)")` | An expression that matches join points
+Advice | `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around` | The actual code executed at the matched join point
 
 
 ----
