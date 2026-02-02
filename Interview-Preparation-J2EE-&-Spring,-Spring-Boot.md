@@ -83,6 +83,7 @@ public abstract interface Servlet {
 > * To send binary data in a MIME body response, use the ServletOutputStream returned by getOutputStream.
 > * To send character data, use the PrintWriter object returned by getWriter.
 
+
 ---
 
 #### Spring Framework & Spring Boot
@@ -862,7 +863,226 @@ spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSou
 ```
 If the class is not on the classpath, you can use the excludeName attribute of the annotation and specify the fully qualified name instead. If you prefer to use [@EnableAutoConfiguration](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/EnableAutoConfiguration.html) rather than [@SpringBootApplication](https://docs.spring.io/spring-boot/4.0.2/api/java/org/springframework/boot/autoconfigure/SpringBootApplication.html), exclude and excludeName are also available. Finally, you can also control the list of auto-configuration classes to exclude by using the spring.autoconfigure.exclude property.
 
+---
+
+Both **JAX-RS** and **Spring REST** support `path and query parameters`; **JAX-RS** uses `@PathParam` and `@QueryParam`, while **Spring** uses `@PathVariable` and `@RequestParam`, with similar URL semantics but different frameworks.
+
+<table>
+  <tr>
+    <th>JAX-RS (Jersey) → Java EE / Jakarta EE standard</th>
+    <th>Spring REST → Spring Framework</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+package javax.ws.rs.*;
+@GET
+@Path("/orders/{id}")
+public String getOrder(
+        @PathParam("id") String id,
+        @QueryParam("queryParamName") int i) {
+    return "Order ID: " + id;
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+package org.springframework.web.bind.annotation.*;
+@GetMapping("/orders/{id}")
+public String getOrder(
+        @PathVariable String id,
+        @RequestParam("queryParamName") int i) {
+    return "Order ID: " + id;
+}
+      </pre>
+    </td>
+  </tr>
+</table>
+
 -----
+
+<table>
+  <tr>
+    <th>Bean Ambiguity</th>
+    <th>
+      <code>@Primary</code><br/>
+      Applied on a bean definition (default bean)
+    </th>
+    <th>
+      <code>@Qualifier</code><br/>
+      Applied at the injection point (explicit bean selection)
+    </th>
+  </tr>
+  <tr>
+    <td>
+When multiple beans of the same type exist and Spring tries to inject by type, it cannot decide which one to choose.
+      <pre lang="java">
+@Component
+class PaypalService implements PaymentService {}
+
+@Component
+class StripeService implements PaymentService {}
+
+@Autowired
+private PaymentService paymentService;
+// ❌ NoUniqueBeanDefinitionException: expected single matching bean but found 2
+      </pre>
+    </td>
+    <td>
+Marks one bean as the default choice when multiple beans of the same type exist.
+      <pre lang="java">
+@Component
+@Primary
+class PaypalService implements PaymentService {}
+
+@Component
+class StripeService implements PaymentService {}
+
+@Autowired
+private PaymentService paymentService; // PaypalService injected
+      </pre>
+✔ Used when one implementation is preferred most of the time.
+    </td>
+    <td>
+Explicitly tells Spring which bean to inject by name or qualifier value.
+      <pre lang="java">
+@Component("paypal")
+class PaypalService implements PaymentService {}
+
+@Component("stripe")
+class StripeService implements PaymentService {}
+
+@Autowired
+@Qualifier("stripe")
+private PaymentService paymentService; // StripeService injected
+      </pre>
+✔ Used when you need precise control over which bean is injected.
+    </td>
+  </tr>
+</table>
+
+> **When should we choose @Primary instead of @Qualifier in Spring applications?**
+
+Use @Primary when one implementation should act as the default most of the time. Use @Qualifier when you need explicit control over which bean is injected. In development, @Qualifier is preferred for clarity, while @Primary is convenient for rare or default cases.
+ * **`@Primary = “default choice when no qualifier is specified”`**
+
+<table>
+  <tr>
+    <th>Default implementation (used when no property or mysql)</th>
+    <th>The non-primary bean can still be used explicitly with `@Qualifier`.</th>
+  </tr>
+
+  <tr>
+    <td>
+✔ If <code>db.to.use is missing or set to mysql</code> → <code>DataRepository = MySqlRepository</code>
+      <pre lang="java">
+@Component
+@Primary
+@ConditionalOnProperty(
+    name = "db.to.use",
+    havingValue = "mysql",
+    matchIfMissing = true
+)
+class MySqlRepository implements DataRepository {
+}
+      </pre>
+    </td>
+    <td>
+✔ If <code>db.to.use=graphdb</code> → <code>DataRepository = GraphDbRepository</code>
+      <pre lang="java">
+@Component
+@ConditionalOnProperty(name = "db.to.use", havingValue = "graphdb")
+class GraphDbRepository implements DataRepository {
+}
+      </pre>
+If the property is not specified, Spring falls back to the default implementation, <b>similar to a Maven profile with a default activation</b>.
+    </td>
+  </tr>
+</table>
+
+-----
+
+> What are the differences between **@Component**, **@Controller**, **@RestController**, **@Service**, and **@Repository** in Spring, and how do they behave in different layers of an application?
+
+> Spring Stereotype Annotations
+
+```java
+package org.springframework.stereotype;
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@Documented
+@Indexed
+public @interface Component {
+   String value() default "";
+}
+```
+
+> Domain-Driven Design: Below annotation's serves as a specialization of `@Component`
+<table>
+  <tr>
+   <th>Controller / RestController (Web Layer)</th>
+    <th>Service (Business Layer)</th>
+    <th>Repository (Data Access Layer)</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+@Component
+public @interface Controller {
+   @AliasFor(annotation = Component.class)
+   String value() default "";
+}
+      </pre>
+- <strong>RestController</strong> combines <code>@Controller</code> + <code>@ResponseBody</code> automatically.<br>
+- @RestController is a specialized controller for REST APIs where return values are automatically serialized to JSON.
+     <pre lang="java">
+package org.springframework.web.bind.annotation;
+@Controller @ResponseBody
+public @interface RestController {
+   @AliasFor(annotation = Controller.class)
+   String value() default "";
+}
+      </pre>
+    </td>
+   <td>
+@Service on interface → ❌ No bean created
+@Service on implementation classes → ✅ Beans are created and managed by Spring.
+      <pre lang="java">
+@Component
+public @interface Service {
+   @AliasFor(annotation = Component.class)
+   String value() default "";
+}
+      </pre>
+    </td>
+   <td>
+- @Repository on interface that extend JpaRepository → ✅ Bean created at runtime by <b>Spring Data.</b><br/>
+- @Repository on implementation classes → ✅ Beans are created and managed by Spring.<br/>
+- Adds exception translation (DataAccessException, PersistenceExceptionTranslationPostProcessor) for DAO layer.
+      <pre lang="java">
+@Component
+public @interface Repository {
+   @AliasFor(annotation = Component.class)
+   String value() default "";
+}
+      </pre>
+Extra to handle PersistanceException
+    </td>
+
+  </tr>
+</table>
+
+----
+
+
+
+
+
+-----
+-----
+
 
 #### Spring Boot Actuator <sup>[wiki](https://github.com/Yash-777/MyWorld/wiki/Spring-Boot-Actuator:-Production%E2%80%90ready-features)</sup>
 
@@ -992,6 +1212,4 @@ Join Point | `Parameter JoinPoint` joinPoint in advice methods | A point in exec
 Pointcut | `@Pointcut("execution(...)")` | An expression that matches join points
 Advice | `@Before`, `@After`, `@AfterReturning`, `@AfterThrowing`, `@Around` | The actual code executed at the matched join point
 
-
 ----
-
