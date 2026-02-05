@@ -11,9 +11,9 @@ Stream Pipeline Stages:
 
 <table>
   <tr>
-    <th>Streams</th>
-    <th>Intermediate Operations</th>
-    <th>Terminal operation</th>
+    <th>Type of Stream<br/><code>stream() / parallelStream()<code> creates a stream from the collection</th>
+    <th>Intermediate operations → lazy, return a Stream<br/><code>filter()</code> keeps only elements matching a predicate<br/><code>map()</code> transforms each element</th>
+    <th>Terminal operations <br/>→ trigger execution, return result/value or void<br/><code>collect()</code> gathers the results into a collection</th>
   </tr>
 
   <tr>
@@ -61,9 +61,180 @@ Function<Integer, Integer> doubleValue = n -> n * 2;
 
 <ul>Stream pipelines may execute either sequentially(one thread) or in parallel(multiple threads).
 <li>→ Streams are created with an initial choice of sequential or parallel execution.
-<ul>For example <li><code>Collection.stream()</code> creates a _sequential stream_<li><code>Collection.parallelStream()</code> creates a `parallel one`.</ul>
+<ul>For example <li><code>Collection.stream()</code> creates a <i>sequential stream</i><li><code>Collection.parallelStream()</code> creates a <i>parallel one</i>.</ul>
 <li>→ This choice of execution mode may be modified by the <code>BaseStream.sequential() or BaseStream.parallel()</code> methods, and may be queried with the <code>BaseStream.isParallel()</code> method.
 </ul>
+
+----
+
+<table>
+  <tr>
+    <th><code>Arrays.asList() → Java 5+</code></th>
+    <th><code>List.of() → Java 9+</code></th>
+  </tr>
+  <tr>
+  <td>
+      <pre lang="java">
+// int[] or Integer[]
+Integer[] numbersArr = {5, 10, 15, 20, 7, 2}; // {} syntax → array
+// Collection
+List<Integer> numbersList = 
+	Arrays.asList(5, 10, 15, 20, 7, 2); // Java 5+ : Arrays.asList() → List
+Integer[] numbersListArr = numbersList.toArray( new Integer[0] );
+      </pre>
+    </td>
+    <td>
+<ul> <code>List.of()</code> creates an immutable list with fixed elements and does not allow null values.
+<li>✅ Immutable list (cannot be modified)
+<li>❌ <code>add(), remove(), set()</code> → throw UnsupportedOperationException
+<li>❌ Does not allow null values
+</ul>
+	  <pre lang="java">
+List<Integer> immutableList = List.of(5, 10, 15, 20, 7, 2); // Java 9+ 
+immutableList.add(25);   // ❌ Runtime exception
+//
+List<Integer> mutableList = new ArrayList<>( immutableList );
+mutableList.add(25); // ✅ works
+      </pre>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th>Stream
+	<ul>Stream<T> works with objects (wrapper / class types)
+<li> <code>👉 Stream&lt;Character&gt;, Stream&lt;Integer&gt;, Stream&lt;String&gt;</code></ul></th>
+    <th>Example</th>
+  </tr>
+
+  <tr>
+    <td>
+<b>Primitives</b> are handled by special streams:
+<br/><code>IntStream / LongStream / DoubleStream</code>
+<br/><br/><br/>
+<code>Stream&lt;Integer&gt; → for wrapper classes</code>
+    </td>
+    <td>
+      <pre lang="java">
+//Primitive values
+IntStream    ofInt    = IntStream.of(1, 2, 3);
+IntStream    ofChar   = IntStream.of('Y', 'a', 's', 'h');
+LongStream   ofLong   = LongStream.of(1L, 2L);
+DoubleStream ofDouble = DoubleStream.of(1.0, 2.0);
+      </pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<ul><b>Character / String</b> → Stream<br/>
+<li><code>String (words)</code><br/>&nbsp;→ <code>Arrays.stream(str.split(",")) : Stream&lt;String&gt;</code>
+<li><code>String (characters)</code> → <code>str.chars() : IntStream</code>
+<li><code>String → Character</code><br/>&nbsp;→ <code>str.chars().mapToObj(c -> (char) c) : Stream&lt;Character&gt;</code>
+<br/>&nbsp;<b><code>Convert primitive → object</code> using mapToObj()</b>
+</ul>
+<br/><code>String orElseStr = Optional.ofNullable(str).orElse("");</code>
+<br/>This avoids <code>NullPointerException</code> cleanly 👍
+    </td>
+    <td>
+      <pre lang="java"> 
+String str = &quot;Yash&quot;;
+//
+// String → IntStream (mapToObj → convert each int to Character) → Stream&lt;Character&gt;
+// Stream<Character> from char[] (str.toCharArray())
+char[] charArray = str.toCharArray();
+Stream&lt;Character&gt; stream =
+        IntStream.range(0, charArray.length)
+                 .mapToObj(i -&gt; charArray[i]);
+// Cleaner & recommended (from String directly)
+IntStream chars = str.chars();
+Stream&lt;Character&gt; streamIntChars = chars.mapToObj(c -&gt; (char) c);
+//
+// String → Stream (using split)
+String[] splitStr = str.split(&quot;,&quot;);
+Stream&lt;String&gt; streamStrSplit = Arrays.stream( splitStr );
+      </pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<ul><b>Array</b> → Stream<br/>
+<ul>
+<li>Array (Object)	  → <code>Arrays.stream(arr) : Stream&lt;T&gt;</code>
+<li>Array (Primitive) → <code>Arrays.stream(intArr) : IntStream</code>
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+String[] splitStr = str.split(",");
+Stream<String> streamStrSplit 
+	= Arrays.stream( splitStr );
+	//or
+	= Stream.of( splitStr );
+//
+int[] numbersArr = {5, 10, 15, 20, 7, 2}; // {} syntax → array
+IntStream ofIntArr = Arrays.stream(numbersArr);
+      </pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<ul><b>Collection</b> → Stream<br/>
+<ul>
+<li><code>list.stream() : Stream&lt;T&gt;</code>
+<li><code>set.stream() : Stream&lt;T&gt;</code>
+<li><code>queue.stream() : Stream&lt;T&gt;</code>
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+List<String> list = null; // or maybe empty
+Collection<String> safeList =
+        Optional.ofNullable(list).orElse(Collections.emptyList());
+safeList.stream().forEach(System.out::println);
+//
+Set<Integer> set = null; // or maybe empty
+Collection<Integer> safeSet =
+        Optional.ofNullable(set).orElse(Collections.emptySet());
+safeSet.stream().forEach(System.out::println);
+      </pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<ul><b>Map</b> → Stream<br/>
+<ul>
+<li>Map (entries) <code>map.entrySet().stream() : Stream&lt;Map.Entry&lt;K,V&gt;&gt;</code>
+<li>Map (keys)    <code>map.keySet().stream() : Stream&lt;K&gt;</code>
+<li>Map (values)  <code>map.values().stream() : Stream&lt;V&gt;</code>
+</ul>
+      <pre lang="java">
+Map<Integer, String> map = Map.of(
+        1, "Apple",
+        2, "Banana",
+        3, "Cherry"
+);
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+//✅ Map entries → Stream<Map.Entry<K, V>>
+map.entrySet()
+   .stream()
+   .forEach(e ->
+        System.out.println(e.getKey() + " = " + e.getValue()));
+//✅ Map keys → Stream<K>
+map.keySet()
+   .stream()
+   .forEach(System.out::println);
+//✅ Map values → Stream<V>
+map.values()
+   .stream()
+   .forEach(System.out::println);
+      </pre>
+    </td>
+  </tr>
+</table>
 
 ----
 
