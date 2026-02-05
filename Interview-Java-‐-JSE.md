@@ -282,3 +282,81 @@ List<String> combined =
 </table>
 
 ----
+
+Runnable: `class` vs `anonymous class` vs `lambda`.
+
+<table>
+  <tr>
+    <th>Using a concrete class (Task)</th>
+    <th>Using an anonymous inner class</th>
+    <th>Using a lambda expression</th>
+  </tr>
+
+  <tr>
+    <td>
+We create a <b>separate class that implements `Runnable` and override `run()`</b>. An object of this class is passed to `Thread`. This approach is verbose but reusable and suitable when the logic is complex or used in multiple places.
+      <pre lang="java">
+public class Task implements Runnable {
+  @Override public void run() {
+    System.out.println("Running...")
+  }
+}
+// Usage
+Thread t = new Thread( new Task() );
+t.start()
+      </pre>
+    </td>
+	<td>
+We <b>implement `Runnable` inline without creating a named class</b>. This reduces the number of classes but still has boilerplate code. Commonly used before Java 8 for one-time implementations.
+      <pre lang="java">
+Runnable anonymusFun = new Runnable() {
+  @Override public void run() {
+	System.out.println("Running...")
+  }
+};
+// Usage
+Thread t2 = new Thread( anonymusFun );
+t2.start();
+      </pre>
+    </td>
+    <td>
+<b>Since `Runnable` is a functional interface (only one abstract method), we can use a lambda</b>. It is the most concise, readable, and preferred approach in Java 8+ for simple tasks.
+      <pre lang="java">
+Runnable lambda = () -> System.out.println("Running...");
+// Usage
+Thread t3 = new Thread( lambda );
+t3.srart();
+      </pre>
+    </td>
+  </tr>
+</table>
+
+
+----
+
+> 
+
+```java
+//**Problem:** Given `"aabbbcccc"`, return `"a2b3c4"`. 
+String str = "aabbbccccabcd";
+String[] splitStr = str.split("");
+Stream<String> streamStrSplit = Arrays.stream( splitStr );
+
+String sortedString = streamStrSplit.sorted().collect(Collectors.joining(""));
+System.out.println(sortedString); // aaabbbbcccccd
+
+str = sortedString;
+
+StringBuilder result = new StringBuilder();
+int count = 1;
+
+for (int i = 1; i <= str.length(); i++) {
+    if (i < str.length() && str.charAt(i) == str.charAt(i - 1)) {
+        count++;
+    } else {
+        result.append(str.charAt(i - 1)).append(count);
+        count = 1;
+    }
+}
+System.out.println(result); // a3b4c5d1
+```
