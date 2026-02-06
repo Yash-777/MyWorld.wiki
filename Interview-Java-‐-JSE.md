@@ -1,3 +1,22 @@
+> Type casting: 
+ * Primitive casting **`(primitive ↔ primitive)`**
+    * Widening (int → double) : Automatic Converting smaller data type → larger data type. No data loss
+    * Narrowing (double → int) : Manual (explicit cast required) as Converting larger data type → smaller data type. Possible data loss
+    ```java
+    byte → short → int → long → float → double
+                ↑
+              char
+    ```
+ * Reference type casting **`(Object → Object) | (reference ↔ reference)`**
+    * Upcasting (Child → Parent) (automatic & safe)
+    * Downcasting (Parent → Child)
+> Type Conversion:
+ * Boxing: Auto Converting a `primitive type → wrapper object`
+ * Unboxing: Converting a wrapper object → primitive type
+
+----
+
+
 #### [`java.util.stream` API](https://docs.oracle.com/javase/8/docs/api/java/util/stream/Stream.html)
 
 In Java, streams are a powerful API introduced in Java 8 that enable **functional-style operations** on sequences of elements, such as collections or arrays, **without modifying the original data source**.
@@ -330,6 +349,154 @@ t3.srart();
     </td>
   </tr>
 </table>
+
+----
+
+
+What is a Lambda Expression?
+
+<table>
+  <tr>
+    <th>Statement</th>
+    <th>Syntax</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>
+<li>A lambda expression is a short, <b>anonymous function that represents an implementation of a functional interface.</b>
+<li>A lambda can <b>only be used with a functional interface</b>.
+<li>Introduced in Java 8, lambdas let you write less boilerplate code.
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+(parameters) -> expression
+(or)
+(parameters) -> { statements }
+      </pre>
+    </td>
+  </tr>
+</table>
+
+----
+
+**Functional interface** : An interface with exactly one abstract method.
+
+> `Function vs Consumer vs Supplier vs Predicate`
+
+<table>
+  <tr>
+    <th>@FunctionalInterface</th>
+    <th>Examples</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+//Function<T, R> 👉 Transforms input into output
+@FunctionalInterface
+public interface Function<T, R> {
+	// <T> input and <R> result of the function.
+	R apply(T t);
+}
+//
+@FunctionalInterface
+public interface IntFunction<R> {
+    R apply(int value);
+}
+@FunctionalInterface
+public interface LongFunction<R> {
+    R apply(long value);
+}
+@FunctionalInterface
+public interface DoubleFunction<R> {
+	R apply(double value);
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+Function<Integer, Integer> sum = e -> e + 2;
+System.out.println(sum.apply(5)); // 7
+//
+IntStream    ofInt    = IntStream.of(1, 2, 3);
+IntStream    ofChar   = IntStream.of('Y', 'a', 's', 'h');
+LongStream   ofLong   = LongStream.of(1L, 2L);
+DoubleStream ofDouble = DoubleStream.of(1.0, 2.0);
+//
+// AutoBox from primitive-type (int) to wrapper-class (Integer)
+IntFunction<Integer> intAutoBoxFunction = i -> (int) i;
+System.out.println("AutoBoxFunction (int) :"+ intAutoBoxFunction.apply('a') );
+// widening primitive-type (char → int) then AutoBox (int → Integer)
+IntFunction<Character> charWidenAutoBoxFunciton = c -> (char) c;
+System.out.println("Widening → AutoBoxFunction (char) :"+ charWidenAutoBoxFunciton.apply('a') );
+//
+LongFunction<Long> longAutoBoxFunciton = c -> (long) c;
+System.out.println("AutoBoxFunction (long) :"+ longAutoBoxFunciton.apply( 2L ) );
+//
+DoubleFunction<Double> doubleAutoBoxFunciton = d -> (double) d;
+System.out.println("AutoBoxFunction (double) :"+ doubleAutoBoxFunciton.apply( 2.09000099d ) ); // 2.09000099
+// A float: 32 bits and ~7 decimal digits precision [float f = 2.09000099f → as 7 decimal uses 2.090001106262207 ← closest float value]
+System.out.println("Widening → AutoBoxFunction (float) :"+ doubleAutoBoxFunciton.apply( 2.09000099f ) ); // 2.090001106262207
+      </pre>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <pre lang="java">
+// Predicate<T> 👉 Checks a condition, returns boolean 📌 Used for filtering
+@FunctionalInterface
+public interface Predicate<T> {
+    boolean test(T t);
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+Predicate<Integer> isEven = n -> n % 2 == 0;
+System.out.println(isEven.test(10)); // true
+      </pre>
+    </td>
+  </tr>
+    <tr>
+    <td>
+      <pre lang="java">
+// Consumer<T> 👉 Consumes input, returns nothing
+@FunctionalInterface
+public interface Consumer<T> {
+    void accept(T t);
+}
+//📌 Used for side-effects (logging, printing)
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+Consumer<String> print = s -> System.out.println(s);
+print.accept("Hello"); // Hello
+      </pre>
+    </td>
+  </tr>
+      <tr>
+    <td>
+      <pre lang="java">
+// Supplier<T> 👉 Supplies a value, no input
+@FunctionalInterface
+public interface Supplier<T> {
+    T get();
+}
+//📌 Used for lazy creation
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+Supplier<Double> random = () -> Math.random();
+System.out.println(random.get());
+      </pre>
+    </td>
+  </tr>
+</table>
+
 
 
 ----
