@@ -257,51 +257,6 @@ map.values()
 
 ----
 
-
-> Given a list of objects, how can you use Java Streams to extract two separate lists of distinct, non-null properties from those objects?
-
-<table>
-  <tr>
-    <th>Combine inside a single stream (recommended)</th>
-    <th>Combine two lists after collecting</th>
-  </tr>
-
-  <tr>
-    <td>
-→ <b>flatMap</b> merges them into a single stream<br/>
-→ <b>Stream.of(list1, list2)</b> takes both IDs from each participant
-      <pre lang="java">
-List<String> combinedIds = participantsList.stream()
-            .flatMap(p -> Stream.of(p.getTeamLeaderId(), p.getBranchManagerId()))
-            .filter(Objects::nonNull)
-            .distinct()
-            .collect(Collectors.toList());
-      </pre>
-    </td>
-    <td>
-→ <b>Stream.concat(list1, list2)</b>
-      <pre lang="java">
-List<String> teamLeaderIds = participantsList.stream()
-            .map(p -> p.getTeamLeaderId())      // Extract team leader IDs
-            .filter(Objects::nonNull)          // Remove nulls
-            .distinct()                        // Remove duplicates
-            .collect(Collectors.toList());
-List<String> branchManagerIds = participantsList.stream()
-            .filter(p -> p.getBranchManagerId() != null)  // Keep only non-null
-            .map(p -> p.getBranchManagerId())             // Extract branch manager IDs
-            .distinct()                                   // Remove duplicates
-            .collect(Collectors.toList());		
-List<String> combined =
-        Stream.concat(teamLeaderIds.stream(), branchManagerIds.stream())
-                .distinct()
-                .collect(Collectors.toList());
-      </pre>
-    </td>
-  </tr>
-</table>
-
-----
-
 Runnable: `class` vs `anonymous class` vs `lambda`.
 
 <table>
@@ -808,24 +763,111 @@ Connection conn = connectionSupplier.get();
 
 ----
 
-> 
+#### `Comparator<T>` is heavily used in streams for `sorting`, `min`, `max`.
 
-```java
-//**Problem:** Given `"aabbbcccc"`, return `"a2b3c4"`. 
-String str = "aabbbccccabcd";
-String[] splitStr = str.split("");
-Stream<String> streamStrSplit = Arrays.stream( splitStr );
+<table>
+  <tr>
+    <th>Dummy Employee Data</th>
+    <th><code>sorted().skip(1), min(), max()</code></th>
+  </tr>
 
-String sortedString = streamStrSplit.sorted().collect(Collectors.joining(""));
+  <tr>
+    <td>
+      <pre lang="java">
+@Data @AllArgsConstructor
+class Employee {
+    String name;
+    int age, experiance;
+    double salary;
+    String department, designation, skils;
+}
+//
+List&lt;Employee&gt; employees = List.of(
+  new Employee(&quot;Alice&quot;, 28, 5, 55000, &quot;IT&quot;, &quot;Developer&quot;, &quot;Java&quot;),
+  new Employee(&quot;Bob&quot;, 35, 10, 90000, &quot;IT&quot;, &quot;Senior Developer&quot;, &quot;Java,Spring&quot;),
+  new Employee(&quot;Charlie&quot;, 30, 7, 70000, &quot;HR&quot;, &quot;HR Executive&quot;, &quot;Recruitment&quot;),
+  new Employee(&quot;David&quot;, 40, 15, 120000, &quot;Finance&quot;, &quot;Manager&quot;, &quot;Accounting&quot;),
+  new Employee(&quot;Eva&quot;, 26, 3, 48000, &quot;HR&quot;, &quot;HR Trainee&quot;, &quot;Communication&quot;),
+  new Employee(&quot;Frank&quot;, 45, 20, 150000, &quot;IT&quot;, &quot;Architect&quot;, &quot;Microservices&quot;),
+  new Employee(&quot;Grace&quot;, 32, 8, 85000, &quot;Finance&quot;, &quot;Senior Analyst&quot;, &quot;Analysis&quot;),
+  new Employee(&quot;Henry&quot;, 29, 6, 70000, &quot;IT&quot;, &quot;Developer&quot;, &quot;Java,SQL&quot;)
+  );
+//
+employees = Optional.ofNullable(employees).orElse(new ArrayList());
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+Comparator&lt;Employee&gt; salaryCompare = Comparator.comparingDouble(Employee::getSalary);
+//
+// Max salary → Frank (150000, IT), Min salary → Eva (48000, HR)
+Employee optMaxSal = employees.stream().max(salaryCompare).orElse(null);
+System.out.println(&quot;Max salary:&quot;+ optMaxSal );
+System.out.println(&quot;Min salary:&quot;+ employees.stream().min(salaryCompare).get() );
+//
+//sorted in reverse: Second highest → David (120000, Finance)
+Employee secondHighestSal = employees.stream()
+        .sorted(Comparator.comparingDouble(Employee::getSalary).reversed())
+        .skip(1)
+        .findFirst().orElse(null);
+System.out.println(&quot;Second highest:&quot;+ secondHighestSal );
+//
+List&lt;Employee&gt; orderedWithExperiance = employees.stream()
+        .sorted(Comparator.comparingDouble(Employee::getExperiance))
+        .collect(Collectors.toList());
+System.out.println(&quot;Order based on Experiance:&quot;+ orderedWithExperiance );
+//
+// Group By Department
+Map&lt;String, List&lt;Employee&gt;&gt; departmentMap = 
+        employees.stream().collect(
+            Collectors.groupingBy( Employee::getDepartment )
+                );
+System.out.println(&quot;Group By Department:&quot;+ departmentMap);
+// DepartmentWiseHighestSal
+Map&lt;String, Optional&lt;Employee&gt;&gt; departmentWiseHighestSal = 
+        employees.stream().collect(
+            Collectors.groupingBy(
+                Employee::getDepartment, 
+                Collectors.maxBy(salaryCompare)
+                )
+            );
+System.out.println(&quot;DepartmentWiseHighestSal:&quot;+ departmentWiseHighestSal);
+      </pre>
+    </td>
+  </tr>
+</table>
+
+
+----
+
+
+<details><summary>Problem: <code>Given `"aabbbcccc"`, return `"a2b3c4"`</code></summary> 
+
+> Finding [Duplicate Elements and their occurrence count in a Stream](https://stackabuse.com/java-finding-duplicate-elements-in-a-stream/)
+
+<table>
+  <tr>
+    <th>Java for loop</th>
+    <th>Streams <code>Collectors.groupingBy(), Function.identity(), Collectors.counting()</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+String str = &quot;aabbbccccabcd&quot;;
+String[] splitStr = str.split(&quot;&quot;);
+Stream&lt;String&gt; streamStrSplit = Arrays.stream( splitStr );
+//
+String sortedString = streamStrSplit.sorted().collect(Collectors.joining(&quot;&quot;));
 System.out.println(sortedString); // aaabbbbcccccd
-
+//
 str = sortedString;
-
+//
 StringBuilder result = new StringBuilder();
 int count = 1;
-
-for (int i = 1; i <= str.length(); i++) {
-    if (i < str.length() && str.charAt(i) == str.charAt(i - 1)) {
+//
+for (int i = 1; i &lt;= str.length(); i++) {
+    if (i &lt; str.length() &amp;&amp; str.charAt(i) == str.charAt(i - 1)) {
         count++;
     } else {
         result.append(str.charAt(i - 1)).append(count);
@@ -833,4 +875,43 @@ for (int i = 1; i <= str.length(); i++) {
     }
 }
 System.out.println(result); // a3b4c5d1
-```
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+String strDup = &quot;daabbbccccabcd&quot;;
+//
+String[] splitStr = strDup.split(&quot;&quot;);
+Stream&lt;String&gt; streamStrSplit = Arrays.stream( splitStr );
+//
+IntStream charStream = strDup.chars();
+IntFunction&lt;String&gt; objConversionExp = 
+            c -&gt; String.valueOf( (char) c); // int to char to String
+Stream&lt;String&gt; streamIntChars = charStream.mapToObj( objConversionExp);
+//
+Map&lt;String, Integer&gt; map = streamStrSplit
+        .collect( Collectors.toMap(
+                Function.identity(),
+                value -&gt; 1,
+                Integer::sum
+            ));
+System.out.println(map); // {a=3, b=4, c=5, d=2}
+//
+Map&lt;String, Long&gt; map2 = streamIntChars
+            .collect( Collectors.groupingBy(
+                    Function.identity(),
+                    LinkedHashMap::new,      // keeps order
+                    Collectors.counting()
+            ));
+System.out.println(map2); // {d=2, a=3, b=4, c=5}
+//
+String resultMapString = map.entrySet().stream()
+   .map(e -&gt; e.getKey() + e.getValue())
+   .collect(Collectors.joining());
+System.out.println(resultMapString); // a3b4c5d2
+      </pre>
+    </td>
+  </tr>
+</table>
+
+</details>
