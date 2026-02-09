@@ -882,6 +882,101 @@ List&lt;String&gt; combined =
   </tr>
 </table>
 
+----
+
+> Collectors.toMap() - “Why use toMap with merge function?”:
+
+To handle duplicate keys explicitly and control which value survives the collision.
+
+<table>
+  <tr>
+    <th>Collectors.toMap() - Without Merge Function<br/>Method Signature: <code>toMap(keyMapper, valueMapper)</code></th>
+    <th>Collectors.toMap() - With Merge Function<br/>Method Signature: <code>toMap(keyMapper, valueMapper, mergeFunction)</code></th>
+  </tr>
+
+  <tr>
+    <td>
+<ul> ✔ Use cases:
+<li> → You are sure that key-value is unique. (No duplicate keys)
+<li> → Database guarantees uniqueness (e.g., PK, unique constraint).<br/>Ex keys: Emp-Id, Order-Id
+</ul>
+      <pre lang="java">
+Map&lt;String, Employee&gt; mapDepartment = employees.stream()
+		.collect(Collectors.toMap(Employee::getDepartment, v -> v));
+System.out.println("Department Map:"+mapDepartment);
+      </pre>
+⚠️ Fails if two employees belong to the same department.
+      <pre lang="java">
+Exception in thread "main" java.lang.IllegalStateException: Duplicate key IT 
+(attempted merging values 
+ Employee(name=Alice, department=IT, ...)
+ and 
+ Employee(name=Bob, department=IT, ...)
+ )
+  at Collectors.duplicateKeyException(Collectors.java:135)
+  at Collectors.lambda$uniqKeysMapAccumulator$1(Collectors.java:182)
+</pre>
+❗ Risk: → If your <code>db-query</code>/<code>data mapped key</code> returns duplicates (even accidentally), the app will crash.
+      <pre lang="java">
+// DB Unique set of Key, Value not an issue
+Map&lt;String, Participant&gt; orgMap = 
+  participantRepo.findAllByClientIdIn( idsList )
+  .stream()
+  .collect(Collectors.toMap(Participant::getClientId, v -> v));
+      </pre>
+    </td>
+    <td>
+→ 1️⃣ Merge function: Keep first employee per department
+      <pre lang="java">
+BinaryOperator&lt;Employee&gt; keepFirstEmployeePerDepartment = (existingEmployee, newEmployee) -&gt; {
+    System.err.println("Duplicate key=" + existingEmployee.getDepartment());
+    return existingEmployee;
+};
+//
+Map&lt;String, Employee&gt; employeeByDepartmentFirst = employees.stream()
+        .collect(Collectors.toMap(
+                Employee::getDepartment,
+                employee -> employee,
+                keepFirstEmployeePerDepartment
+        ));
+//
+System.out.println("Department Map:" + employeeByDepartmentFirst);
+      </pre>
+→ 2️⃣ Merge function: Keep highest-salary employee per department
+      <pre lang="java">
+BinaryOperator&lt;Employee&gt; keepHighestSalaryEmployeePerDepartment = (existingEmployee, newEmployee) -&gt; {
+    System.err.println(
+            "Duplicate key:" + existingEmployee.getDepartment() +
+            ", Salary:" + existingEmployee.getSalary() +
+            ", Salary:" + newEmployee.getSalary()
+    );
+    return existingEmployee.getSalary() >= newEmployee.getSalary()
+            ? existingEmployee
+            : newEmployee;
+};
+//
+Map&lt;String, Employee&gt; employeeByDepartmentMaxSalary = employees.stream()
+        .collect(Collectors.toMap(
+                Employee::getDepartment,
+                employee -> employee,
+                keepHighestSalaryEmployeePerDepartment
+        ));
+//
+System.out.println("Department Map:" + employeeByDepartmentMaxSalary);
+      </pre>
+    </td>
+  </tr>
+</table>
+
+---
+
+> `Collectors.toMap()` vs `Collectors.groupingBy()`
+
+ * **`Collectors.toMap()`** → One key maps to one value (fails on duplicate keys unless you handle them).
+   * → returns **`Map<K, V>`**
+ * **`Collectors.groupingBy()`** → One key maps to multiple values (List<V>), duplicates are expected.
+   * → returns **`Map<K, List<V>>`**
+
 <table>
   <tr>
     <th>Collectors.groupingBy()</th>
