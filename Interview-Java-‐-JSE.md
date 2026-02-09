@@ -16,6 +16,28 @@
 
 ----
 
+🔥 Java 8 introduced functional programming via lambdas, streams, Optional, and a modern Date-Time API.  👇
+
+Name | What / Why | Example
+-- | -- | --
+Lambda Expression | Write anonymous functions concisely<br/>reduces boilerplate | `(parameters) -> expression;`<br/>(or)<br/>`(parameters) -> { statements };`
+Functional Interface | Single abstract method; enables lambdas | `@FunctionalInterface`<br/>`interface Comparator<T>`<br/>` -> compare(T o1, T o2):int`
+**Default Method** | To add new methods to existing interfaces without breaking all the implementing classes.<br/>Before Java 8, adding a method to an interface meant: ❌ Every implementing class had to implement it<br/>Default methods solve this by providing a method body. | `default Comparator<T> thenComparing(Comparator<?> other)`<br/>`default Comparator<T> reversed()`<br/>Accessed via object / implementing class
+**Static Methods in Interface** | To group utility/helper methods logically with the interface itself.<br/>Before Java 8: Utility methods were in separate `*Utils classes`<br/>Java 8: Utilities live inside the interface | `int sum = MathUtil.add(2, 3);`<br/>`static Comparator<T> comparing(Function<?, ?> keyExtractor)`<br/>Accessed only via interface name
+**Stream API** | Functional data processing; readable & parallel | `list.stream().filter(x -> x > 5)`
+Method Reference | Shorthand for lambda | `System.out::println`
+Optional | Avoids NullPointerException | `Optional.ofNullable(emp).orElse(Collections.emptyList())`
+forEach | Internal iteration | `list.forEach(System.out::println)`
+Predicate | Boolean condition | `e -> e.getAge() > 30`
+Function | Transform data | `e -> e.getName()`
+Consumer | Performs action | `System.out::println`
+Supplier | Supplies value without input | `() -> LocalDate.now()`
+Parallel Stream | Multi-threaded processing | `list.parallelStream()`
+**Date & Time API** | Immutable, thread-safe date handling | `LocalDate.now()`
+Nashorn JavaScript Engine | Run JS code inside JVM | `jjs script.js`
+Base64 API | Built-in Base64 encoding/decoding | `Base64.getEncoder().encodeToString(data)`
+Improved Map APIs | Cleaner map operations | `map.putIfAbsent(k,v)`
+
 
 #### [`java.util.stream` API](https://docs.oracle.com/javase/8/docs/api/java/util/stream/Stream.html)
 
@@ -493,7 +515,7 @@ What is a Lambda Expression?
 
 **Functional interface** : An interface with exactly one abstract method.
 
-> `Predicate vs Function vs Consumer vs Supplier`
+> `Predicate / Function / Consumer / Supplier` Built-in functional interfaces. ****Reusable lambdas****
 
 <table>
   <tr>
@@ -775,26 +797,49 @@ Connection conn = connectionSupplier.get();
     <td>
       <pre lang="java">
 @Data @AllArgsConstructor
+@ToString(onlyExplicitlyIncluded = true)
 class Employee {
+    @ToString.Include
     String name;
     int age, experiance;
+    @ToString.Include
     double salary;
-    String department, designation, skils;
+    @ToString.Include
+    String department;
+    String designation, skils;
 }
-//
+// Employee = name, age, experiance, salary, department, designation, skils
 List&lt;Employee&gt; employees = List.of(
-  new Employee(&quot;Alice&quot;, 28, 5, 55000, &quot;IT&quot;, &quot;Developer&quot;, &quot;Java&quot;),
-  new Employee(&quot;Bob&quot;, 35, 10, 90000, &quot;IT&quot;, &quot;Senior Developer&quot;, &quot;Java,Spring&quot;),
-  new Employee(&quot;Charlie&quot;, 30, 7, 70000, &quot;HR&quot;, &quot;HR Executive&quot;, &quot;Recruitment&quot;),
-  new Employee(&quot;David&quot;, 40, 15, 120000, &quot;Finance&quot;, &quot;Manager&quot;, &quot;Accounting&quot;),
-  new Employee(&quot;Eva&quot;, 26, 3, 48000, &quot;HR&quot;, &quot;HR Trainee&quot;, &quot;Communication&quot;),
-  new Employee(&quot;Frank&quot;, 45, 20, 150000, &quot;IT&quot;, &quot;Architect&quot;, &quot;Microservices&quot;),
-  new Employee(&quot;Grace&quot;, 32, 8, 85000, &quot;Finance&quot;, &quot;Senior Analyst&quot;, &quot;Analysis&quot;),
-  new Employee(&quot;Henry&quot;, 29, 6, 70000, &quot;IT&quot;, &quot;Developer&quot;, &quot;Java,SQL&quot;)
+    new Employee("Alice", 28, 5, 55000, "IT", "Developer", "Java"),
+    new Employee("Bob", 35, 10, 90000, "IT", "Senior Developer", "Java,Spring"),
+    new Employee("Charlie", 30, 7, 70000, "HR", "HR Executive", "Recruitment"),
+    new Employee("David", 40, 15, 120000, "Finance", "Manager", "Accounting"),
+    new Employee("Eva", 26, 3, 48000, "HR", "HR Trainee", "Communication"),
+    new Employee("Frank", 45, 20, 150000, "IT", "Architect", "Microservices"),
+    new Employee("Grace", 32, 8, 85000, "Finance", "Senior Analyst", "Analysis"),
+    new Employee("Henry", 29, 6, 70000, "IT", "Developer", "Java,SQL")
   );
 //
 employees = Optional.ofNullable(employees).orElse(new ArrayList());
       </pre>
+Common
+<pre lang="java">
+Comparator&lt;Employee&gt; deptAndExp = 
+        Comparator.comparing(Employee::getDepartment)
+                  .thenComparing(Employee::getExperiance)
+// → ascending (default),  → descending (reversed())
+Comparator&lt;Employee&gt; deptAscExpDesc =
+        Comparator.comparing(Employee::getDepartment)
+            .thenComparing(Comparator.comparingInt(Employee::getExperiance).reversed());
+// Department ↑ and Name (2nd letter) ↑
+Comparator&lt;Employee&gt; deptAscNameSecondCharAsc =
+        Comparator.comparing(Employee::getDepartment)
+        .thenComparing(e -&gt; e.getName().length() &gt; 1 ? e.getName().charAt(1) : Character.MIN_VALUE)
+// Name (case-insensitive) ↓ - null-safe (extra solid)
+Comparator&lt;Employee&gt; nameIgnoreCaseNullSafe =
+        Comparator.comparing(Employee::getName, String.CASE_INSENSITIVE_ORDER)
+        .nullsLast()
+</pre>
     </td>
     <td>
       <pre lang="java">
