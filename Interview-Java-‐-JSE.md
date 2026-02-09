@@ -60,8 +60,8 @@ myList       // Source
 → Predicate<T> - Boolean Values Function → used in filter(...)<br/>
 → Function<T, R> - function on apply transforms T → R → used in map(...)
       <pre lang="java">
-Predicate<Integer> greaterThan10 = n -> n > 10;
-Function<Integer, Integer> doubleValue = n -> n * 2;
+Predicate&lt;Integer&gt; greaterThan10 = n -&gt; n &gt; 10;
+Function&lt;Integer, Integer&gt; doubleValue = n -&gt; n * 2;
   .filter(greaterThan10)
   .map(doubleValue)
       </pre>
@@ -97,7 +97,7 @@ Function<Integer, Integer> doubleValue = n -> n * 2;
 // int[] or Integer[]
 Integer[] numbersArr = {5, 10, 15, 20, 7, 2}; // {} syntax → array
 // Collection
-List<Integer> numbersList = 
+List&lt;Integer&gt; numbersList = 
 	Arrays.asList(5, 10, 15, 20, 7, 2); // Java 5+ : Arrays.asList() → List
 Integer[] numbersListArr = numbersList.toArray( new Integer[0] );
       </pre>
@@ -109,10 +109,10 @@ Integer[] numbersListArr = numbersList.toArray( new Integer[0] );
 <li>❌ Does not allow null values
 </ul>
 	  <pre lang="java">
-List<Integer> immutableList = List.of(5, 10, 15, 20, 7, 2); // Java 9+ 
+List&lt;Integer&gt; immutableList = List.of(5, 10, 15, 20, 7, 2); // Java 9+ 
 immutableList.add(25);   // ❌ Runtime exception
 //
-List<Integer> mutableList = new ArrayList<>( immutableList );
+List&lt;Integer&gt; mutableList = new ArrayList&lt;&gt;( immutableList );
 mutableList.add(25); // ✅ works
       </pre>
     </td>
@@ -185,8 +185,8 @@ Stream&lt;String&gt; streamStrSplit = Arrays.stream( splitStr );
     </td>
     <td>
       <pre lang="java">
-String[] splitStr = str.split(",");
-Stream<String> streamStrSplit 
+String[] splitStr = str.split(&quot;,&quot;);
+Stream&lt;String&gt; streamStrSplit 
 	= Arrays.stream( splitStr );
 	//or
 	= Stream.of( splitStr );
@@ -207,13 +207,13 @@ IntStream ofIntArr = Arrays.stream(numbersArr);
     </td>
     <td>
       <pre lang="java">
-List<String> list = null; // or maybe empty
-Collection<String> safeList =
+List&lt;String&gt; list = null; // or maybe empty
+Collection&lt;String&gt; safeList =
         Optional.ofNullable(list).orElse(Collections.emptyList());
 safeList.stream().forEach(System.out::println);
 //
-Set<Integer> set = null; // or maybe empty
-Collection<Integer> safeSet =
+Set&lt;Integer&gt; set = null; // or maybe empty
+Collection&lt;Integer&gt; safeSet =
         Optional.ofNullable(set).orElse(Collections.emptySet());
 safeSet.stream().forEach(System.out::println);
       </pre>
@@ -228,10 +228,10 @@ safeSet.stream().forEach(System.out::println);
 <li>Map (values)  <code>map.values().stream() : Stream&lt;V&gt;</code>
 </ul>
       <pre lang="java">
-Map<Integer, String> map = Map.of(
-        1, "Apple",
-        2, "Banana",
-        3, "Cherry"
+Map&lt;Integer, String&gt; map = Map.of(
+        1, &quot;Apple&quot;,
+        2, &quot;Banana&quot;,
+        3, &quot;Cherry&quot;
 );
       </pre>
     </td>
@@ -296,25 +296,25 @@ t2.start();
     <td>
 <b>Since `Runnable` is a functional interface (only one abstract method), we can use a lambda</b>. It is the most concise, readable, and preferred approach in Java 8+ for simple tasks.
       <pre lang="java">
-Runnable lambda = () -> System.out.println("Running...");
+Runnable lambda = () -&gt; System.out.println(&quot;Running...&quot;);
 // Usage
 Thread t3 = new Thread( lambda );
 t3.srart();
 //
 // ### Runnable with stream (start threads)
-List&lt;Runnable&gt; tasks = List.of(
-        () -> System.out.println("Task 1"),
-        () -> System.out.println("Task 2")
+List&amp;lt;Runnable&amp;gt; tasks = List.of(
+        () -&gt; System.out.println(&quot;Task 1&quot;),
+        () -&gt; System.out.println(&quot;Task 2&quot;)
 );
 tasks.stream()
-     .forEach(r -> new Thread(r).start());
+     .forEach(r -&gt; new Thread(r).start());
       </pre>
     </td>
   </tr>
   <tr>
     <td>
       <pre lang="java">
-class Task implements Callable<Integer> {
+class Task implements Callable&lt;Integer&gt; {
     public Integer call() throws Exception {
         return 100;
     }
@@ -507,13 +507,13 @@ What is a Lambda Expression?
 <li> → 👉 used in <code>filter()</code> → returns boolean
 </ul>
       <pre lang="java">
-// Predicate<T> 👉 Checks a condition, returns boolean 📌 Used for filtering
+// Predicate&lt;T&gt; 👉 Checks a condition, returns boolean 📌 Used for filtering
 @FunctionalInterface
-public interface Predicate<T> {
+public interface Predicate&lt;T&gt; {
     boolean test(T t);
 }
 //
-// Primitive version of Predicate<Integer>
+// Primitive version of Predicate&lt;Integer&gt;
 @FunctionalInterface
 public interface IntPredicate {
     boolean test(int value);
@@ -528,34 +528,34 @@ public interface DoublePredicate {
 }
 //
 // -------------------------------------------------------------------------
-// BiPredicate<T, U> : BiPredicate<T, U>
+// BiPredicate&lt;T, U&gt; : BiPredicate&lt;T, U&gt;
 @FunctionalInterface
-public interface BiPredicate<T, U> {
+public interface BiPredicate&lt;T, U&gt; {
     boolean test(T t, U u);
 }
       </pre>
     </td>
     <td>
       <pre lang="java">
-Predicate<Integer> isEven = n -> n % 2 == 0;
+Predicate&lt;Integer&gt; isEven = n -&gt; n % 2 == 0;
 System.out.println(isEven.test(10)); // true
 // -------------------------------------------------------------------------
 // Using negate()
 IntPredicate isOdd_Negate = isEven.negate();
-System.out.println("IntPredicate.negate(): "+isOdd_Negate.test(10));  // false
+System.out.println(&quot;IntPredicate.negate(): &quot;+isOdd_Negate.test(10));  // false
 //
 //Chaining with and(), or() for the same Primitive type.
-IntPredicate isGreaterThan10 = n -> n > 10;
+IntPredicate isGreaterThan10 = n -&gt; n &gt; 10;
 IntPredicate evenAndGreaterThan10 = isEven.and(isGreaterThan10);  // and()
-System.out.println("IntPredicate.and(): "+evenAndGreaterThan10.test(12)); // true
+System.out.println(&quot;IntPredicate.and(): &quot;+evenAndGreaterThan10.test(12)); // true
 //
-LongPredicate isOdd = n -> n % 2 != 0;
-System.out.println("LongPredicate: "+isOdd.test(11)); // true
+LongPredicate isOdd = n -&gt; n % 2 != 0;
+System.out.println(&quot;LongPredicate: &quot;+isOdd.test(11)); // true
 LongPredicate isOdd_Negate2 = isOdd.negate();
-System.out.println("LongPredicate.negate(): "+isOdd_Negate2.test(11)); // false
+System.out.println(&quot;LongPredicate.negate(): &quot;+isOdd_Negate2.test(11)); // false
 //
 // -------------------------------------------------------------------------
-BiPredicate<Integer, Integer> isGreater = (a, b) -> a > b;
+BiPredicate&lt;Integer, Integer&gt; isGreater = (a, b) -&gt; a &gt; b;
 System.out.println("Validation Logic:"+isGreater.test(10, 5)); // true
       </pre>
     </td>
@@ -567,23 +567,23 @@ System.out.println("Validation Logic:"+isGreater.test(10, 5)); // true
 <li> → changes type (If input type ≠ output type → <code>Function</code>)
 </ul>
       <pre lang="java">
-//Function<T, R> 👉 Transforms input into output
+//Function&lt;T, R&gt; 👉 Transforms input into output
 @FunctionalInterface
-public interface Function<T, R> {
-	// <T> input and <R> result of the function.
+public interface Function&lt;T, R&gt; {
+	// &lt;T&gt; input and &lt;R&gt; result of the function.
 	R apply(T t);
 }
 // Primitive specializations (more efficient 🚀)
 @FunctionalInterface
-public interface IntFunction<R> {
+public interface IntFunction&lt;R&gt; {
     R apply(int value);
 }
 @FunctionalInterface
-public interface LongFunction<R> {
+public interface LongFunction&lt;R&gt; {
     R apply(long value);
 }
 @FunctionalInterface
-public interface DoubleFunction<R> {
+public interface DoubleFunction&lt;R&gt; {
 	R apply(double value);
 }
 //
@@ -591,7 +591,7 @@ public interface DoubleFunction<R> {
 // Function that accepts two arguments and produces a result.
 // T - first argument, U - second argument, R - result
 @FunctionalInterface
-public interface BiFunction<T, U, R> {
+public interface BiFunction&lt;T, U, R&gt; {
     R apply(T t, U u);
 }
 // 🧠 Used when result depends on two parameters
@@ -599,36 +599,36 @@ public interface BiFunction<T, U, R> {
     </td>
     <td>
       <pre lang="java">
-Function<Integer, Integer> sum = e -> e + 2;
+Function&lt;Integer, Integer&gt; sum = e -&gt; e + 2;
 System.out.println(sum.apply(5)); // 7
 // -------------------------------------------------------------------------
 IntStream    ofInt    = IntStream.of(1, 2, 3);
-IntStream    ofChar   = IntStream.of('Y', 'a', 's', 'h');
+IntStream    ofChar   = IntStream.of(&#39;Y&#39;, &#39;a&#39;, &#39;s&#39;, &#39;h&#39;);
 LongStream   ofLong   = LongStream.of(1L, 2L);
 DoubleStream ofDouble = DoubleStream.of(1.0, 2.0);
 //
 // AutoBox from primitive-type (int) to wrapper-class (Integer)
-IntFunction<Integer> intAutoBoxFunction = i -> (int) i;
-System.out.println("AutoBoxFunction (int) :"+ intAutoBoxFunction.apply('a') );
+IntFunction&lt;Integer&gt; intAutoBoxFunction = i -&gt; (int) i;
+System.out.println(&quot;AutoBoxFunction (int) :&quot;+ intAutoBoxFunction.apply(&#39;a&#39;) );
 // widening primitive-type (char → int) then AutoBox (int → Integer)
-IntFunction<Character> charWidenAutoBoxFunciton = c -> (char) c;
-System.out.println("Widening → AutoBoxFunction (char) :"+ charWidenAutoBoxFunciton.apply('a') );
+IntFunction&lt;Character&gt; charWidenAutoBoxFunciton = c -&gt; (char) c;
+System.out.println(&quot;Widening → AutoBoxFunction (char) :&quot;+ charWidenAutoBoxFunciton.apply(&#39;a&#39;) );
 //
-LongFunction<Long> longAutoBoxFunciton = c -> (long) c;
-System.out.println("AutoBoxFunction (long) :"+ longAutoBoxFunciton.apply( 2L ) );
+LongFunction&lt;Long&gt; longAutoBoxFunciton = c -&gt; (long) c;
+System.out.println(&quot;AutoBoxFunction (long) :&quot;+ longAutoBoxFunciton.apply( 2L ) );
 //
-DoubleFunction<Double> doubleAutoBoxFunciton = d -> (double) d;
-System.out.println("AutoBoxFunction (double) :"+ doubleAutoBoxFunciton.apply( 2.09000099d ) ); // 2.09000099
+DoubleFunction&lt;Double&gt; doubleAutoBoxFunciton = d -&gt; (double) d;
+System.out.println(&quot;AutoBoxFunction (double) :&quot;+ doubleAutoBoxFunciton.apply( 2.09000099d ) ); // 2.09000099
 // A float: 32 bits and ~7 decimal digits precision [float f = 2.09000099f → as 7 decimal uses 2.090001106262207 ← closest float value]
-System.out.println("Widening → AutoBoxFunction (float) :"+ doubleAutoBoxFunciton.apply( 2.09000099f ) ); // 2.090001106262207
+System.out.println(&quot;Widening → AutoBoxFunction (float) :&quot;+ doubleAutoBoxFunciton.apply( 2.09000099f ) ); // 2.090001106262207
 //
 // -------------------------------------------------------------------------
-BiFunction<Integer, Integer, Integer> sum = (a, b) -> a + b;
-System.out.println("BiFunction combine two values:"+sum.apply(5, 3)); // 8
+BiFunction&lt;Integer, Integer, Integer&gt; sum = (a, b) -&gt; a + b;
+System.out.println(&quot;BiFunction combine two values:&quot;+sum.apply(5, 3)); // 8
 //🔥 Very common in streams / factories - build an object
-BiFunction<String, Integer, Employee> employeeCreator = Employee::new;
-Employee emp = employeeCreator.apply("Yash", 25);
-System.out.println("BiFunction Emp:Obj:"+ emp); // 8
+BiFunction&lt;String, Integer, Employee&gt; employeeCreator = Employee::new;
+Employee emp = employeeCreator.apply(&quot;Yash&quot;, 25);
+System.out.println(&quot;BiFunction Emp:Obj:&quot;+ emp); // 8
       </pre>
     </td>
   </tr>
@@ -640,23 +640,23 @@ System.out.println("BiFunction Emp:Obj:"+ emp); // 8
 </ul>
       <pre lang="java">
 @FunctionalInterface
-public interface UnaryOperator<T> extends Function<T, T> {
+public interface UnaryOperator&lt;T&gt; extends Function&lt;T, T&gt; {
 }
       </pre>
     </td>
     <td>
       <pre lang="java">
 //Function: type changes
-Function<String, Integer> length = String::length;
-System.out.println("Function: "+ length.apply("Yash")); // 4
+Function&lt;String, Integer&gt; length = String::length;
+System.out.println(&quot;Function: &quot;+ length.apply(&quot;Yash&quot;)); // 4
 //UnaryOperator: type stays the same
-UnaryOperator<String> toUpper = String::toUpperCase;
-System.out.println("UnaryOperator: "+toUpper.apply("Yash")); // YASH
+UnaryOperator&lt;String&gt; toUpper = String::toUpperCase;
+System.out.println(&quot;UnaryOperator: &quot;+toUpper.apply(&quot;Yash&quot;)); // YASH
 //
 // Increase salary by 10%
-List<Double> salaries = List.of(500.0, 600.0, 700.0);
-UnaryOperator<Double> giveRaise = salary -> salary * 1.10;
-List<Double> updatedSalaries = salaries.stream()
+List&lt;Double&gt; salaries = List.of(500.0, 600.0, 700.0);
+UnaryOperator&lt;Double&gt; giveRaise = salary -&gt; salary * 1.10;
+List&lt;Double&gt; updatedSalaries = salaries.stream()
         .map(giveRaise)
         .toList(); //  [550.0, 660.0, 770.0000000000001]
 System.out.println("UnaryOperator: "+ updatedSalaries);
@@ -671,28 +671,28 @@ System.out.println("UnaryOperator: "+ updatedSalaries);
       <pre lang="java">
 // BinaryOperator in reduce()
 @FunctionalInterface
-public interface BinaryOperator<T> extends BiFunction<T,T,T> {
+public interface BinaryOperator&lt;T&gt; extends BiFunction&lt;T,T,T&gt; {
 }
       </pre>
     </td>
     <td>
       <pre lang="java">
-BinaryOperator<Integer> max = Integer::max; 
-//→ (a, b) -> Math.max(a, b); → (a >= b) ? a : b;
-System.out.println("BinaryOperator Integer::max: "+ max.apply(2, 5)); // 5
-// 👉 Optional<T> reduce(BinaryOperator<T> accumulator);
+BinaryOperator&lt;Integer&gt; max = Integer::max; 
+//→ (a, b) -&gt; Math.max(a, b); → (a &gt;= b) ? a : b;
+System.out.println(&quot;BinaryOperator Integer::max: &quot;+ max.apply(2, 5)); // 5
+// 👉 Optional&lt;T&gt; reduce(BinaryOperator&lt;T&gt; accumulator);
 int highest = numbers.stream()
         .reduce(max)
         .orElse(0);
-System.out.println("Find maximum value: "+ highest); // 9
+System.out.println(&quot;Find maximum value: &quot;+ highest); // 9
 //
-BinaryOperator<Integer> sumOperator = Integer::sum; //(a, b) -> a + b;
-System.out.println("BinaryOperator Integer::sum: "+ sumOperator.apply(2, 5)); // 7
-// 👉 T reduce(T identity, BinaryOperator<T> accumulator);
-List<Integer> numbers = List.of(1, 2, 3, 4, 9, 5);
+BinaryOperator&lt;Integer&gt; sumOperator = Integer::sum; //(a, b) -&gt; a + b;
+System.out.println(&quot;BinaryOperator Integer::sum: &quot;+ sumOperator.apply(2, 5)); // 7
+// 👉 T reduce(T identity, BinaryOperator&lt;T&gt; accumulator);
+List&lt;Integer&gt; numbers = List.of(1, 2, 3, 4, 9, 5);
 int sumOfList = numbers.stream()
         .reduce(0, sumOperator);
-System.out.println("Sum of integers: "+ sumOfList); // 15
+System.out.println(&quot;Sum of integers: &quot;+ sumOfList); // 15
       </pre>
     </td>
   </tr>
@@ -703,9 +703,9 @@ System.out.println("Sum of integers: "+ sumOfList); // 15
 <li> → Consumes data, performs action, returns nothing <br/> Ex: (Worker: logs, saves, sends)
 </ul>
       <pre lang="java">
-// Consumer<T> 👉 Consumes input, returns nothing
+// Consumer&lt;T&gt; 👉 Consumes input, returns nothing
 @FunctionalInterface
-public interface Consumer<T> {
+public interface Consumer&lt;T&gt; {
     void accept(T t);
 }
 //📌 Used for side-effects (logging, printing)
@@ -713,16 +713,16 @@ public interface Consumer<T> {
     </td>
     <td>
       <pre lang="java">
-Consumer<String> print = s -> System.out.println(s);
-print.accept("Hello"); // Hello
+Consumer&lt;String&gt; print = s -&gt; System.out.println(s);
+print.accept(&quot;Hello&quot;); // Hello
 //
 // Sending notification / email 📌 Real use: messaging, alerts, integrations
-Consumer<String> sendEmail = email -> emailService.send(email);
+Consumer&lt;String&gt; sendEmail = email -&gt; emailService.send(email);
 // emails stream
 emails.forEach(sendEmail);
 //
 // Saving data to database (simulation) 📌 Real use: persistence layer, side effects
-Consumer<Order> saveOrder = order -> orderRepository.save(order);
+Consumer&lt;Order&gt; saveOrder = order -&gt; orderRepository.save(order);
 // orders stream
 orders.forEach(saveOrder);
       </pre>
@@ -737,7 +737,7 @@ orders.forEach(saveOrder);
       <pre lang="java">
 // Supplier<T> 👉 Supplies a value, no input
 @FunctionalInterface
-public interface Supplier<T> {
+public interface Supplier&lt;T&gt; {
     T get();
 }
 //📌 Used for lazy creation
@@ -745,16 +745,16 @@ public interface Supplier<T> {
     </td>
     <td>
       <pre lang="java">
-Supplier<Double> random = () -> Math.random();
+Supplier&lt;Double&gt; random = () -&gt; Math.random();
 System.out.println(random.get());
 //
 // Generate unique IDs: 📌 Real use: IDs, tokens, request tracing
-Supplier<UUID> idSupplier = UUID::randomUUID;
+Supplier&lt;UUID&gt; idSupplier = UUID::randomUUID;
 UUID tokenId = idSupplier.get();
-System.out.println("Supplier: "+ tokenId); // ba30e69c-cd14-4e90-ad69-1242f5132988
+System.out.println(&quot;Supplier: &quot;+ tokenId); // ba30e69c-cd14-4e90-ad69-1242f5132988
 //
 // Lazy object creation (performance!) 📌 Real use: DB connections
-Supplier<Connection> connectionSupplier = () -> dataSource.getConnection();
+Supplier&lt;Connection&gt; connectionSupplier = () -&gt; dataSource.getConnection();
 Connection conn = connectionSupplier.get();
       </pre>
     </td>
@@ -840,6 +840,81 @@ System.out.println(&quot;DepartmentWiseHighestSal:&quot;+ departmentWiseHighestS
 
 ----
 
+> Given a list of objects, how can you use Java Streams to extract two separate lists of distinct, non-null properties from those objects?
+
+<table>
+  <tr>
+    <th>Combine inside a single stream (recommended)</th>
+    <th>Combine two lists after collecting</th>
+  </tr>
+
+  <tr>
+    <td>
+→ <b>flatMap</b> merges them into a single stream<br/>
+→ <b>Stream.of(list1, list2)</b> takes both IDs from each participant
+      <pre lang="java">
+List&lt;String&gt; combinedIds = participantsList.stream()
+        .flatMap(p -&gt; Stream.of(p.getTeamLeaderId(), p.getBranchManagerId()))
+        .filter(Objects::nonNull)
+        .distinct()
+        .collect(Collectors.toList());
+      </pre>
+    </td>
+    <td>
+→ <b>Stream.concat(list1, list2)</b>
+      <pre lang="java">
+List&lt;String&gt; teamLeaderIds = participantsList.stream()
+        .map(p -&gt; p.getTeamLeaderId())      // Extract team leader IDs
+        .filter(Objects::nonNull)          // Remove nulls
+        .distinct()                        // Remove duplicates
+        .collect(Collectors.toList());
+List&lt;String&gt; branchManagerIds = participantsList.stream()
+        .filter(p -&gt; p.getBranchManagerId() != null)  // Keep only non-null
+        .map(p -&gt; p.getBranchManagerId())             // Extract branch manager IDs
+        .distinct()                                   // Remove duplicates
+        .collect(Collectors.toList());		
+List&lt;String&gt; combined =
+        Stream.concat(teamLeaderIds.stream(), branchManagerIds.stream())
+            .distinct()
+            .collect(Collectors.toList());
+      </pre>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th>Collectors.groupingBy()</th>
+    <th>Collectors.groupingByConcurrent()</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+long startStream = System.nanoTime();
+Map&lt;String, List&lt;Employee&gt;&gt; empByDepartment = 
+        employees.stream()
+	.collect(Collectors.groupingBy(Employee::getDepartment));
+System.out.println("Map with Stream:"+ empByDepartment);
+System.err.println("Stream time: " + (System.nanoTime() - startStream)
+        / 1_000_000 + " ms"); // 9ms | 10ms | 13ms
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+long startParallelStream = System.nanoTime();
+ConcurrentMap&lt;String, List&lt;Employee&gt;&gt; empByDepartmentParallel = 
+        employees.parallelStream()
+	.collect(Collectors.groupingByConcurrent(Employee::getDepartment));
+System.out.println("ConcurrentMap with ParallelStream:"+ empByDepartmentParallel);
+System.err.println("ParallelStream time: " + (System.nanoTime() - startParallelStream)
+         / 1_000_000 + " ms"); // 5ms | 5ms | 9ms
+      </pre>
+    </td>
+  </tr>
+</table>
+
+----
 
 <details><summary>Problem: <code>Given `"aabbbcccc"`, return `"a2b3c4"`</code></summary> 
 
