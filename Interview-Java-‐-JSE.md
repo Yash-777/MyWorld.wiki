@@ -14,9 +14,191 @@
  * Boxing: Auto Converting a `primitive type → wrapper object`
  * Unboxing: Converting a wrapper object → primitive type
 
+<details><summary>🔹 Array vs List – Most Used Methods</summary>
+
+Purpose | Arrays are **fixed-size**<br/>Arrays support primitives + objects | Lists are **dynamic**<br/>Lists support objects only
+-- | -- | --
+Size / Length | `arr.length` (property) | `list.size()` (method)
+Access element | `arr[index]` | `list.get(index)`
+Update element | `arr[index] = value` | `list.set(index, value)`
+Search element | `Arrays.binarySearch(arr, key)`<br/>&nbsp;&nbsp;&nbsp;&nbsp;→ array must be sorted | list.indexOf(value)<br/>&nbsp;&nbsp;&nbsp;&nbsp;→ works on unsorted list
+Sort | **Ascending sort**: `Arrays.sort(arr)`<br/>`Arrays.parallelSort(arr)`<br/>Descending sort: `Arrays.sort(arrObj, Comparator.reverseOrder())` | **Ascending sort**: `Collections.sort(list)`<br/>**Descending sort**: `
+Convert to String | `Arrays.toString(arr)` | `list.toString()`
+Compare equality | `Arrays.equals(arr1, arr2)` | `list1.equals(list2)`
+Copy | `Arrays.copyOf(arr, newLength)`<br/>is internally used when ArrayList grows | `new ArrayList<>(list)`
+Add element | ❌ Not possible | list.add(value)
+Remove element | ❌ Not possible | list.remove(index / value)
+Check empty | ❌ N/A | list.isEmpty()
+Contains element | ❌ N/A | list.contains(value)
+Iterate | for / enhanced for | for / enhanced for / iterator
+
+
+
+<table>
+  <tr>
+    <th><code>Array{int[], Integer[]} → List</code><br/><code>Arrays.toString(arr)</code></th>
+    <th><code>List → Array{int[], Integer[]}</code><br/><code>Object.toString()</code></th>
+  </tr>
+
+  <tr>
+    <td>
+	  <pre lang="java">
+// Premitive Array
+int[] arr = {10, 40, 30, 20};
+// Arrays.binarySearch( sortedArr ) If it is not sorted, the results are undefined.
+System.out.println("Convert to String:"+Arrays.toString(arr));
+System.out.println("Index Position of Key → array must be sorted:"+Arrays.binarySearch(arr, 30)); // -2
+Arrays.sort(arr);         // Java 1.2 → Single-threaded ascending
+System.out.println("Convert to String:"+Arrays.toString(arr));
+System.out.println("Index Position of Key → array must be sorted:"+Arrays.binarySearch(arr, 40));
+//arr[1]; // → second smallest with ascending order
+//arr[arr.length - 2]; // → second highest with ascending order
+Arrays.parallelSort(arr); // Java 8 → multiple threads (ForkJoinPool)
+// Arrays.sort(arr, Comparator.reverseOrder()); // ❌ compile error for int[]
+//
+//Correct way to print primitive array - Convert to String
+System.out.println("int[] contents: " + Arrays.toString(arr));
+//Enhanced for-loop (Java 5)
+for (int i : arr) {
+    System.out.println(i);
+}
+// ❌ Wrong way (very common mistake) use Manual loop
+//List&lt;int[]&gt; listWorngWay = Arrays.asList(arr); // NOT what you want
+// Java 8 Streams (BEST)
+List&lt;Integer&gt; listBoxed =  Arrays.stream(arr) // (or) IntStream.of(arr)
+								.boxed()
+								.collect(Collectors.toList());
+System.out.println("Premitive[] → Boxed → Wrapper → List&lt;Class-Object&gt;:"+ listBoxed);
+//
+Integer[] arrObj = {10, 40, 30, 20};
+Arrays.parallelSort(arrObj, Comparator.reverseOrder()); // descending - Objects
+List&lt;Integer&gt; listObj = Arrays.asList(arrObj);
+System.out.println("Wrapper[] → List&lt;Class-Object&gt;:"+ listObj);
+    </pre>
+    </td>
+    <td>
+      <pre lang="java">
+// List&lt;Integer&gt; → Integer[] (Wrapper Array)
+List&lt;Integer&gt; list = 
+	Arrays.asList(10, 40, 30, 20); // Using Arrays.asList() (Java 1.2) – fixed-size
+	List.of(10, 40, 30, 20);     // Java 9+ : Create immutable lists
+	new ArrayList&lt;&gt;(Arrays.asList(10, 40, 20)); //Using new ArrayList&lt;&gt;(...) – mutable (recommended)
+	// (Java 8) Functional style
+	Stream.of(10, 40, 30, 20).collect(Collectors.toList()); // Using Stream.of()
+	IntStream.of(10, 40, 30, 20).boxed().collect(Collectors.toList());// Using IntStream + boxed()
+//
+Integer[] arrObj = 
+	list.toArray(new Integer[0]); // Java 5+ new Array
+	list.toArray(Integer[]::new); // Java 8+: Using method reference (Java 8)
+System.out.println("Integer[] → Object.toString():"+arrObj.toString()); // prints memory reference
+//Correct way to print array contents
+System.out.println("Integer[] contents: " + Arrays.toString(arrObj));
+//
+// List&lt;Integer&gt; → int[] (Primitive Array)
+//Java 8+: Convert List to primitive int[]
+int[] arr = list.stream()
+                .mapToInt(Integer::intValue)
+                .toArray();
+//Correct way to print array contents - Convert to String
+System.out.println("int[] contents: " + Arrays.toString(arr));
+      </pre>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+----
+
+> What is the difference between Java Streams and Collections?
+
+Think of Collections as containers for data, and Streams as pipelines for processing that data.
+ * Collections are used to store a group of objects as a single unit.
+    ```java
+    List<String> names = new ArrayList<>();
+    names.add("Alice");
+    names.add("Bob");
+    ```
+    Here, names is a single collection object holding multiple String objects.
+ * Streams are used to process data from a source, typically a collection, in a declarative and functional programming style.
+
 ----
 
 🔥 Java 8 introduced functional programming via lambdas, streams, Optional, and a modern Date-Time API.  👇
+
+<details><summary>🔹 Optional is a Container object. Example to avoid NullPointerException?</summary>
+
+<table>
+  <tr>
+    <th>Optional : Container object</th>
+    <th>Example</th>
+  </tr>
+
+<tr>
+    <td>
+      <pre lang="java">
+public final class Optional&lt;T&gt; {
+    private static final Optional&lt;?&gt; EMPTY = new Optional&lt;&gt;(null);
+    private final T value;
+    private Optional(T value) {
+        this.value = value;
+    }
+    // static
+    public static &lt;T&gt; Optional&lt;T&gt; of(T value) {
+        return new Optional&lt;&gt;(Objects.requireNonNull(value));
+    }
+    public static &lt;T&gt; T requireNonNull(T obj) {
+        if (obj == null) throw new NullPointerException();
+        return obj;
+    }
+    public static &lt;T&gt; Optional&lt;T&gt; ofNullable(T value) {
+        return value == null ? (Optional&lt;T&gt;) EMPTY
+                             : new Optional&lt;&gt;(value);
+    }
+    // instance
+    public boolean isPresent() {
+        return value != null;
+    }
+    public T get() {
+        if (value == null) {
+            throw new NoSuchElementException("No value present");
+        }
+        return value;
+    }
+    public T orElse(T other) {
+        return value != null ? value : other;
+    }
+    // @since Java 11+
+    public boolean isEmpty() {
+        return value == null;
+    }
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+//A container object that may or may not contain a value.
+Optional&lt;Integer&gt; opt = 
+    Optional.of(10); // Runtime Object created
+    Optional.ofNullable(null);
+    Optional.empty();
+opt = Optional.ofNullable(opt).orElse( Optional.of(10) );
+System.err.println("Optional.of(a) :"+ opt);
+System.err.println("Optional.empty():"+ opt.isEmpty());
+System.err.println("Optional isPresent():"+ opt.isPresent());
+// System.err.println("Optional isPresent() get():"+ opt.get()); // NoSuchElementException: No value present
+//
+if (!opt.isEmpty() && opt.isPresent()) {
+    System.err.println("Correct way :" + opt.get());
+} else {
+    System.err.println("A container object does not contain a value.");
+}
+      </pre>
+    </td>
+    </tr>
+</table>
+
+</details>
 
 Name | What / Why | Example
 -- | -- | --
@@ -37,6 +219,8 @@ Parallel Stream | Multi-threaded processing | `list.parallelStream()`
 Nashorn JavaScript Engine | Run JS code inside JVM | `jjs script.js`
 Base64 API | Built-in Base64 encoding/decoding | `Base64.getEncoder().encodeToString(data)`
 Improved Map APIs | Cleaner map operations | `map.putIfAbsent(k,v)`
+Parallel Array Sorting | Faster sorting for large arrays | **`Arrays.parallelSort(arr)`**<br/>Java 8 → multiple threads (ForkJoinPool)
+Stream Collectors Enhancements | More powerful collectors | `Collectors.joining()`
 
 
 #### [`java.util.stream` API](https://docs.oracle.com/javase/8/docs/api/java/util/stream/Stream.html)
