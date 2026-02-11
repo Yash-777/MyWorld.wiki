@@ -1314,3 +1314,71 @@ System.out.println(resultMapString); // a3b4c5d2
 </table>
 
 </details>
+
+
+👉 Refactor this code to functional style:
+
+<table>
+  <tr>
+    <th>AtomicInteger<br/><code>mapToInt().sum()</code></th>
+    <th><code>T reduce(T identity, BinaryOperator<T> accumulator)</code><br/><code><U> U reduce(U identity, BiFunction<U, ? super T, U> accumulator, BinaryOperator<U> combiner)</code></th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+List&lt;Integer&gt; numbers = Arrays.asList(1, 2, 3, 4, 5);
+AtomicInteger counter = new AtomicInteger();
+numbers.parallelStream().forEach(n -&gt; {
+	// Not thread-safe, potential race condition
+	counter.addAndGet(n);
+});
+System.out.println("Counter:"+ counter);
+      </pre>
+<ul>Why is <code>mapToInt().sum()</code> better than reduce()?
+<li>Specialized primitive stream
+<li>Avoids boxing/unboxing
+<li>Optimized internally
+</ul>
+      <pre lang="java">
+numbers.parallelStream().mapToInt(Integer::intValue).sum(); // 👉 Output: 15
+      </pre>
+    </td>
+    <td>
+<ul>Why is reduce() preferred over forEach() in parallel streams?
+<li>No shared mutable state
+<li>Functional programming principle
+<li>Better scalability, Safe parallel aggregation
+</ul>
+      <pre lang="java">
+numbers.parallelStream().reduce(0, (a,b) -> a + b); // 👉 Output: 15
+numbers.parallelStream().reduce(0, Integer::sum)    // 👉 Output: 15  Method Reference
+//
+🔎 How it works: ((((0 + 1) + 2) + 3) + 4) + 5 = 15
+      </pre>
+If we change addition to subtraction, will reduce work correctly in parallel?
+<br/><ul> No, use single thread stream for accurate result
+<li>Subtraction is not associative
+<li>Parallel result may differ from sequential
+<li>Dangerous in parallel streams
+</ul>
+      <pre lang="java">
+numbers.parallelStream().reduce(0, (a,b) -> a - b); // 5 - Incorrect
+//
+numbers.stream().reduce(0, (a,b) -> a - b); // -15
+      </pre>
+    </td>
+  </tr>
+    <tr>
+    <td>
+      <pre lang="java">
+numbers.parallelStream().mapToInt(Integer::intValue).max(); // 5
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+numbers.stream().reduce(Integer.MIN_VALUE, Integer::max); // 5
+      </pre>
+    </td>
+  </tr>
+</table>
