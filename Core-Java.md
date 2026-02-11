@@ -18,17 +18,22 @@ Real-world objects contain state and behavior. state is stored in fields and beh
 </details>
 
 <details>
-  <summary>Different ways to create an Object? <code>new, class.getConstructor().newInstance(), Class.forname("EmpClass").newInstance()</code></summary>
+  <summary>Different ways to create an Object? <code>new, class.newInstance(), Class.forname("EmpClass").newInstance()</code></summary>
 
 ---
 
 Object Creation in 5 Ways;
 
- * new operator
- * EmpClass.class.newInstance() - LoadClass using `Class.forname("EmpClass").newInstance()` -- using newInstance() of a class forName() - Classnot found Exception, newInstance - IllegalAccessException
- * `EmpClass.class.getConstructor().newInstance()` - unsing Constructor Class newInstance
- * Object cloning - `Emp implements Clonable - @Override clone() { super.clone() }` - CloneNotSupportedException
- * Creating using DeSerialisation - `Emp inplements Serialisable`
+ * **Using `new` Keyword** : The most common way to create an object by calling the class constructor. `Person p = new Person();`
+ * **Using `Class.forName()` Method** - Loads a class at runtime and creates an object using reflection. `Class.forname("EmpClass").newInstance()` 
+    * `forName(String className)` throws ClassNotFoundException
+    * @Deprecated(since="9") `T newInstance()` throws InstantiationException, IllegalAccessException
+ * **Using `newInstance()` Method (Reflection)** : Creates an object using reflection. Can throw exceptions. `EmpClass.class.newInstance()` `EmpClass.class.getConstructor().newInstance()`
+    * @Deprecated(since="9") `T newInstance()` throws InstantiationException, IllegalAccessException
+    * `Constructor<T> getConstructor(Class<?>... parameterTypes)` throws NoSuchMethodException, SecurityException
+ * **Using `clone()` Method** - Creates a copy of an existing object. The class must implement Cloneable. 
+    * `Emp implements Clonable - @Override clone() { super.clone() }` - CloneNotSupportedException
+ * **Using `Deserialization`** - `Emp inplements Serialisable`
     ```java
     Serial- FileOutputSteam fos = new FOS("serial.txt"); - state storing to file fileNotfoundException
     ObjectOutputStream oos = new OOS(fos);
