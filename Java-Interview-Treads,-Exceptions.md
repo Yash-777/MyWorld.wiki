@@ -6,8 +6,8 @@ t.run(); // normal function call
 t.start(); // Starts new Thread
 t.start(); // java.lang.IllegalThreadStateException
 ```
-<ul>Why use Runnable when Thread is already available?
-<li>Java does not support multiple inheritance (a class cannot extend more than one class).
+<ul>Why use <b>Runnable</b> when <b>Thread</b> is already available?
+<li><b>Java does not support multiple inheritance</b> (a class cannot extend more than one class).
 <li>If we extend the Thread class, we cannot extend any other class.
 <li>But if we implement the Runnable interface, we are still free to extend another class.
 </ul>
@@ -236,3 +236,163 @@ private static class MyRunnable implements Runnable {
 </table>
 
 </details>
+
+----
+
+#### Java Thread Lifecycle - States and Methods
+
+<table>
+  <tr>
+    <th>Thread States</th>
+    <th>State Transition Diagram</th>
+  </tr>
+
+  <tr>
+    <td>
+<pre lang="java">
+NEW → RUNNABLE → RUNNING → TERMINATED
+        ↕           ↕
+    BLOCKED    WAITING/TIMED_WAITING
+</pre>
+1. NEW : Thread is created but not started yet.
+<pre lang="java">
+Thread t = new Thread();  // NEW state
+</pre>
+2. RUNNABLE : Thread is ready to run, waiting for CPU time.
+<pre lang="java">
+t.start();  // Starts the thread (NEW → RUNNABLE)
+</pre>
+3. RUNNING : Thread is executing (has CPU).<br/>
+4. BLOCKED : Thread is waiting for a monitor lock.
+<pre lang="java">
+static final Object lock = new Object();
+<br/>
+synchronized(lock) {  // Another thread holds lock
+    // Waiting to enter - BLOCKED state
+}
+</pre>
+5. WAITING : Thread is waiting indefinitely for another thread's action.
+<pre lang="java">
+lock.wait();        // WAITING - Object wait
+Thread.join();      // WAITING - Wait for thread to die (RUNNING → WAITING)
+LockSupport.park(); // WAITING
+</pre>
+6. TIMED_WAITING : Thread is waiting for a specific time period.
+<pre lang="java">
+Thread.sleep(1000); // TIMED_WAITING - Pauses thread for time(RUNNING → TIMED_WAITING)
+lock.wait(1000);    // TIMED_WAITING
+Thread.join(1000);  // TIMED_WAITING - Wait for thread with timeout(RUNNING → TIMED_WAITING)
+<br/>
+lock.notify();      // ✅ Wake up one of the waiting thread
+</pre>
+7. TERMINATED (DEAD) : Thread has completed execution.
+      </pre>
+State Transitions of the Example: Child Thread States
+<pre lang="java">
+NEW → RUNNABLE → (enters synchronized) → RUNNABLE → wait() → WAITING
+       ↓                                                        ↓
+  (notify called)                                         (notify + lock available)
+       ↓                                                        ↓
+    BLOCKED (waiting to re-acquire lock) → (lock acquired) → RUNNABLE → TERMINATED
+</pre>
+<br/>
+❌ Problem : <code>obj.notify()</code> without synchronized block
+<pre lang="java">
+// This throws IllegalMonitorStateException
+obj.notify();  // ❌ WRONG - not in synchronized block
+</pre>
+Wrap <code>notify()</code> in synchronized block
+<pre lang="java">
+synchronized(obj) {
+    obj.notify();  // ✅ CORRECT - inside synchronized block
+}
+</pre>
+Using <code>t.interrupt() instead of notify()</code>
+<pre lang="java">
+t.interrupt();  // This interrupts the thread, doesn't notify it properly
+</pre>
+<ul><code>interrupt() vs notify()</code> difference:
+<li><code>interrupt()</code>: <b>Forcefully interrupts the thread → throws InterruptedException</b>
+<li><code>notify()</code>: <b>Properly wakes up a waiting thread → continues normal execution</b>
+</ul>
+    </td>
+    <td>
+Golden Rule: Always acquire the monitor lock (using synchronized) before calling wait(), notify(), or notifyAll()!
+<br/><code>child Thread = synchronized(obj) {  lock.wait(); }</code>
+<br/><code>main Thread = synchronized(obj) {  lock.notify();  }</code>
+      <pre lang="java">
+public class ThreadLifecycleDemoComplete {
+  static final Object lock = new Object();
+  static volatile boolean dataReady = false;
+<br/>
+  public static void main(String[] args) throws InterruptedException {
+<br/>
+    // CHILD THREAD (Consumer)
+    Thread childThread = new Thread(() -> {
+      System.out.println("Child: Started | State: " + Thread.currentThread().getState());
+      <br/>
+      try {
+        synchronized(lock) {
+          System.out.println("Child: Acquired lock");
+         <br/> 
+          while (!dataReady) {
+            System.out.println("Child: Data not ready, calling wait()");
+            System.out.println("Child: State before wait(): " + Thread.currentThread().getState());
+         <br/>   
+            lock.wait();  // WAITING state (releases lock)
+            <br/>
+            System.out.println("Child: Woke up from wait()!");
+          }
+          <br/>
+          System.out.println("Child: Data is ready! Processing...");
+          System.out.println("Child: State after wake up: " + Thread.currentThread().getState());
+        }
+        <br/>
+      } catch (InterruptedException e) {
+        System.err.println("Child: Interrupted - " + e.getMessage());
+      }
+      <br/>
+      System.out.println("Child: Finished");
+    }, "Child-Thread");
+    <br/>
+    <br/>
+    // MAIN THREAD (Producer)
+    System.out.println("Main: Child thread state: " + childThread.getState());  // NEW
+    <br/>
+    childThread.start();
+    System.out.println("Main: Child thread state after start(): " + childThread.getState());  // RUNNABLE
+    <br/>
+    Thread.sleep(1000);  // Let child thread enter wait()
+    System.out.println("Main: Child thread state (in wait): " + childThread.getState());  // WAITING
+    <br/>
+    // Prepare data
+    Thread.sleep(2000);
+    System.out.println("\nMain: Preparing data...");
+    dataReady = true;
+    <br/>
+    // Notify the waiting thread
+    synchronized(lock) {
+      System.out.println("Main: Acquired lock");
+      System.out.println("Main: Calling notify()");
+      lock.notify();  // ✅ Wake up child thread
+      System.out.println("Main: notify() called");
+      System.out.println("Main: Child thread state (BLOCKED, waiting for lock): " + childThread.getState());
+      <br/>
+      Thread.sleep(1000);  // Hold lock
+      System.out.println("Main: Releasing lock...");
+    }  // Lock released
+    <br/>
+    System.out.println("Main: Lock released");
+    Thread.sleep(500);
+    System.out.println("Main: Child thread state (should be RUNNABLE): " + childThread.getState());
+    <br/>
+    childThread.join();
+    System.out.println("Main: Child thread state (final): " + childThread.getState());  // TERMINATED
+  }
+}
+      </pre>
+    </td>
+  </tr>
+</table>
+
+----
