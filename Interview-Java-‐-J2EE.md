@@ -233,17 +233,42 @@ public abstract class OncePerRequestFilter extends GenericFilterBean {
   </tr>
 </table>
 
+---
+
 <table>
   <tr>
-    <th>Filter (Interface)<br/>FilterConfig (Interface)</th>
+    <th>Filter (Interface) - @since Servlet 2.3<br/>FilterConfig (Interface): FilterRegistrationBean (RECOMMENDED) - @since Servlet 2.3<br/>@interface WebFilter - @since Servlet 3.0 [<code>WARNING: @Autowired may not work reliably!</code>]</th>
     <th>OncePerRequestFilter (Abstract Class)</th>
   </tr>
 
   <tr>
     <td>
-Filter (Interface): The base Servlet API interface that all filters must implement.
-<br/>FilterConfig (Interface): Configuration object passed to the filter during initialization. Provides access to:
-<code>Filter name</code>, <code>Initialization parameters</code>, <code>ServletContext</code>
+<b>Filter (Interface)</b>: The base Servlet API interface that all filters must implement.
+<table>
+  <tr>
+    <th>Pros:</th>
+    <th>Cons:</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>
+<li>✅ Automatic Spring bean registration
+<li>✅ Dependency injection works
+<li>✅ No need for @ServletComponentScan
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+<ul>
+<li>❌ Applies to ALL URLs (/*) by default
+<li>❌ Less control over URL patterns
+<li>❌ No init parameters support
+</ul>
+      </pre>
+    </td>
+  </tr>
+</table>
       <pre lang="java">
 // Regular Filter - may execute MULTIPLE times
 // With request forwarding:
@@ -251,6 +276,9 @@ Filter (Interface): The base Servlet API interface that all filters must impleme
 // Output: "Executed" (twice!)
 @Component
 public class RegularFilter implements Filter {
+<br/>
+    @Autowired
+    private SomeService service;  // Can inject Spring beans
 <br/>
     @Override
     public void init(FilterConfig filterConfig) throws ServletException {
@@ -274,8 +302,37 @@ public class RegularFilter implements Filter {
         // Cleanup resources
     }
 }
-      </pre><hr/>
-Registering with Init Parameters:
+      </pre>
+<hr/>
+<b>FilterConfig (Interface)</b>: Configuration object passed to the filter during initialization. Provides access to:
+<code>Filter name</code>, <code>Initialization parameters</code>, <code>ServletContext</code>
+<table>
+  <tr>
+    <th>Pros:</th>
+    <th>Cons:</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>
+<li>✅ Full Spring integration
+<li>✅ Complete control (URL patterns, order, init params)
+<li>✅ Dependency injection works perfectly
+<li>✅ Programmatic configuration
+<li>✅ Can register multiple URL patterns easily
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+<ul>
+<li>❌ More verbose
+<li>❌ Requires configuration class
+</ul>
+      </pre>
+    </td>
+  </tr>
+</table>
+<br/>Registering with Init Parameters:
 	  <pre lang="java">
 @Configuration
 public class FilterConfiguration {
@@ -295,6 +352,58 @@ public class FilterConfiguration {
     }
 }
 	  </pre>
+<hr/>
+@WebFilter + @ServletComponentScan
+<table>
+  <tr>
+    <th>Pros:</th>
+    <th>Cons:</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>
+<li>✅ Fine-grained URL pattern control
+<li>✅ Init parameters support
+<li>✅ Standard Servlet 3.0+ approach
+</ul>
+    </td>
+    <td>
+      <pre lang="java">
+<ul>
+<li>❌ Requires <code>@ServletComponentScan</code>
+<li>❌ Dependency injection may not work
+<li>❌ Not fully integrated with Spring lifecycle
+<li>❌ Can't control order easily
+</ul>
+      </pre>
+    </td>
+  </tr>
+</table>
+<pre lang="java">
+// Enable scanning
+@SpringBootApplication
+@ServletComponentScan(basePackages = "com.example.filters")
+public class Application {
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
+}
+// Filter
+@WebFilter(urlPatterns = "/api/*")
+public class WebFilterExample implements Filter {
+<br/>
+    // WARNING: @Autowired may not work reliably!
+    // @Autowired private SomeService service;
+<br/>
+    @Override
+    public void doFilter(ServletRequest request, ServletResponse response, 
+                         FilterChain chain) throws IOException, ServletException {
+        System.out.println("@WebFilter executing");
+        chain.doFilter(request, response);
+    }
+}
+</pre>
     </td>
     <td>
 Spring Framework class that guarantees filter execution only once per request, even with forwards and includes.
@@ -306,6 +415,9 @@ Spring Framework class that guarantees filter execution only once per request, e
 <pre lang="java">@Component
 public class LoggingFilter extends OncePerRequestFilter {
  <br/>
+    @Autowired
+    private UserService userService;  // Dependency injection works!
+<br/>
     @Override
     protected void doFilterInternal(HttpServletRequest request, 
                                    HttpServletResponse response, 
@@ -327,7 +439,7 @@ public class LoggingFilter extends OncePerRequestFilter {
 </pre>
 <details><summary>CachingRequestFilter extends OncePerRequestFilter</summary>
 
-      <pre lang="java">
+<pre lang="java">
 @Component
 public class CachingRequestFilter extends OncePerRequestFilter {
 <br/>
@@ -388,9 +500,11 @@ class CachedBodyHttpServletRequest extends HttpServletRequestWrapper {
         return cachedBody;
     }
 }
-      </pre>
+</pre>
 
 </details>
     </td>
   </tr>
 </table>
+
+----
