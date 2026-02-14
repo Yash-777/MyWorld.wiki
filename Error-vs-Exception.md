@@ -2,7 +2,112 @@
 
 > public class Throwable implements Serializable <sup>[gitlink](https://github.com/Yash-777/LearnJava/wiki/Exception-vs-Error)</sup>
 
-![image `https://seagence.com/blog/java-exceptions-handling/`](https://user-images.githubusercontent.com/17373064/222206673-78b2699a-a288-4fb7-a874-ab5aed4c4641.png)
+<table>
+  <tr>
+    <th>Diagram</th>
+    <th>Exception Hierarchy</th>
+  </tr>
+
+  <tr>
+    <td>
+<img src="https://user-images.githubusercontent.com/17373064/222206673-78b2699a-a288-4fb7-a874-ab5aed4c4641.png" />
+    </td>
+    <td>
+An exception is an event, which occurs during the execution of a program, that disrupts the normal flow of the program's instructions.
+      <pre lang="java">
+Throwable
+├── Error (unchecked)
+│   ├── OutOfMemoryError
+│   ├── StackOverflowError
+│   ├── java.lang.Error: Unresolved compilation problem
+│   └── ...
+└── Exception
+    ├── RuntimeException (unchecked) - No compile-time error
+    │   ├── NullPointerException
+    │   ├── ArrayIndexOutOfBoundsException
+    │   ├── IllegalArgumentException
+    │   └── ...
+    └── Checked Exceptions - Must be handled (try-catch or throws)
+        ├── IOException
+        ├── SQLException
+        ├── ClassNotFoundException
+        └── ...
+      </pre>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <th>Error</th>
+    <th>Checked Exceptions </th>
+    <th>Un-Checked Exceptions (RuntimeException)<br/>No compile-time error</th>
+  </tr>
+
+  <tr>
+    <td>
+<pre lang="java">
+public static void triggerUnrecoverableError() {
+    System.out.println("Method: Throwing a System Error.");
+    throw new Error("Critical Failure: The system cannot continue.");
+}
+public static void causeError() {
+    System.out.println("Throwing Error...");
+    throw new StackOverflowError("Serious JVM Error");
+}
+public static void demonstrateErrorWithThrows() throws Error {
+    System.out.println("Method: Error with throws declaration");
+    throw new Error("Critical system error");
+}
+public static void demonstrateErrorNoThrows() {
+    System.out.println("Method: Error without throws (not required)");
+    throw new Error("Critical system error");
+}
+</pre>
+    </td>
+	<td>
+<pre lang="java">
+public static void causeCheckedException() throws MyCheckedException {
+    System.out.println("Throwing Checked Exception...");
+    throw new MyCheckedException("Custom Checked Exception Occurred");
+}
+public static void demonstrateCheckedExceptionWithThrows() throws MyCheckedException {
+    System.out.println("Method: Checked exception with throws declaration");
+    throw new MyCheckedException("Custom checked exception");
+}
+</pre>
+Custom Checked Exception - Class
+<pre lang="java">
+class MyCheckedException extends Exception {
+    public MyCheckedException(String message) {
+        super(message);
+    }
+}
+</pre>
+    </td>
+    <td>
+<pre lang="java">
+public static void demonstrateUncheckedExceptionNoHandling() {
+    System.out.println("Method: RuntimeException without handling");
+    throw new RuntimeException("Runtime error occurred");
+}
+public static void demonstrateUncheckedExceptionWithTryCatch() {
+    System.out.println("Method: RuntimeException with try-catch");
+    try {
+        throw new RuntimeException("Runtime error occurred");
+    } catch (RuntimeException e) {
+        System.out.println("Caught: " + e.getMessage());
+    }
+    System.out.println("Execution continues after catch");
+}
+public static void causeRuntimeException() {
+    System.out.println("Throwing Runtime Exception...");
+    throw new IllegalArgumentException("Invalid Argument");
+}
+</pre>
+    </td>
+  </tr>
+</table>
 
 **Error Class** (Cannot handled by the program): When a dynamic linking failure or other hard failure in the Java virtual machine occurs, the virtual machine throws an Error. Simple programs typically do not catch or throw Errors.
 
