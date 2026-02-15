@@ -100,14 +100,264 @@ public static void demonstrateUncheckedExceptionWithTryCatch() {
     }
     System.out.println("Execution continues after catch");
 }
-public static void causeRuntimeException() {
+public static int getLength(String s) {
+  if (s == null) {
     System.out.println("Throwing Runtime Exception...");
-    throw new IllegalArgumentException("Invalid Argument");
+    throw new IllegalArgumentException("The argument cannot be null");
+  }
+  return s.length();
 }
 </pre>
     </td>
   </tr>
 </table>
+
+----
+
+> Error Behavior with Threads
+
+<table>
+  <tr>
+    <th>Error can be caught using catch, but it is not recommended.<br/>Errors represent serious problems. You can catch them to prevent abnormal thread termination, but generally applications are not expected to recover from them.</th>
+    <th>If an Error is not caught, the current thread terminates — but the finally block still executes.<br/>Even when an Error occurs, the finally block runs (unless the JVM itself crashes). After that, the current thread stops, but other threads continue running normally.</th>
+    <th>Thread Isolation: Each thread runs independently.<br/>
+An Error in one thread usually affects only that particular thread, not the entire application. Other request threads keep processing.</th>
+  </tr>
+
+  <tr>
+    <td>
+Error CAN be caught to prevent thread termination ✅
+<br/>Result: Thread survives, continues execution
+      <pre lang="java">
+// Example 1: StackOverflowError with finally
+public static void demonstrateStackOverflowErrorWithFinally() {
+    System.out.println("--- StackOverflowError Test ---");
+    try {
+        System.out.println("Before causing StackOverflowError");
+        causeStackOverflow(0);
+        System.out.println("After error (won't print)");
+    } catch (StackOverflowError e) {
+        System.out.println("Caught StackOverflowError");
+    } finally {
+        System.out.println("✓ Finally block EXECUTED despite StackOverflowError");
+    }
+    System.out.println("Program continues after finally\n");
+}
+// Example 2: Simulated OutOfMemoryError with finally
+public static void demonstrateOutOfMemoryErrorWithFinally() {
+    System.out.println("--- Custom Error Test ---");
+    try {
+        System.out.println("Before throwing Error");
+        throw new OutOfMemoryError("Simulated memory error");
+    } catch (OutOfMemoryError e) {
+        System.out.println("Caught OutOfMemoryError: " + e.getMessage());
+    } finally {
+        System.out.println("✓ Finally block EXECUTED despite OutOfMemoryError");
+    }
+    System.out.println("Program continues after finally\n");
+}
+      </pre>
+    </td>
+    <td>
+Error with Finally (NOT caught) = Thread dies BUT finally executes ✅
+<br/>Result: Finally runs → Thread terminates → Other threads continue
+      <pre lang="java">
+public static void demonstrateErrorWithFinallyNoCatch() {
+    System.out.println("--- Error without Catch Test ---");
+    try {
+        System.out.println("Before throwing Error");
+        throw new Error("Generic error");
+    } finally {
+        System.out.println("✓ Finally block EXECUTED even without catch block");
+    }
+    // Program terminates after finally
+}
+      </pre>
+<details><summary>Real Server Example (Simplified Servlet)</summary>
+
+<pre lang="java">
+public class ServletRequestHandler {
+    public void handleHttpRequest(HttpRequest request) {
+        String threadName = Thread.currentThread().getName();
+        Connection dbConnection = null;
+        try {
+            System.out.println("[" + threadName + "] Processing request: " + request.getUrl());
+<br/>
+            dbConnection = getDbConnection();
+<br/>
+            // User's buggy code might cause StackOverflowError
+            String result = processUserRequest(request);
+<br/>
+            sendResponse(result);
+            
+        } catch (Exception e) {
+            System.err.println("[" + threadName + "] Exception: " + e.getMessage());
+            sendErrorResponse(500);
+        } finally {
+            // ✓ This executes even if StackOverflowError occurs
+            if (dbConnection != null) {
+                dbConnection.close(); // Resource cleanup happens
+                System.out.println("[" + threadName + "] ✓ DB connection closed");
+            }
+            System.out.println("[" + threadName + "] Request completed (thread ending)");
+        }
+<br/>
+        // If Error occurred, thread dies here but server continues
+        // Other request threads keep processing
+    }
+}
+      </pre>
+
+</details>
+    </td>
+    <td>
+Thread Isolation: Error kills ONLY that thread ✅
+<br/>Result: Thread-2 dies, Thread-1 and Thread-3 continue ✓
+      <pre lang="java">
+Thread t1 = new Thread(() -> {
+    System.out.println("Thread-1: Working...");
+    // No error - completes normally
+});
+<br/>
+Thread t2 = new Thread(() -> {
+    System.out.println("Thread-2: Working...");
+    throw new StackOverflowError(); // Dies here
+});
+<br/>
+Thread t3 = new Thread(() -> {
+    System.out.println("Thread-3: Working...");
+    // No error - completes normally
+});
+<br/>
+t1.start();
+t2.start(); // ← Only this thread dies
+t3.start();
+      </pre>
+<details><summary>Server with Multiple Request Threads</summary>
+
+<pre lang="java">
+public class ErrorThreadBehavior {
+    public static void main(String[] args) {
+        System.out.println("=== Server Simulation: Multiple Request Threads ===\n");
+<br/>
+        // Simulate 5 concurrent user requests
+        Thread request1 = new Thread(() -> handleRequest("User-1", false), "Request-Thread-1");
+        Thread request2 = new Thread(() -> handleRequest("User-2", true),  "Request-Thread-2"); // Will throw StackOverflowError
+        Thread request3 = new Thread(() -> handleRequest("User-3", false), "Request-Thread-3");
+        Thread request4 = new Thread(() -> handleRequest("User-4", false), "Request-Thread-4");
+<br/>
+        // Start all threads
+        request1.start();
+        request2.start();
+        request3.start();
+        request4.start();
+<br/>
+        // Main thread continues
+        System.out.println("[MAIN] Server main thread continues running...\n");
+<br/>
+        // Wait for all threads to complete
+        try {
+            request1.join();
+            request2.join(); // This will finish (abnormally)
+            request3.join();
+            request4.join();
+<br/>
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        
+        System.out.println("\n[MAIN] All request threads completed. Server still running!");
+    }
+    
+    public static void handleRequest(String user, boolean causeError) {
+        String threadName = Thread.currentThread().getName();
+        System.out.println("[" + threadName + "] Processing request for " + user);
+        try {
+            Thread.sleep(100); // Simulate processing time
+<br/>
+            if (causeError) {
+                System.out.println("[" + threadName + "] Triggering StackOverflowError...");
+                causeStackOverflow(); // This will kill only this thread
+            }
+<br/>
+            System.out.println("[" + threadName + "] ✓ Successfully processed request for " + user);
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+    }
+<br/>
+    // Recursive method to cause StackOverflowError
+    public static void causeStackOverflow() {
+        causeStackOverflow(); // Infinite recursion
+    }
+}
+</pre>
+
+</details>
+    </td>
+  </tr>
+</table>
+
+----
+
+In Java, throwing exceptions is a specific programming technique. An exception can only be caught if it was thrown before, either by the Java platform (JVM) or by custom code using the throw statement. 
+
+<table>
+  <tr>
+    <th>The <code>throw</code> Statement - Actually Throws an Exception/Error</th>
+    <th>The <code>throws</code> Statement - Declares Potential Exceptions/Errors</th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>
+<li>Purpose: Explicitly throw a Throwable object from your code
+<li>Syntax: <code>throw new ExceptionType();</code>
+<li>Location: Inside method body
+</ul>
+      <pre lang="java">
+// With Error
+public void simulateCrash() {
+    throw new OutOfMemoryError("Memory exhausted");
+}
+// With Checked Exception
+public void readData() {
+    throw new IOException("File not found");
+}
+// With Exception
+public void validateAge(int age) {
+    if (age < 0) {
+        throw new IllegalArgumentException("Age cannot be negative");
+    }
+}
+      </pre>
+    </td>
+    <td>
+<ul>
+<li>Purpose: Inform caller that method might throw certain exceptions
+<li>Syntax: <code>returnType methodName() throws ExceptionType1, ExceptionType2</code>
+<li>Location: Method signature
+</ul>
+Key Point: throws declaration is OPTIONAL for Error (just like unchecked exceptions)
+      <pre lang="java">
+// Error - throws OPTIONAL
+public void crash() throws Error { // Optional
+    throw new Error("System crash");
+}
+// Checked Exception - throws REQUIRED
+public void readFile() throws IOException {
+    throw new IOException("Read error");
+}
+// Unchecked Exception - throws OPTIONAL
+public void divide() throws ArithmeticException { // Optional
+    throw new ArithmeticException("Divide by zero");
+}
+      </pre>
+    </td>
+  </tr>
+</table>
+
+---
 
 **Error Class** (Cannot handled by the program): When a dynamic linking failure or other hard failure in the Java virtual machine occurs, the virtual machine throws an Error. Simple programs typically do not catch or throw Errors.
 
