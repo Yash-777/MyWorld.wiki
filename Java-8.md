@@ -506,7 +506,7 @@ public class Test4 {
     <th>Interface 2 <code>default print():void</code></th>
   </tr>
 <tr>
-<td><pre><code>
+<td><pre lang="java">
 interface I1 {
     static void i1() {
         System.out.println("I1 static function");
@@ -515,9 +515,8 @@ interface I1 {
         System.out.println("I1 print");
     }
 }
-</code></pre></td>
-<td>
-<pre><code>
+</pre></td>
+<td><pre lang="java">
 interface I2 {
     static void i2() {
         System.out.println("I2 static function");
@@ -526,12 +525,10 @@ interface I2 {
         System.out.println("I2 print");
     }
 }
-</code></pre>
-</td>
+</pre></td>
 </tr>
 <tr>
-<td colspan="2">
-<pre><code>
+<td colspan="2"><pre lang="java">
 public class MultipleInheritance implements I1, I2 {
     public static void main(String[] args) {
         System.out.println("Main Thread start...");
@@ -542,8 +539,7 @@ public class MultipleInheritance implements I1, I2 {
         I1.super.print(); // Calling print of I1 interface
     }
 }
-</code></pre>
-</td>
+</pre></td>
 </tr>
 </table>
 
@@ -630,6 +626,7 @@ Lambda expressions are a new and important feature included in Java SE 8. They p
 
 ```java
 (parameter1, parameter2, ...) -> expression
+
 (argument-list) -> { body }  
 ```
 
@@ -675,15 +672,16 @@ Comparator<Integer> comparable = (i,j) -> i.compareTo(j);
 
 Example:
 ```java
-interface Addable{  
-    int add(int a,int b);  
-}  
+interface Addable{ // @FunctionalInterface - as its having Single abstract method
+	int add(int a, int b);
+	//int deleted(a); Leads to error in Lambda expression, as two abstract methods
+}
   
 public class LambdaExpressionExample {  
     public static void main(String[] args) {  
           
         // Lambda expression without return keyword.  
-        Addable ad1=(a,b)->(a+b);  
+        Addable ad1=(a,b) -> (a+b);  // The target type of this expression must be a functional interface
         System.out.println(ad1.add(10,20));  
           
         // Lambda expression with return keyword.    
@@ -729,16 +727,48 @@ public class LambdaExpressionExample {
 
 It can have any number of default, static methods but can contain only one abstract method. It can contain any number of Object class methods.
 
-```java
+<table>
+  <tr>
+    <th>With out Annotation</th>
+    <th>With Annotation - <code>@interface FunctionalInterface {}</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+interface Addable { // @FunctionalInterface - as its having Single abstract method
+  int add(int a, int b);
+  //int deleted(a); Leads to error in Lambda expression, as two abstract methods
+<br/>
+  // It can contain any number of Object class methods.
+  boolean equals(Object obj); // public boolean equals(Object obj) { return (this == obj); }
+  // Invalid : protected native Object clone() → Protected & Creates and returns a copy of this object.
+  //public final native void notify(); → Cannot override the final method from Object
+}
+</pre></td>
+<td><pre lang="java">
+@FunctionalInterface
+interface Sayable {
+  void say(String msg); // abstract method
+<br/>
+  // It can contain any number of Object class methods.
+  int hashCode(); // public native int hashCode();
+  String toString(); // public String toString() { return getClass().getName() + "@" + Integer.toHexString(hashCode()); }
+}
+</pre></td>
+</tr>
+<tr>
+<td colspan="2">
+Invalid Functional Interface <code>compile-time error</code> <b>A functional interface can extends another interface only when it does not have any abstract method.</b>
+<pre lang="java">
 @FunctionalInterface  
-interface sayable{  
-    void say(String msg);   // abstract method  
-    // It can contain any number of Object class methods.  
-    int hashCode();  
-    String toString();  
-    boolean equals(Object obj);  
-}  
+interface Saydoit extends Sayable { // Including it is having two abstract methods
+    // Invalid '@FunctionalInterface' annotation; Saydoit is not a functional interface
+    void doIt();
+}
+</pre></td>
+</tr>
+</table>
 
+```java
 @FunctionalInterface
 public interface Comparator<T> {
     int compare(T o1, T o2);
@@ -754,20 +784,6 @@ public interface Comparator<T> {
 
 public interface Comparable<T> {
     public int compareTo(T o);
-}
-```
-
-> Invalid Functional Interface `compile-time error`
-A functional interface can extends another interface only when it does not have any abstract method.
-
-```java
-interface sayable{  
-    void say(String msg);   // abstract method  
-}  
-@FunctionalInterface  
-interface Doable extends sayable{  
-    // Invalid '@FunctionalInterface' annotation; Doable is not a functional interface  
-    void doIt();  
 }
 ```
 
@@ -1023,36 +1039,90 @@ IntStream oddNumbers =
 
 #### Java: Finding [Duplicate Elements and their occurrence count in a Stream](https://stackabuse.com/java-finding-duplicate-elements-in-a-stream/)
 
-> `Collectors.toMap()`
+<table>
+  <tr>
+    <th><code>Collectors.toMap(Function.identity(), value -> 1L, Long::sum)</code> : <code>Map<Integer, Long></code></th>
+    <th><code>Collectors.groupingBy(Function.identity(), Collectors.counting())</code> : <code>Map<Integer, Long></code></th>
+  </tr>
 
-Alternatively, you can also count the occurances of duplicate elements and keep that information in a map that contains the duplicate elements as keys and their frequency as values.
-
-```java
-Map<Integer, Long> map = list.stream()
-        .collect(Collectors.toMap(Function.identity(), value -> 1, Integer::sum));
-System.out.println(map);
-```
-
-> `Collectors.groupingBy(Function.identity(), Collectors.counting())`
-
-In our case, the method receives two parameters - `Function.identity()`, that always returns its input arguments and `Collectors.counting()`, that counts the elements passed in the stream.
-
-```java
-Map<Integer, Long> map = list.stream()
-        .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-System.out.println(map);
-```
+  <tr>
+    <td>
+Alternatively, you can also count the occurrence's of duplicate elements and keep that information in a map that contains the duplicate elements as keys and their frequency as values.
+      <pre lang="java">
+// Premitive Array [Auto-Box to Wrapper class]
+int[] arr = {10, 40, 10, 30, 30, 20}; // {} syntax → array
+// ❌ Wrong way (very common mistake) use Manual loop
+//List&lt;int[]&gt; listWorngWay = Arrays.asList(arr); // NOT what you want
+<br/>
+IntStream ofIntArr = Arrays.stream(arr); // (or) IntStream.of(arr)
+<br/>
+Map&lt;Integer, Long&gt; map = Arrays.stream(arr).boxed()
+		//.collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+		.collect(Collectors.toMap(Function.identity(), value -&gt; 1L, Long::sum));
+		//.collect(Collectors.toMap(Function.identity(), value -&gt; 1, Integer::sum)); // Map&lt;Integer, Integer&gt;
+      </pre>
+    </td>
+    <td>
+In our case, the method receives two parameters - <code>Function.identity()</code>, that always returns its input arguments and <code>Collectors.counting()</code>, that counts the elements passed in the stream.
+      <pre lang="java">
+List&lt;Integer&gt; listBoxed =  Arrays.stream(arr) // (or) IntStream.of(arr)
+		.boxed()
+		.collect(Collectors.toList());
+<br/>
+Map&lt;Integer, Long&gt; map = listBoxed.stream()
+	.collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+	//.collect(Collectors.toMap(Function.identity(), value -&gt; 1L, Long::sum));
+<br/>
+System.out.println("map → "+map); // map → {20=1, 40=1, 10=2, 30=2}
+      </pre>
+    </td>
+  </tr>
+</table>
 
 > `Collections.frequency()`
 Collections.frequency() is another method that comes from Java Collections class that counts the occurrences of a specified element in the input stream by traversing each element. It takes two parameters, the collection and the element whose frequency is to be determined.
 
-Now, we'll filter() the stream for each element that has a frequency() larger than 1:
+Now, we'll `filter()` the stream for each element that has a frequency() larger than 1:
 
-```java
-Set<Integer> repeatedMoreThanOnce = list.stream()
-        .filter(i -> Collections.frequency(list, i) > 1)
-        .collect(Collectors.toSet());
-```
+<table>
+  <tr>
+    <th><code>Collections.frequency(Collection<?> c, Object o)</code></th>
+    <th>Set Interface - <code>add(key):boolean</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+Set&lt;Integer&gt; repeatedMoreThanOnceSet = listBoxed.stream()
+        .filter(i -&gt; Collections.frequency(listBoxed, i) &gt; 1) // new Stream → [10, 10, 30, 30]
+        .collect(Collectors.toSet()); // Set interface avoid duplicates
+System.out.println("repeatedMoreThanOnceSet → "+repeatedMoreThanOnceSet);
+<br/>
+List&lt;Integer&gt; repeatedMoreThanOnceList = listBoxed.stream()
+        .filter(i -&gt; Collections.frequency(listBoxed, i) &gt; 1) // new Stream → [10, 10, 30, 30]
+        .distinct() // avoid duplicates: new Stream → [10, 30]
+        .collect(Collectors.toList());
+System.out.println("repeatedMoreThanOnceList → "+repeatedMoreThanOnceList);
+</pre></td>
+<td><pre lang="java">
+Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+System.out.println("seen:"+ seen.add(777)); // true  : element to be added to this set
+System.out.println("seen:"+ seen.add(777)); // false : element is already in set
+List&lt;Integer&gt; duplicates = listBoxed.stream()
+        .filter(n -&gt; !seen.add(n)) // new Stream → [10, 30]
+        .collect(Collectors.toList());
+System.out.println("duplicates → "+duplicates);
+<hr/>
+Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+Set&lt;Integer&gt; duplicates = new HashSet&lt;&gt;();
+Arrays.stream(arr)
+        .forEach(n -&gt; {
+            if (!seen.add(n)) {
+                duplicates.add(n);
+            }
+        });
+System.out.println("duplicates → "+duplicates);
+</pre></td>
+</tr>
+</table>
 
 <table>
   <tr>
