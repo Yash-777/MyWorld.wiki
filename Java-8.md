@@ -225,25 +225,13 @@ Example: [Lesson: Aggregate Operations](https://docs.oracle.com/javase/tutorial/
 
 ```java
 public class Person {
-
     public enum Sex {
         MALE, FEMALE
     }
 
     String name;
     LocalDate birthday;
-    Sex gender;
-    String emailAddress;
-    
-    // ...
-
-    public int getAge() {
-        // ...
-    }
-
-    public String getName() {
-        // ...
-    }
+    Sex gender, emailAddress;
 }
 ```
 **Pipelines and Streams** « A pipeline is a sequence of aggregate operations. The following example prints the male members contained in the collection roster with a pipeline that consists of the aggregate operations filter and forEach:
@@ -282,7 +270,6 @@ stream.forEach( (string) -> { System.out.println("Contents : "+string); } );
 // Exception in thread "main" java.lang.IllegalStateException: stream has already been operated upon or closed
 Spliterator<String> splitIttr = stringList.spliterator();
 System.out.println("Spliterator Char : "+ splitIttr.characteristics());
-
 ```
 
 java.util.Collections « java.util.Spliterator « Example:
@@ -342,31 +329,6 @@ Predicate<String> startsWith = names -> names.startsWith("D");
 listItems.stream()
     .filter( endsWith )
     .forEach( System.out::println ); // .collect(Collectors.toList());
-```
-
-Sorting Techniques (Comparable-CompareTo(obj), Comparator-comapre(obj1, obj2) )
-
-```java
-public interface Comparable<T> {
-    public int compareTo(T o);
-}
-
-@FunctionalInterface
-public interface Comparator<T> {
-    int compare(T o1, T o2);
-    boolean equals(Object obj);
-
-    default Comparator<T> reversed() {
-        return Collections.reverseOrder(this);
-    }
-    default Comparator<T> thenComparing(Comparator<? super T> other) {
-        Objects.requireNonNull(other);
-        return (Comparator<T> & Serializable) (c1, c2) -> {
-            int res = compare(c1, c2);
-            return (res != 0) ? res : other.compare(c1, c2);
-        };
-    }
-}
 ```
 
 #### Nashorn is a JavaScript engine developed in the Java programming language by Oracle. It is based on the Da Vinci Machine and has been released with Java 8.
@@ -768,24 +730,209 @@ interface Saydoit extends Sayable { // Including it is having two abstract metho
 </tr>
 </table>
 
-```java
-@FunctionalInterface
-public interface Comparator<T> {
-    int compare(T o1, T o2);
-    boolean equals(Object obj); //does not count toward the interface's abstract method
+Sorting Techniques (`Comparable-CompareTo(obj)`, `Comparator-comapre(obj1, obj2)` )
 
-    default Comparator<T> reversed() {
-        return Collections.reverseOrder(this);
-    } // ...
-    public static <T extends Comparable<? super T>> Comparator<T> reverseOrder() {
-        return Collections.reverseOrder();
+<table>
+  <tr>
+    <th>Comparable - With out Annotation</th>
+    <th>Comparator - With Annotation - <code>@interface FunctionalInterface {}</code></th>
+  </tr>
+
+<tr>
+<td>
+<pre lang="java">
+package java.lang;
+// @since 1.2 - Single sort sequence
+public interface Comparable&lt;T&gt; {
+    public int compareTo(T o); // single abstract method
+}
+</pre></td>
+<td><pre lang="java">
+@FunctionalInterface // java 8
+public interface Comparator&lt;T&gt; {
+  int compare(T o1, T o2);
+<br/>
+  boolean equals(Object obj); //does not count toward the interface&#39;s abstract method
+}
+</pre>
+<hr/>
+<details close> <summary>Methods added as part of Java-8</summary>
+
+<pre lang="java">
+  public static &lt;T extends Comparable&lt;? super T&gt;&gt; Comparator&lt;T&gt; reverseOrder() {
+    return Collections.reverseOrder();
+  }
+  public static &lt;T extends Comparable&lt;? super T&gt;&gt; Comparator&lt;T&gt; naturalOrder() {
+    return (Comparator&lt;T&gt;) Comparators.NaturalOrderComparator.INSTANCE;
+  }
+  //... comparing(), comparingInt(), comparingLong(), comparingDouble()
+  public static &lt;T, U&gt; Comparator&lt;T&gt; comparing(
+          Function&lt;? super T, ? extends U&gt; keyExtractor,
+          Comparator&lt;? super U&gt; keyComparator) {
+      Objects.requireNonNull(keyExtractor);
+      Objects.requireNonNull(keyComparator);
+      return (Comparator&lt;T&gt; &amp; Serializable)
+          (c1, c2) -&gt; keyComparator.compare(keyExtractor.apply(c1),
+                                            keyExtractor.apply(c2));
+  }
+  default Comparator&lt;T&gt; reversed() {
+    return Collections.reverseOrder(this);
+  }
+  default Comparator&lt;T&gt; thenComparing(Comparator&lt;? super T&gt; other) {
+    Objects.requireNonNull(other);
+    return (Comparator&lt;T&gt; &amp; Serializable) (c1, c2) -&gt; {
+        int res = compare(c1, c2);
+        return (res != 0) ? res : other.compare(c1, c2);
+    };
+  }
+</pre>
+
+</details>
+</td>
+</tr>
+<tr>
+<td><pre lang="java">
+List&lt;String&gt; list = Arrays.asList("Banana", "Apple", "Mango", "Cherry");
+//String already implements Comparable&lt;String&gt; - compareTo provided
+Collections.sort(list, (s1, s2) -&gt; s1.compareTo(s2));
+System.out.println("Comparable&lt;String&gt; with lambda: " + list);
+  // [Apple, Banana, Cherry, Mango]
+<br/>
+//Integer already implements Comparable&lt;Integer&gt; - compareTo provided
+List&lt;Integer&gt; ascendingComparable = listBoxed.stream()
+     .sorted((s1, s2) -&gt; s1.compareTo(s2))  // ascending
+     .collect(Collectors.toList());
+System.out.println("ascendingComparable  : " + ascendingComparable);
+<br/>
+List&lt;Integer&gt; descendingComparable = listBoxed.stream()
+     .sorted((s1, s2) -&gt; s2.compareTo(s1))  // ✅ reversed: s2 vs s1
+     .collect(Collectors.toList());
+System.out.println("descendingComparable : " + descendingComparable);
+</pre></td>
+<td>
+<pre lang="java">
+// Premitive Array [Auto-Box to Wrapper class]
+int[] arr = {10, 40, 10, 30, 30, 20}; // {} syntax → array
+// ❌ Wrong way (very common mistake) use Manual loop
+//List&lt;int[]&gt; listWorngWay = Arrays.asList(arr); // NOT what you want
+List&lt;Integer&gt; listBoxed =  Arrays.stream(arr) // (or) IntStream.of(arr)
+		.boxed().collect(Collectors.toList());
+</pre>
+<hr/>
+<pre lang="java">
+// Using Comparator.naturalOrder() / reverseOrder()
+List&lt;Integer&gt; ascending = listBoxed.stream()
+     //.sorted((a, b) -&gt; a - b)             // arithmetic ascending  ⚠️ overflow risk
+     .sorted(Comparator.naturalOrder())      // ✅ safe ascending
+     .collect(Collectors.toList());
+System.out.println("ascending  : " + ascending);
+<br/>
+List&lt;Integer&gt; descending = listBoxed.stream()
+     //.sorted((a, b) -&gt; b - a)             // arithmetic descending ⚠️ overflow risk
+     .sorted(Comparator.reverseOrder())      // ✅ safe descending
+     .collect(Collectors.toList());
+System.out.println("descending : " + descending);
+</pre></td>
+</tr>
+<tr>
+<td><pre lang="java">
+@Data @AllArgsConstructor @NoArgsConstructor
+class Student /* implements Comparable<Student> */ {
+    String name;
+    int age;
+//    @Override
+//    // Before Java 8: only a single sort sequence possible via Comparable
+//    // From  Java 8 : multiple sort sequences via Comparator (lambda / method ref)
+//    public int compareTo(Student s) {
+//        return this.name.compareTo(s.name); // default sort: by name ascending
+//    }
+    @Override
+    public String toString() {
+        return name + "-" + age;  // Amit-19
     }
 }
-
-public interface Comparable<T> {
-    public int compareTo(T o);
-}
-```
+<br/>
+//─── Student sorts ──────────────────────
+List&lt;Student&gt; students = Arrays.asList(
+        new Student("Ravi", 25),
+        new Student("Amit", 19),
+        new Student("Zara", 20),
+        new Student("Amit", 25), // same name as "Amit" → age breaks the tie
+        new Student("Zara", 18)  // same name as "Zara" → age breaks the tie
+);
+//// Uses Student.compareTo → sorts by name ascending (Comparable)
+//Collections.sort(students); // Comparable.compareTo( a )
+System.out.println("Collections.sort (name asc) : " + students);
+<br/>
+//char at index is a primitive char — NOT a class, so no .compareTo() on it ❌
+//s2.name.charAt(1).compareTo(s1.name.charAt(1)) → compile error
+//Use Character.compare(c1, c2) or compare full String instead ✅
+List&lt;Student&gt; byNameDesc = students.stream()
+     .sorted((s1, s2) -&gt; s2.name.compareTo(s1.name)) // String Comparable, desc
+     .collect(Collectors.toList());
+System.out.println("Name desc (lambda)           : " + byNameDesc);
+// [Zara-20, Zara-18, Ravi-25, Amit-19, Amit-25]
+<br/>
+//int age is a primitive — NOT a class, so no .compareTo() on it ❌
+//s2.age.compareTo(s1.age) → compile error
+//Use Integer.compare(a, b) ✅
+List&lt;Student&gt; byAgeDesc = students.stream()
+     .sorted((s1, s2) -&gt; Integer.compare(s2.age, s1.age)) // int primitive → Integer.compare
+     .collect(Collectors.toList());
+System.out.println("Age  desc (lambda)           : " + byAgeDesc);
+// [Ravi-25, Amit-25, Zara-20, Amit-19, Zara-18]
+</pre></td>
+<td><pre lang="java">
+//Comparator.comparing — name ascending
+List&lt;Student&gt; cc3 = students.stream()
+     .sorted(Comparator.comparing(s -&gt; s.name))
+     .collect(Collectors.toList());
+System.out.println("Name asc  (Comparator)       : " + cc3);
+// [Amit-19, Amit-25, Ravi-25, Zara-20, Zara-18]
+<br/>
+//Comparator.comparing — name descending  ✅ added
+//cast needed because .reversed() loses type inference on raw lambda
+List&lt;Student&gt; cc3Desc = students.stream()
+     //.sorted(Comparator.comparing(s -&gt; s.name).reversed()) // ❌ Cannot infer type argument(s)
+     .sorted(Comparator.comparing((Student s) -&gt; s.name).reversed())
+     .collect(Collectors.toList());
+System.out.println("Name desc (Comparator)       : " + cc3Desc);
+// [Zara-20, Zara-18, Ravi-25, Amit-19, Amit-25]
+<br/>
+// 1️⃣ Multi-key sort: age asc, then name asc  ✅ added (thenComparing)
+List&lt;Student&gt; multiSort = students.stream()
+     .sorted(Comparator.comparing((Student s) -&gt; s.name)
+                       .thenComparing(s -&gt; s.age))
+     .collect(Collectors.toList());
+System.out.println("Age asc + Name asc (multi)   : " + multiSort);
+// [Amit-19, Amit-25, Ravi-25, Zara-18, Zara-20]
+<br/>
+//2️⃣ name asc → age desc
+List&lt;Student&gt; nameAscAgeDesc = students.stream()
+     .sorted(Comparator.comparing((Student s) -&gt; s.name)
+                       .thenComparing(Comparator.comparing((Student s) -&gt; s.age).reversed()))
+     .collect(Collectors.toList());
+System.out.println("name asc  + age desc : " + nameAscAgeDesc);
+// [Amit-25, Amit-19, Ravi-25, Zara-20, Zara-18]
+<br/>
+//3️⃣ name desc → age asc
+List&lt;Student&gt; nameDescAgeAsc = students.stream()
+     .sorted(Comparator.comparing((Student s) -&gt; s.name).reversed()
+                       .thenComparing(s -&gt; s.age))
+     .collect(Collectors.toList());
+System.out.println("name desc + age asc  : " + nameDescAgeAsc);
+// [Zara-18, Zara-20, Ravi-25, Amit-19, Amit-25]
+<br/>
+//4️⃣ name desc → age desc
+List&lt;Student&gt; nameDescAgeDesc = students.stream()
+     .sorted(Comparator.comparing((Student s) -&gt; s.name).reversed()
+                       .thenComparing(Comparator.comparing((Student s) -&gt; s.age).reversed()))
+     .collect(Collectors.toList());
+System.out.println("name desc + age desc : " + nameDescAgeDesc);
+// [Zara-20, Zara-18, Ravi-25, Amit-25, Amit-19]
+</pre></td>
+</tr>
+</table>
 
 **Note that instances of functional interfaces can be created with `lambda expressions`, `method references`, or `constructor references`.**  
 
@@ -827,7 +974,6 @@ list.parallelStream().forEach(i -> System.out.print(" "+i));
 System.out.println(); // 7 4 1 4 9 1 5 5 2 8 0 0 1 5
 list.parallelStream().forEachOrdered(i -> System.out.print(" "+i));
 System.out.println(); // 0 1 2 5 4 5 8 1 7 4 1 9 5 0
-
 
 list.stream().forEach(i -> System.out.print(" "+i));
 System.out.println(); // 0 1 2 5 4 5 8 1 7 4 1 9 5 0
