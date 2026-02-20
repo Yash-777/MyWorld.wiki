@@ -396,3 +396,139 @@ public class ThreadLifecycleDemoComplete {
 </table>
 
 ----
+
+
+
+
+
+#### ExecutorService
+
+**Thread**: A thread is a **lightweight subprocess** that runs independently within a program.
+
+ExecutorService is a high-level thread management framework that **manages a pool of worker threads for you**. Instead of manually creating and managing threads, you submit tasks and ExecutorService handles the execution.
+
+Simple Analogy
+Think of it like a restaurant kitchen manager:
+ * Without ExecutorService: You hire a new chef for every order (create new thread each time) ❌
+ * With ExecutorService: You have a team of chefs ready to handle orders as they come (thread pool) ✅
+
+Why Use ExecutorService?
+
+<table>
+  <tr>
+    <th>❌ Problem with Manual Thread Creation</th>
+    <th>✅ Solution with ExecutorService</th>
+  </tr>
+
+  <tr>
+    <td>
+      <pre lang="java">
+// Creating threads manually - BAD for many tasks!
+for (int i = 0; i < 1000; i++) {
+    Thread t = new Thread(() -> {
+        // Do some work
+    });
+    t.start();  // Creates 1000 threads! 😱 System overload!
+}
+      </pre>
+    </td>
+    <td>
+      <pre lang="java">
+// Thread pool - GOOD!
+ExecutorService executor = Executors.newFixedThreadPool(10);
+<br/>
+for (int i = 0; i < 1000; i++) {
+    executor.submit( () -> {  // Callable call()
+        // Do some work
+    });  // Only 10 threads handle all 1000 tasks! 😊
+}
+<br/>
+executor.shutdown();
+      </pre>
+    </td>
+  </tr>
+</table>
+
+Types of ExecutorService (Thread Pools)
+
+1. Fixed Thread Pool: Fixed number of threads, reuses them.
+```java
+ExecutorService executor = Executors.newFixedThreadPool(5);
+// Creates exactly 5 threads - good for CPU-bound tasks
+```
+2. Cached Thread Pool: Creates new threads as needed, reuses idle ones.
+```java
+ExecutorService executor = Executors.newCachedThreadPool();
+// Dynamic pool - good for many short-lived tasks
+```
+3. Single Thread Executor: Only one thread executes tasks sequentially.
+```java
+ExecutorService executor = Executors.newSingleThreadExecutor();
+// Tasks execute one at a time in order - good for sequential processing
+```
+4. Scheduled Thread Pool: Schedule tasks to run after delay or periodically.
+```java
+// Good for scheduled/periodic tasks
+ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(2);
+
+// 1. Schedule one-time task with delay
+System.out.println("Scheduling task with 3 second delay...");
+scheduler.schedule(() -> {
+	System.out.println("Task executed after 3 seconds!");
+}, 3, TimeUnit.SECONDS);
+```
+
+<details><summary>Complete Example with Future</summary>
+
+```java
+javaimport java.util.concurrent.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ExecutorServiceWithFuture {
+    public static void main(String[] args) throws InterruptedException, ExecutionException {
+        
+        ExecutorService executor = Executors.newFixedThreadPool(3);
+        
+        // Submit tasks that return results
+        List<Future<Integer>> futures = new ArrayList<>();
+        
+        for (int i = 1; i <= 5; i++) {
+            int num = i;
+            
+            Future<Integer> future = executor.submit(new Callable<Integer>() {
+                @Override
+                public Integer call() throws Exception {
+                    System.out.println("Calculating square of " + num + 
+                                       " by " + Thread.currentThread().getName());
+                    Thread.sleep(1000);
+                    return num * num;
+                }
+            });
+            
+            futures.add(future);
+        }
+        
+        // Get results
+        System.out.println("\nGetting results:");
+        for (int i = 0; i < futures.size(); i++) {
+            Future<Integer> future = futures.get(i);
+            Integer result = future.get();  // Blocking call
+            System.out.println("Result " + (i + 1) + ": " + result);
+        }
+        
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+        System.out.println("All tasks completed!");
+    }
+}
+```
+
+</details>
+
+------
+
+#### CompletableFuture
+
+// @since 1.8
+public class CompletableFuture<T> implements Future<T>, CompletionStage<T> { }
