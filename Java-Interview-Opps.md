@@ -617,6 +617,13 @@ concurrentMap.put("key1", null);    // ❌ NullPointerException
   <tr>
   <td>
 <pre lang="java">
+How it works:
+─────────────────────────────────────────
+Step 1: key.hashCode()          → generates hash number
+Step 2: hash % array.length     → finds bucket index
+Step 3: store in that bucket    → LinkedList if collision
+Step 4: LinkedList > 8 nodes    → converts to Red-Black Tree
+─────────────────────────────────────────
 Map&lt;String, Integer&gt; map = new HashMap<>();
 map.put("A", 1);
 map.put("B", 2);
@@ -847,6 +854,75 @@ Data consistency: ✅ PASS
 <hr/>
 
 <img width="1281" height="565" alt="image" src="https://github.com/user-attachments/assets/8e9ccae6-0351-407e-9be0-66d5a6ff78d2" />
+
+</details>
+
+<details><summary>TreeSet/TreeMap & HashSet/HashMap — Data Structure & Null Values</summary>
+<br/><hr/>
+<table>
+  <tr>
+    <th><code>HashSet / HashMap</code></th>
+    <th><code>TreeSet/TreeMap</code></th>
+  </tr>
+<tr>
+<td>
+Internal Data Structure — Array + LinkedList + Red-Black Tree
+<pre lang="java">
+HashMap  = Hash + Map  → key-value  + null key ✅
+HashSet  = Hash + Set  → only keys  + null ✅
+<br/>
+How it works:
+─────────────────────────────────────────
+Step 1: key.hashCode()          → generates hash number
+Step 2: hash % array.length     → finds bucket index
+Step 3: store in that bucket    → LinkedList if collision
+Step 4: LinkedList > 8 nodes    → converts to Red-Black Tree
+─────────────────────────────────────────
+Why HashMap allows null key?
+<br/>
+// HashMap handles null key specially:
+static final int hash(Object key) {
+    return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
+}
+// null key always goes to bucket index 0 — special hardcoded handling
+</pre></td>
+<td>
+Internal Data Structure — Red-Black Tree (always)
+<pre lang="java">
+TreeMap  = Tree + Map  → key-value  + NO null key ❌
+TreeSet  = Tree + Set  → only keys  + NO null ❌
+<br/>
+How it works:
+─────────────────────────────────────────
+Step 1: compare(newKey, rootKey)   → left if smaller, right if bigger
+Step 2: insert and auto-balance    → Red-Black Tree rules
+Step 3: always maintains sorted order
+─────────────────────────────────────────
+Why TreeMap/TreeSet doesn't allow null key?
+<br/>
+// TreeMap internally does this for every insert:
+key.compareTo(anotherKey)
+<br/>
+// if key is null:
+null.compareTo("Alice")  // ❌ NullPointerException!
+// null has no compareTo method — cannot be compared — cannot be placed in tree
+</pre></td>
+</tr>
+</table>
+
+> Complete Summary Table
+
+| Feature | `HashMap` | `HashSet` | `TreeMap` | `TreeSet` |
+|---|---|---|---|---|
+| Internal Structure | Array + LinkedList + RBTree | Array + LinkedList + RBTree | Red-Black Tree | Red-Black Tree |
+| Null Key | ✅ One allowed | — | ❌ NPE | — |
+| Null Value | ✅ Many allowed | ✅ One allowed | ✅ allowed | ❌ NPE |
+| Ordering | ❌ No order | ❌ No order | ✅ Sorted by key | ✅ Sorted |
+| Duplicates | ❌ No dup keys | ❌ No dups | ❌ No dup keys | ❌ No dups |
+| Performance | O(1) avg | O(1) avg | O(log n) | O(log n) |
+| Thread Safe | ❌ No | ❌ No | ❌ No | ❌ No |
+| Based On | HashMap | — | NavigableMap | TreeMap |
+<hr/>
 
 </details>
 
