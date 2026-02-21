@@ -2,6 +2,575 @@
 /** Number of CPUS, to place bounds on some sizings */
 static final int NCPU = Runtime.getRuntime().availableProcessors();
 ```
+----
+
+
+<details><summary><b>Polymorphism means <code>"one name, many forms."</code></b> (<code>Method overloading</code>, <code>Method overriding</code>)</summary>
+<br/><hr/>
+The ability of a reference variable to change its behavior according to the object instance it is holding. The overridden methods behave differently based on the actual object being referenced.<br/>
+_Polymorphism allows you to define one interface and have multiple implementations._
+
+There are two types of Polymorphism in Java:
+ * **Compile-time polymorphism → Method overloading (decided at compile time).**
+ * **Runtime polymorphism → Method overriding (decided at runtime).**
+
+<table>
+  <tr>
+    <th>Compile-time Polymorphism (Static binding)<br/><code>Method overloading</code></th>
+    <th>Runtime Polymorphism (Dynamic binding)<br/><code>Method overriding</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+ * Same class, same method name, different parameters (type/count/order)
+ * Resolved at compile time (Static binding)
+ * Return type can be different but alone cannot differentiate overloading
+ * Access modifier can be anything — no restriction
+ * null → compiler picks most specific type; if tie → compile error
+ * @Override annotation not applicable
+ * Can be done in same class or child class (child overloading parent method)
+ * final, static, private methods all can be overloaded ✅
+</pre></td>
+<td><pre lang="java">
+ * Parent → Child, same method name + same parameters + same return type
+ * Resolved at runtime based on object type (Dynamic binding)
+ * Animal ref = new Dog() → ref.instanceSound() calls Dog's method
+ * @Override annotation recommended — catches mistakes at compile time
+ * Return type can be covariant (child can narrow return type — Animal → Dog) ✅
+ * Access modifier can only be widened, never narrowed
+      private → default → protected → public
+              (widening direction →)
+ * private methods cannot be overridden — they are invisible to child class
+ * final methods cannot be overridden ❌
+ * Static Hiding (Parent → Child)
+     static methods cannot be overridden — they get hidden instead
+ * constructor cannot be overridden
+ * Overriding method cannot throw broader checked exceptions than parent
+    * Parent throws IOException → Child can throw IOException or narrower ✅
+    * Parent throws IOException → Child throws Exception ❌
+ * abstract methods must be overridden in concrete child class
+</pre></td>
+</tr>
+<tr>
+<td><pre lang="java">
+/**
+ * Comprehensive Polymorphism Demo
+ * Covers:
+ * - Static method hiding vs Instance method overriding
+ * - Static method call via null object
+ * - Method overloading with null (String vs Object)
+ * - Ambiguous overloading (Integer vs Long)
+ * - Covariant return type in overriding
+ * - Access modifier rules in override/overload
+ */
+// ======================== PARENT CLASS ========================
+class Animal {
+<br/>
+    // 1. STATIC METHOD — will be HIDDEN (not overridden) in child
+    static void staticSound() {
+        System.out.println("Animal: static sound (Animal class)");
+    }
+<br/>
+    // 2. INSTANCE METHOD — will be OVERRIDDEN in child
+    void instanceSound() {
+        System.out.println("Animal: instance sound");
+    }
+<br/>
+    // 3. OVERLOADING: null call — Object vs String
+    void greet(Object o) {
+        System.out.println("greet(Object) called");
+    }
+    void greet(String s) {
+        System.out.println("greet(String) called");
+    }
+<br/>
+    // 4. OVERLOADING: null call — Integer vs Long (AMBIGUOUS)
+    void calculate(Integer i) {
+        System.out.println("calculate(Integer) called");
+    }
+    void calculate(Long l) {
+        System.out.println("calculate(Long) called");
+    }
+<br/>
+    // 5. COVARIANT RETURN TYPE — parent returns Animal
+    Animal getInstance() {
+        System.out.println("Animal getInstance()");
+        return new Animal();
+    }
+<br/>
+    // 6. ACCESS MODIFIER — protected in parent (child can widen it to public)
+    protected void accessDemo() {
+        System.out.println("Animal: protected accessDemo()");
+    }
+}
+</pre></td>
+<td><pre lang="java">
+// ======================== CHILD CLASS ========================
+class Dog extends Animal {
+<br/>
+    // 1a. STATIC METHOD HIDING — not overriding, just hiding
+    //     Resolved at COMPILE TIME based on reference type
+    static void staticSound() {
+        System.out.println("Dog: static sound (Dog class)");
+    }
+<br/>
+    // 1b. INSTANCE METHOD OVERRIDING — resolved at RUNTIME based on object type
+    @Override
+    void instanceSound() {
+        System.out.println("Dog: instance sound (overridden)");
+    }
+<br/>
+    // 5. COVARIANT RETURN TYPE — child can return Dog (subtype of Animal)
+    //    Valid override — return type is narrowed down
+    @Override
+    Dog getInstance() {
+        System.out.println("Dog getInstance() — covariant return");
+        return new Dog();
+    }
+<br/>
+    // 6. ACCESS MODIFIER — widening protected → public is ALLOWED in override
+    //    Narrowing (public → protected) is NOT allowed — compile error
+    @Override
+    public void accessDemo() {
+        System.out.println("Dog: public accessDemo() — widened access modifier");
+    }
+}
+</pre></td>
+</tr>
+<tr>
+<td><pre lang="java">
+// ======================== MAIN CLASS ========================
+public class PolymorphismDemo {
+<br/>
+    public static void main(String[] args) {
+        System.out.println("========== 1. Static Hiding vs Instance Overriding ==========");
+        Animal ref = new Dog(); // Animal reference, Dog object
+<br/>
+        // Static method — resolved at COMPILE TIME → Animal's method called (HIDING)
+        ref.staticSound();          // Output: Animal: static sound
+        Animal.staticSound();       // Output: Animal: static sound
+        Dog.staticSound();          // Output: Dog: static sound
+<br/>
+        // Instance method — resolved at RUNTIME → Dog's method called (OVERRIDING)
+        ref.instanceSound();        // Output: Dog: instance sound
+<br/>
+        System.out.println("\n========== 2. Static Method Call via NULL Object ==========");
+        Animal nullAnimal = null;
+        // No NullPointerException — static methods belong to CLASS not object
+        // Compiler replaces nullAnimal.staticSound() → Animal.staticSound()
+        nullAnimal.staticSound();   // Output: Animal: static sound ✅
+<br/>
+        System.out.println("\n========== 3. Overloading with NULL — Object vs String ==========");
+        Animal a = new Animal();
+        // String is more specific than Object → compiler picks greet(String)
+        a.greet(null);              // Output: greet(String) called ✅
+        a.greet((Object) null);     // Output: greet(Object) called — explicit cast
+<br/>
+        System.out.println("\n========== 4. Overloading NULL — Integer vs Long (AMBIGUOUS) ==========");
+        // a.calculate(null); ❌ COMPILE ERROR
+        // Both calculate(Integer) and calculate(Long) match null
+        // Neither Integer nor Long is more specific than the other
+        // Fix: explicit cast
+        a.calculate((Integer) null); // Output: calculate(Integer) called ✅
+        a.calculate((Long) null);    // Output: calculate(Long) called ✅
+        System.out.println("Note: a.calculate(null) → COMPILE ERROR (ambiguous method call)");
+<br/>
+        System.out.println("\n========== 5. Covariant Return Type ==========");
+        // Parent reference — getInstance() returns Animal type at compile time
+        Animal animalObj = ref.getInstance();   // Runs Dog's getInstance() at runtime
+        // Dog reference — can directly get Dog type
+        Dog dog = new Dog();
+        Dog dogObj = dog.getInstance();         // Dog's covariant return ✅
+<br/>
+        System.out.println("\n========== 6. Access Modifier in Override ==========");
+        // Dog widened accessDemo() from protected → public
+        // Calling via Animal reference still works ✅
+        ref.accessDemo();           // Output: Dog: public accessDemo()
+<br/>
+        System.out.println("\n========== Summary of Rules ==========");
+        System.out.println("Static method    → HIDDEN   (compile-time, reference type decides)");
+        System.out.println("Instance method  → OVERRIDDEN (runtime, object type decides)");
+        System.out.println("null + static    → No NPE, resolved by compiler to class");
+        System.out.println("null + overload  → Most specific type wins; ambiguous = compile error");
+        System.out.println("Covariant return → Child can narrow return type (Dog extends Animal)");
+        System.out.println("Access modifier  → Override can WIDEN (protected→public) ✅");
+        System.out.println("                   Override can NOT NARROW (public→protected) ❌");
+        System.out.println("Overload         → Access modifier can be anything, no restriction ✅");
+    }
+}
+</pre></td>
+<td><pre lang="java">
+========== 1. Static Hiding vs Instance Overriding ==========
+Animal: static sound (Animal class)
+Animal: static sound (Animal class)
+Dog: static sound (Dog class)
+Dog: instance sound (overridden)
+
+========== 2. Static Method Call via NULL Object ==========
+Animal: static sound (Animal class)
+
+========== 3. Overloading with NULL — Object vs String ==========
+greet(String) called
+greet(Object) called
+
+========== 4. Overloading NULL — Integer vs Long (AMBIGUOUS) ==========
+calculate(Integer) called
+calculate(Long) called
+Note: a.calculate(null) → COMPILE ERROR (ambiguous method call)
+
+========== 5. Covariant Return Type ==========
+Dog getInstance() — covariant return
+Dog getInstance() — covariant return
+
+========== 6. Access Modifier in Override ==========
+Dog: public accessDemo() — widened access modifier
+
+========== Summary of Rules ==========
+Static method    → HIDDEN   (compile-time, reference type decides)
+Instance method  → OVERRIDDEN (runtime, object type decides)
+null + static    → No NPE, resolved by compiler to class
+null + overload  → Most specific type wins; ambiguous = compile error
+Covariant return → Child can narrow return type (Dog extends Animal)
+Access modifier  → Override can WIDEN (protected→public) ✅
+                   Override can NOT NARROW (public→protected) ❌
+Overload         → Access modifier can be anything, no restriction ✅
+</pre></td>
+</tr>
+</table>
+
+<hr/>
+
+</details>
+
+<details><summary><b>java.lang.Object → <code>equals() and hashCode()</code> — Why Both Must Be Overridden?</b></summary>
+
+<br/><hr/>
+<table>
+  <tr>
+    <th>The Contract: If two objects are equal (<code>equals() returns true</code>),<br/>they must have the same hashCode.</th>
+    <th>What happens if only <code>equals()</code> is overridden?</th>
+  </tr>
+<tr>
+<td><pre lang="java">
+class Student {
+    String name;
+    int age;
+<br/>
+    @Override
+    public boolean equals(Object o) {
+        Student s = (Student) o;
+        return this.name.equals(s.name) && this.age == s.age;
+    }
+    // hashCode NOT overridden ❌
+}
+</pre>
+Fix — override both:
+<pre lang="java">
+@Override
+public int hashCode() {
+    return Objects.hash(name, age); // Java 7+
+}
+</pre></td>
+<td>
+<b><code>HashMap / HashSet first use hashCode() to choose the bucket.</code></b>
+<br/>Then they use <code>equals()</code> to compare objects inside that bucket.
+<br/>
+<b>If two objects have different <code>hashCode()</code> values</b> (default is memory address), <i>they go into different buckets.
+In that case, <code>equals()</code> is never called.</i>
+<pre lang="java">
+Student s1 = new Student("Alice", 20);
+Student s2 = new Student("Alice", 20);
+<br/>
+s1.equals(s2); // ✅ true — your custom equals works
+<br/>
+Set<Student> set = new HashSet<>();
+set.add(s1);
+set.contains(s2); // ❌ FALSE! Should be true but isn't
+<br/>
+Map&lt;Student, String&gt; map = new HashMap<>();
+map.put(s1, "Engineer");
+map.get(s2); // ❌ returns null! s2 can't find s1's bucket
+</pre>
+<ul>Easy rule to remember:
+<li> hashCode() → finds the bucket (neighbourhood)
+<li> equals() → finds the exact object (house)
+<br/>
+If the bucket is wrong, the object won’t be found.
+</ul></td>
+</tr>
+</table>
+<hr/>
+
+</details>
+
+----
+
+<details><summary><b><code>Interface Methods — Java8(static, default), java9(private)</code></b></summary>
+
+<table>
+  <tr>
+    <th><code>static</code></th>
+    <th><code>default</code></th>
+    <th><code>private</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+ * Introduced in Java 8
+ * Must have a body
+ * Implicitly public
+ * NOT inherited by implementing classes
+ * Cannot be overridden (belongs to interface only)
+ * Called via InterfaceName.method() only
+ * Cannot use this keyword
+ * Can call private static methods inside interface
+ * Purpose — provide utility/helper 
+      methods related to interface
+</pre></td>
+<td><pre lang="java">
+ * Introduced in Java 8
+ * Must have a body
+ * Implicitly public
+ * Inherited by implementing classes
+ * Can be overridden by implementing classes
+ * Can call private methods inside interface
+ * Uses this keyword
+ * Purpose — provide backward compatibility 
+      without breaking old classes
+</pre></td>
+<td><pre lang="java">
+ * Introduced in Java 9
+ * Must have a body
+ * Explicitly private (must write private)
+ * NOT inherited by implementing classes
+ * NOT accessible outside interface
+ * Cannot be overridden
+ * Two types — private and private static
+ * private → used by default methods
+ * private static → used by static methods
+ * Purpose — avoid code duplication inside 
+      interface (internal helper)
+</pre></td>
+</tr>
+
+</table>
+
+
+OpenJDK source, Java's own interfaces like List, Collection, Comparator, SequencedCollection use only default and static — NOT private.
+
+Private methods improve code reusability inside interfaces. If two default methods need to share code, a private interface method allows them to do so without exposing that private method to implementing classes. HowToDoInJava
+
+<table>
+  <tr>
+    <th><code>❌ BEFORE — Java 7 (Only Abstract Methods)</code></th>
+    <th><code>✅ AFTER — Java 8 & 9 (default + static + private)<br/>Real Java Example — List.sort() added in Java 8</code></th>
+  </tr>
+<tr>
+<td>
+❌ BEFORE Java 8 — Old way (No sort() in List interface)
+<pre lang="java">
+public class BeforeJava8 {
+    public static void main(String[] args) {
+<br/>
+        List&lt;String&gt; names = new ArrayList<>();
+        names.add("Charlie");
+        names.add("Alice");
+        names.add("Bob");
+<br/>
+        // ❌ Old way — had to use Collections utility class separately
+        Collections.sort(names);  // external utility needed
+        System.out.println(names); // [Alice, Bob, Charlie]
+<br/>
+        // ❌ Old way — custom comparator
+        Collections.sort(names, new Comparator<String>() {
+            @Override
+            public int compare(String a, String b) {
+                return b.compareTo(a); // reverse order
+            }
+        });
+        System.out.println(names); // [Charlie, Bob, Alice]
+    }
+}
+</pre>
+</td>
+<td>
+Problem:
+<br/>Java team wanted to add sort() directly into the List interface in Java 8.
+<br/>But millions of classes implemented List (ArrayList, LinkedList, custom lists).
+<br/>Adding abstract sort() would break ALL of them!
+<br/>
+<ul>Why this works:
+<li>ArrayList, LinkedList — already existed, zero changes needed
+<li>They automatically inherit sort() default behavior
+<li>Any class can override it with better implementation if needed
+</ul>
+✅ AFTER Java 8 — sort() added as Default Method in List
+<pre lang="java">
+// ─────────────────────────────────────
+// ArrayList — Old class, NO changes made
+// gets sort() for FREE via default method
+// ─────────────────────────────────────
+// ✅ New way — sort() directly on List object (Java 8 default method)
+names.sort(Comparator.naturalOrder());
+System.out.println("Ascending : " + names);  // [Alice, Bob, Charlie]
+<br/>
+names.sort(Comparator.reverseOrder());
+System.out.println("Descending: " + names);  // [Charlie, Bob, Alice]
+<br/>
+// ─────────────────────────────────────
+// Custom sort with lambda (Java 8)
+// ─────────────────────────────────────
+List&lt;String&gt; cities = new ArrayList&lt;&gt;();
+cities.add("Mumbai");
+cities.add("Delhi");
+cities.add("Ahmedabad");
+cities.add("Pune");
+<br/>
+// sort by string length
+cities.sort((a, b) -&gt; a.length() - b.length());
+System.out.println("By Length : " + cities);  // [Pune, Delhi, Mumbai, Ahmedabad]
+</pre>
+</td>
+</tr>
+
+</table>
+
+Source Code
+<table>
+  <tr>
+    <th><code>java.util.Comparator — Java 8 (uses default + static, no private)</code></th>
+    <th><code>Collection interface</code></th>
+  </tr>
+<tr>
+<td>
+<pre lang="java">
+Comparator interface
+─────────────────────────────────────────
+compare()          ← abstract
+naturalOrder()     ← STATIC  ✅  called via Comparator.naturalOrder()
+reverseOrder()     ← STATIC  ✅  called via Comparator.reverseOrder()
+comparing()        ← STATIC  ✅  called via Comparator.comparing()
+─────────────────────────────────────────
+<br/>
+public interface Comparator&lt;T&gt; { //actual source (simplified)
+<br/>
+    // abstract
+    int compare(T o1, T o2);
+<br/>
+    // default
+    default Comparator&lt;T&gt; reversed() {
+        return Collections.reverseOrder(this);
+    }
+    default Comparator&lt;T&gt; thenComparing(Comparator&lt;? super T&gt; other) {
+        return (c1, c2) -&gt; {
+            int res = this.compare(c1, c2);
+            return (res != 0) ? res : other.compare(c1, c2);
+        };
+    }
+<br/>
+    // static
+    static &lt;T extends Comparable&lt;? super T&gt;&gt; Comparator&lt;T&gt; naturalOrder() {
+        return (Comparator&lt;T&gt;) Comparators.NaturalOrderComparator.INSTANCE;
+    }
+    static &lt;T extends Comparable&lt;? super T&gt;&gt; Comparator&lt;T&gt; reverseOrder() {
+        return Collections.reverseOrder();
+    }
+    static &lt;T, U extends Comparable&lt;? super U&gt;&gt; Comparator&lt;T&gt; comparing(
+            Function&lt;? super T, ? extends U&gt; keyExtractor) {
+        return (c1, c2) -&gt; keyExtractor.apply(c1)
+                          .compareTo(keyExtractor.apply(c2));
+    }
+}
+</pre>
+</td>
+<td>
+<pre lang="java">
+Collection interface
+─────────────────────────────────────────
+iterator()         ← abstract
+removeIf()         ← DEFAULT  ✅  inherited, can override
+clearInvalid()     ← DEFAULT  ✅  inherited, can override
+─────────────────────────────────────────
+<br/>
+// @since 1.2
+public interface List&lt;E&gt; extends Collection&lt;E&gt; {
+	//...
+    default void sort(Comparator&lt;? super E&gt; c) {
+        Object[] a = this.toArray();
+        Arrays.sort(a, (Comparator) c);
+        ListIterator&lt;E&gt; i = this.listIterator();
+        for (Object e : a) {
+            i.next();
+            i.set((E) e);
+        }
+    }
+	default void replaceAll(UnaryOperator&lt;E&gt; operator) {
+        Objects.requireNonNull(operator);
+        final ListIterator&lt;E&gt; li = this.listIterator();
+        while (li.hasNext()) {
+            li.set(operator.apply(li.next()));
+        }
+    }
+}
+public interface Collection&lt;E&gt; extends Iterable&lt;E&gt; {
+<br/>
+}
+// @since 1.5
+public interface Iterable&lt;T&gt; {
+    default void forEach(Consumer&lt;? super T&gt; action) {
+        Objects.requireNonNull(action);
+        for (T t : this) {
+            action.accept(t);
+        }
+    }
+	default Spliterator&lt;T&gt; spliterator() {
+        return Spliterators.spliteratorUnknownSize(iterator(), 0);
+    }
+}
+</pre>
+</td>
+</tr>
+
+</table>
+
+Where Private Interface Methods ARE Meant to Be Used?
+
+Private methods improve code reusability inside interfaces. If two default methods need to share code, a private interface method allows them to do so without exposing that private method to implementing classes.  
+
+To avoid duplication, private helper methods are used inside the interface.. Available from Java 9+.
+
+```java
+public interface Logger {
+
+    // Default method
+    default void logInfo(String msg) {
+        print("INFO", msg);
+    }
+
+    // Another default method
+    default void logError(String msg) {
+        print("ERROR", msg);
+    }
+
+    // Static method
+    static void logWarning(String msg) {
+        formatAndPrint("WARNING", msg);
+    }
+
+    // Private instance method (used by default methods)
+    private void print(String level, String msg) {
+        System.out.println(level + ": " + msg);
+    }
+
+    // Private static method (used by static method)
+    private static void formatAndPrint(String level, String msg) {
+        System.out.println(level + ": " + msg);
+    }
+}
+```
+<hr/>
+
+</details>
+
+----
 
 <details open><summary>HashMap vs Hashtable vs ConcurrentHashMap - Complete Comparison</summary>
 
