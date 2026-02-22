@@ -302,6 +302,278 @@ If the bucket is wrong, the object won’t be found.
 
 </details>
 
+
+
+<details><summary>🧠 Java Memory Management Structure Overview</summary>
+
+<br/><hr/>
+
+When a Java program runs, JVM divides memory into:
+ * **Heap** — objects and instance variables live here; **`shared across threads`**, Managed by: `Garbage Collector`
+   * Error: **OutOfMemoryError**, Size: Large, Speed: Slower
+   * 📌 Stores: Objects, Instance variables, Arrays
+   * Divided into Young Generation (Eden + S0 + S1) and Old Generation
+    ```java
+    Person objRef = new Person();
+    // objRef       → Stack (reference)
+    // new Person() → Heap  (object)
+    ```
+ * **Stack** — `method calls, local variables`; **`one per thread`**; Managed by: `JVM auto (LIFO)`
+   * Error: **StackOverflowError** if too deep recursion, Size: Small, Speed: Fast
+   * 📌 **Stores: Local variables, Method calls, Primitive values, Object references (not objects)**
+    ```java
+    public void test() {
+        int x = 10;              // Stack (primitive)
+        Person p = new Person(); // p → Stack (ref), new Person() → Heap
+    }
+    ```
+ * **Method Area (Metaspace)** — shared across threads; Managed by: JVM / Full GC
+   * Error: OutOfMemoryError: Metaspace, Size: Dynamic, Speed: Slower
+   * 📌 **Stores: Class metadata, Static variables, Method information, Constants, Annotations**
+   * Before Java 8 → PermGen (fixed size, inside JVM)
+   * From Java 8+ → Metaspace (dynamic size, uses native memory)
+    ```java
+    public class Person {
+        static int count = 0; // Metaspace (static)
+        String name;          // Heap (instance variable)
+    }
+    ```
+ * **PC Register** — tracks current instruction per thread; one per thread
+    * Size: Very small, auto updated after each instruction
+    * For native methods → value is undefined
+ * **Native Method Stack** — for native (C/C++) method calls via JNI; one per thread
+    * Error: StackOverflowError or OutOfMemoryError
+    ```java
+    System.arraycopy(src, 0, dest, 0, length); // internally calls C level code
+    ```
+
+Area | Stores | GC Applies?
+-- | -- | --
+Eden | Newly created objects | ✅ Minor GC
+Survivor S0/S1 | Objects surviving Minor GC | ✅ Minor GC
+Old Generation | Long lived / large objects | ✅ Major GC
+Metaspace | Class metadata, static vars | ✅ Full GC
+Stack | Method calls, local variables | ❌ Auto cleared
+Code Cache | JIT compiled code | ❌ Managed by JIT
+Native Memory | OS level resources | ❌ Manual / OS
+
+
+
+<table>
+  <tr>
+    <th><code>🧠 JVM Heap Structure</code></th>
+    <th><code>🎯 Object Lifecycle🔥 flow</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                        JVM MEMORY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+          new Object()
+               │
+               ▼
+┌────────────────────────────────────── HEAP MEMORY ──────┐
+│ ┌─────────────────────────────────────┐                 │
+│ │         YOUNG GENERATION            │                 │
+│ │                                     │                 │
+│ │  ┌──────────────┐  ┌────┐  ┌────┐   │                 │
+│ │  │     EDEN     │  │ S0 │  │ S1 │   │                 │
+│ │  │              │  │    │  │    │   │                 │
+│ │  │  new Object()│  │age │  │age │   │                 │
+│ │  │  allocated   │  │ 1  │  │ 2  │   │                 │
+│ │  │    here      │  │    │  │    │   │                 │
+│ │  └──────┬───────┘  └─┬──┘  └─┬──┘   │                 │
+│ │         │    Minor GC│       │      │                 │
+│ │         │    ┌───────┘       │      │                 │
+│ │         ▼    ▼               │      │                 │
+│ │       Eden full?             │      │                 │
+│ │       Minor GC runs  ────────┘      │                 │
+│ │       survivors move S0 ↔ S1        │                 │
+│ │       age counter +1 each cycle     │                 │
+│ └──────────────────┬───────────────── ┘                 │
+│                    │ age >= threshold (default 15)      │
+│                    ▼                                    │
+│ ┌───────────────────────────────────────┐               │
+│ │           OLD GENERATION              │               │
+│ │                                       │               │
+│ │   Long lived objects promoted here    │               │
+│ │   Large objects directly here         │               │
+│ │                                       │               │
+│ │   Major GC runs when Old Gen fills up │               │
+│ └───────────────────────────────────────┘               │
+└─────────────────────────────────────────────────────────┘
+┌─────────────────────────────────── NON-HEAP MEMORY ─────┐
+│ ┌─────────────────────────────────────────────────────┐ │
+│ │                   METASPACE                         │ │
+│ │   (replaced PermGen from Java 8+)                   │ │
+│ │   • Class metadata      • Method info               │ │
+│ │   • Static variables    • Constants                 │ │
+│ │   • Class loaders       • Annotations               │ │
+│ │                                                     │ │
+│ │   grows dynamically — uses native memory            │ │
+│ └─────────────────────────────────────────────────────┘ │
+│                                                         │
+│ ┌──────────────┐   ┌──────────────┐   ┌───────────────┐ │
+│ │  CODE CACHE  │   │    STACK     │   │  NATIVE MEMORY│ │
+│ │              │   │              │   │               │ │
+│ │ JIT compiled │   │ method calls │   │ direct buffer │ │
+│ │ bytecode     │   │ local vars   │   │ OS resources  │ │
+│ │              │   │ stack frames │   │               │ │
+│ └──────────────┘   └──────────────┘   └───────────────┘ │
+└─────────────────────────────────────────────────────────┘
+
+══════════════════════════════════════════════
+Object Age — Survivor Threshold
+Minor GC 1  →  Object moves Eden  → S0  (age = 1)
+Minor GC 2  →  Object moves S0    → S1  (age = 2)
+Minor GC 3  →  Object moves S1    → S0  (age = 3)
+Minor GC 4  →  Object moves S0    → S1  (age = 4)
+...
+Minor GC 15 →  age = 15 → PROMOTED to Old Generation
+══════════════════════════════════════════════
+</pre></td>
+<td><pre lang="java">
+                    JVM HEAP
+══════════════════════════════════════════════
+        🟢 YOUNG GENERATION
+        ─────────────────────────
+         new Object()
+               │
+               ▼
+        ┌─────────────┐
+        │    Eden     │  ← Eden full? = NO → stays in Eden
+        └─────────────┘
+               │  (Eden full → Minor GC)
+			   ├──→ Dead objects ─────────→ ♻ GARBAGE COLLECTED
+               ▼
+		┌──────────────┐
+        │ Survivor S0  │ age = 1
+        │ Survivor S1  │ age = 2, 3, 4 ... (S0 ↔ S1 each Minor GC)
+        └──────────────┘
+               │  (Age ≥ Threshold, e.g., 15)
+               ▼
+══════════════════════════════════════════════
+        🔵 OLD GENERATION (Tenured)
+──────────────────────────────────────────────
+        Long-living objects promoted here
+               ├──→ Dead object────────────→ ♻ GARBAGE COLLECTED
+               │ (Old Gen fills → Major GC — slow, infrequent)
+               ▼
+        Mark → Sweep → Compact
+		Still not enough memory?
+               │
+               ▼
+  ┌─────────────────────────────────────────┐
+  │           FULL GC                       │
+  │  Entire Heap + Metaspace cleaned        │
+  │  Triggered by JVM or System.gc()        │
+  │  Most expensive — Stop The World (STW)  │
+  └─────────────────────────────────────────┘
+               ├──→ Dead objects  ──────────────────────→ ♻ GARBAGE COLLECTED
+               │
+               ▼
+          Still no memory?
+               │
+               ▼
+          💥 OutOfMemoryError: Java heap space
+══════════════════════════════════════════════
+Garbage Collected / Removed
+</pre></td>
+</tr>
+</table>
+
+GC Type | Area Cleaned | Trigger | Speed | Stop The World
+-- | -- | -- | -- | --
+Minor GC | Young Gen only (Eden + Survivors) | Eden space full | ✅ Fast | Brief pause
+Major GC | Old Generation only | Old Gen fills up | 🐢 Slow | Longer pause
+Full GC | Entire Heap + Metaspace | JVM decision / System.gc() | 🐢🐢 Slowest | Long pause
+<hr/>
+
+</details>
+
+<details><summary>🚀 Garbage Collector (GC), <code>External Call System.gc() is just a request</code>. JVM decides the clean</summary>
+
+<br/><hr/>
+> **What is GC?**
+ * Automatically removes unused objects from Heap
+ * Runs in background via GC thread
+ * **All application threads pause during GC** → called "Stop The World (STW)"
+ * Cannot be forced — **`System.gc()` is just a request**, JVM decides
+    * `System.gc()` Internally calls `Runtime.getRuntime().gc()` — both are same
+    * Calling it explicitly is bad practice in production code. JVM may ignore it — no guarantee it will run
+
+```java
+Person p = new Person();  new Person() → Heap, 'p' reference → Stack
+p = null;                 eligible for GC — no reference pointing to object
+
+Simple Rule:
+──────────────────────────────────────────
+Objects (Heap)     → GC cleans            ✅
+Classes (Metaspace)→ GC cleans (Full GC)  ✅
+Methods (Stack)    → JVM auto cleans      ❌
+Instructions (PC)  → JVM auto cleans      ❌
+Native (C/C++)     → OS/manual cleans     ❌
+──────────────────────────────────────────
+```
+
+> Summary Table
+
+| Memory Area | GC Applies? | Cleaned By | Error if Full |
+|---|---|---|---|
+| **Heap** (Young + Old) | ✅ Yes | Minor / Major / Full GC | `OutOfMemoryError` |
+| **Metaspace** | ✅ Yes (partial) | Full GC only | `OutOfMemoryError: Metaspace` |
+| **Stack** | ❌ No | JVM auto (LIFO) | `StackOverflowError` |
+| **PC Register** | ❌ No | JVM auto | — |
+| **Native Method Stack** | ❌ No | OS / JNI manually | `StackOverflowError` |
+
+<table>
+  <tr>
+    <th><code>Object eligible for GC, finalize() </code></th>
+    <th><code>GC Types, Algorithms, Flags</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+Object eligible for GC when:
+ * No references pointing to it
+ * Reference set to null
+ * Reference out of scope
+ * Island of isolation (objects pointing to each other but no outside reference)
+<br/>
+What causes frequent GC?
+ * Too small heap                (-Xmx too low)
+ * Memory leak                   (references held unnecessarily)
+ * Large object creation         (directly goes to Old Generation)
+ * Poor object reuse             (creating new objects in loops)
+ * Static references             (held for entire app lifetime)
+<br/>
+Finalization (Deprecated Java 9+, Removed Java 18+)
+ * finalize() called before GC removes object — unreliable, avoid
+ * Use try-with-resources or Cleaner API instead
+</pre></td>
+<td><pre lang="java">
+GC Types
+ * Minor GC → cleans Young Generation (Eden + Survivors) — fast, frequent
+ * Major GC → cleans Old Generation                      — slow, infrequent
+ * Full GC  → cleans Entire Heap + Metaspace             — slowest, STW pause
+<br/>
+GC Algorithms (JVM options)
+ * Serial GC         → single thread, simple         (-XX:+UseSerialGC)
+ * Parallel GC       → multiple threads, throughput  (-XX:+UseParallelGC)
+ * G1 GC             → default Java 9+, balanced     (-XX:+UseG1GC)
+ * ZGC               → low latency, Java 15+         (-XX:+UseZGC)
+ * Shenandoah        → low pause, Java 12+           (-XX:+UseShenandoahGC)
+<br/>
+JVM Heap Size Flags
+ -Xms → initial heap size        e.g. -Xms256m
+ -Xmx → maximum heap size        e.g. -Xmx1024m
+ -Xmn → young generation size    e.g. -Xmn256m
+</pre></td>
+</tr>
+</table>
+<hr/>
+
+</details>
+
 ----
 
 <details><summary><b><code>Interface Methods — Java8(static, default), java9(private)</code></b></summary>
