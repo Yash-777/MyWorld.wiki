@@ -491,92 +491,71 @@ Full GC | Entire Heap + Metaspace | JVM decision / System.gc() | 🐢🐢 Slowes
 
 </details>
 
-<details><summary>🚀 Garbage Collector (GC), <code>External Call System.gc() is just a request</code>. JVM decides the clean</summary>
+<details><summary>Java-5 👉 Variable Arguments (Varargs) <code>main(String[] args)</code> vs <code>main(String... args)</code></summary>
 
 <br/><hr/>
-> **What is GC?**
- * Automatically removes unused objects from Heap
- * Runs in background via GC thread
- * **All application threads pause during GC** → called "Stop The World (STW)"
- * Cannot be forced — **`System.gc()` is just a request**, JVM decides
-    * `System.gc()` Internally calls `Runtime.getRuntime().gc()` — both are same
-    * Calling it explicitly is bad practice in production code. JVM may ignore it — no guarantee it will run
 
-```java
-Person p = new Person();  new Person() → Heap, 'p' reference → Stack
-p = null;                 eligible for GC — no reference pointing to object
+`Varargs (...)` allow a method to accept zero or more arguments of the same type without explicitly creating an array.
+<br/> **Main Purpose** 👉 To allow flexible number of parameters
 
-Simple Rule:
-──────────────────────────────────────────
-Objects (Heap)     → GC cleans            ✅
-Classes (Metaspace)→ GC cleans (Full GC)  ✅
-Methods (Stack)    → JVM auto cleans      ❌
-Instructions (PC)  → JVM auto cleans      ❌
-Native (C/C++)     → OS/manual cleans     ❌
-──────────────────────────────────────────
-```
+ * Only ONE varargs per method allowed, and MUST be LAST parameter
+    ```java
+    static void printInfo(String name, int... scores) {
+        System.out.println("Name: " + name);
+        for (int s : scores) System.out.println("Score: " + s);
+    }
+    // ❌ varargs not last
+    static void wrong(int... nums, String name) { }  // Compile Error
+    // ❌ two varargs
+    static void wrong(int... a, int... b) { }        // Compile Error
+    ```
+ * Varargs are internally treated as an array.<br/> `String... args  →  compiled to  →  String[] args`
 
-> Summary Table
-
-| Memory Area | GC Applies? | Cleaned By | Error if Full |
-|---|---|---|---|
-| **Heap** (Young + Old) | ✅ Yes | Minor / Major / Full GC | `OutOfMemoryError` |
-| **Metaspace** | ✅ Yes (partial) | Full GC only | `OutOfMemoryError: Metaspace` |
-| **Stack** | ❌ No | JVM auto (LIFO) | `StackOverflowError` |
-| **PC Register** | ❌ No | JVM auto | — |
-| **Native Method Stack** | ❌ No | OS / JNI manually | `StackOverflowError` |
 
 <table>
   <tr>
-    <th><code>Object eligible for GC, finalize() </code></th>
-    <th><code>GC Types, Algorithms, Flags</code></th>
+    <th>Without Varargs — old way (overloading needed) parameter's of sametype</th>
+    <th>With Varargs — clean single method</th>
   </tr>
 <tr>
 <td><pre lang="java">
-Object eligible for GC when:
- * No references pointing to it
- * Reference set to null
- * Reference out of scope
- * Island of isolation (objects pointing to each other but no outside reference)
-<br/>
-What causes frequent GC?
- * Too small heap                (-Xmx too low)
- * Memory leak                   (references held unnecessarily)
- * Large object creation         (directly goes to Old Generation)
- * Poor object reuse             (creating new objects in loops)
- * Static references             (held for entire app lifetime)
-<br/>
-Finalization (Deprecated Java 9+, Removed Java 18+)
- * finalize() called before GC removes object — unreliable, avoid
- * Use try-with-resources or Cleaner API instead
+static int add(int a, int b)           { return a + b; }
+static int add(int a, int b, int c)    { return a + b + c; }  // duplicate!
+static int add(int a, int b, int c, int d) { return a + b + c + d; } // more duplicate!
 </pre></td>
 <td><pre lang="java">
-GC Types
- * Minor GC → cleans Young Generation (Eden + Survivors) — fast, frequent
- * Major GC → cleans Old Generation                      — slow, infrequent
- * Full GC  → cleans Entire Heap + Metaspace             — slowest, STW pause
-<br/>
-GC Algorithms (JVM options)
- * Serial GC         → single thread, simple         (-XX:+UseSerialGC)
- * Parallel GC       → multiple threads, throughput  (-XX:+UseParallelGC)
- * G1 GC             → default Java 9+, balanced     (-XX:+UseG1GC)
- * ZGC               → low latency, Java 15+         (-XX:+UseZGC)
- * Shenandoah        → low pause, Java 12+           (-XX:+UseShenandoahGC)
-<br/>
-JVM Heap Size Flags
- -Xms → initial heap size        e.g. -Xms256m
- -Xmx → maximum heap size        e.g. -Xmx1024m
- -Xmn → young generation size    e.g. -Xmn256m
+static int add(int... numbers) {        // int... → int[] internally
+    int sum = 0;
+    for (int n : numbers) sum += n;
+    return sum;
+}
 </pre></td>
 </tr>
 </table>
+
+> main method.
+```java
+// ✅ Both are valid as per JLS — officially accepted
+Use  →  public static void main(String[] args)   ✅ always
+                                     ─────
+                               JLS recommended, Industry standard
+                               IDEs auto-generate this
+                               Clear and explicit
+
+Avoid →  public static void main(String... args)  ⚠️
+                                      ───
+                               Valid but unconventional
+                               Confusing — main takes exactly one array
+                               No benefit over String[] args
+```
+
 <hr/>
 
 </details>
 
 ----
 
-<details><summary><b><code>Interface Methods — Java8(static, default), java9(private)</code></b></summary>
+<details><summary><b><code>Interface Methods — Java8 👉 (static, default), java9 👉 (private)</code></b></summary>
 
 <table>
   <tr>
@@ -844,7 +823,145 @@ public interface Logger {
 
 ----
 
-<details open><summary>HashMap vs Hashtable vs ConcurrentHashMap - Complete Comparison</summary>
+> Comparable and Comparator interfaces to [sort collections](https://stackoverflow.com/a/31244596/5081877) [myWiki](https://github.com/Yash-777/LearnJava/wiki/Interview-Concepts)
+
+----
+
+#### Collection framework
+Collection Framework is a combination of classes and interface, which is used to store and manipulate the data in the form of objects. 
+
+`interface Collection<E>extends Iterable ` 
+
+ * **Iterator is a fail-fast in nature**. i.e it throws `ConcurrentModificationException` if a collection is modified while iterating other than it’s own `remove()` method.
+ * Where as **Enumeration is fail-safe in nature**. It doesn’t throw any exceptions if a collection is modified while iterating.
+
+<details><summary><code>fail-fast</code> vs <code>fail-safe</code> Iterator</summary>
+
+<table>
+  <tr>
+    <th>Fail-Fast Iterators (Not thread-safe)<br/>Works on original collection - throws ConcurrentModificationException<br>Performance: Faster (no cloning overhead)<br/>Vector is FAIL-FAST, despite being thread-safe!<br/><i>ArrayList</i></th>
+    <th>Fail-Safe Iterators (Thread-safe)<br/>Works on cloned copy<br/>Performance: Slower (cloning overhead)<br><i>CopyOnWriteArrayList</i></th>
+  </tr>
+
+  <tr>
+    <td>
+<ul>Why Vector is Fail-Fast Despite Being Thread-Safe (Thread-Safe ≠ Fail-Safe)
+<li>Vector's synchronization: Individual methods (add(), get()) are synchronized, preventing corruption
+<li>Iterator is NOT synchronized: Iterator checks modCount and throws exception if collection is modified
+<li>Synchronization doesn't prevent modification during iteration: It only prevents data corruption
+</ul>
+<hr/>
+Hashtable <b>traverse using Enumeration is Fail-Safe</b>, Iterator is Fail-Fast.
+<hr/>
+<b>Behavior</b>: Immediately throw ConcurrentModificationException if the collection is modified while iterating (except through the iterator's own methods).
+<br/>How it works: <b>Maintains a modCount (modification count) that tracks structural changes</b>. The iterator checks if this count has changed during iteration.
+<br/>Examples: <code>ArrayList, HashMap, HashSet, Most collections in java.util package</code>
+<br/>Use case: When you want to detect concurrent modifications early and fail immediately.
+      <pre lang="java">
+javaList&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C"));
+Iterator&lt;String&gt; iterator = list.iterator();
+<br/>
+while (iterator.hasNext()) {
+    String item = iterator.next();
+    list.add("D"); // Throws ConcurrentModificationException
+}
+      </pre>
+Example:
+<pre lang="java">
+List&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C", "D"));
+// Thread 1: Iterating
+Thread t1 = new Thread(() -> {
+    try {
+        Iterator&lt;String&gt; iterator = list.iterator();
+        while (iterator.hasNext()) {
+            System.out.println("Thread 1: " + iterator.next());
+            Thread.sleep(100); // Simulate work
+        }
+    } catch (ConcurrentModificationException e) {
+        System.out.println("Thread 1: ConcurrentModificationException caught!");
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+});
+// Thread 2: Modifying (changes modCount)
+Thread t2 = new Thread(() -> {
+    try {
+        Thread.sleep(150);
+        //list.add("E"); // Increments modCount
+        list.add(4, "E"); // No-Increments modCount - even T1 leads to ConcurrentModificationException
+        System.out.println("Thread 2: Added element E");
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+});
+t1.start();
+t2.start();
+/* output
+Thread 1: A
+Thread 1: B
+Thread 2: Added element E
+Thread 1: ConcurrentModificationException caught!
+*/
+</pre>
+    </td>
+    <td>
+<br/>Behavior: Work on a cloned copy of the collection. No exception is thrown even if the collection is modified during iteration.
+<br/>How it works: <b>Creates a snapshot/clone of the collection at the time the iterator is created</b>. Changes to the original collection don't affect the iteration.
+<br/>Examples: <code>CopyOnWriteArrayList, ConcurrentHashMap, Collections in java.util.concurrent package</code>
+<br/>Use case: When you need thread-safe iteration in concurrent environments.
+      <pre lang="java">
+javaList&lt;String&gt; list = new CopyOnWriteArrayList<>(Arrays.asList("A", "B", "C"));
+Iterator&lt;String&gt; iterator = list.iterator();
+<br/>
+while (iterator.hasNext()) {
+    String item = iterator.next();
+    list.add("D"); // No exception - iterator works on snapshot
+}
+      </pre>
+Example:
+<pre lang="java">
+List&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C", "D"));
+// Thread 1: Iterating
+Thread t1 = new Thread(() -> {
+    try {
+        Iterator&lt;String&gt; iterator = list.iterator();
+        while (iterator.hasNext()) {
+            System.out.println("Thread 1: " + iterator.next());
+            Thread.sleep(100); // Simulate work
+        }
+    } catch (ConcurrentModificationException e) {
+        System.out.println("Thread 1: ConcurrentModificationException caught!");
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+});
+// Thread 2: Modifying (changes modCount)
+Thread t2 = new Thread(() -> {
+    try {
+        Thread.sleep(150);
+        list.add("E"); // Increments modCount
+        System.out.println("Thread 2: Added element E");
+    } catch (InterruptedException e) {
+        e.printStackTrace();
+    }
+});
+t1.start();
+t2.start();
+/* output
+Thread 1: A
+Thread 1: B
+Thread 2: Added element E
+Thread 1: C
+Thread 1: D
+*/
+</pre>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+<details open><summary><code>package java.util;</code> JDK1.2 👉<code>HashMap</code> vs JDK1.0 👉<code>Hashtable</code> vs JDK5 👉<code>ConcurrentHashMap</code> - Complete Comparison</summary>
 
 ---
 
@@ -1129,7 +1246,7 @@ Data consistency: ✅ PASS
 
 </details>
 
-<details><summary>TreeSet/TreeMap & HashSet/HashMap — Data Structure & Null Values</summary>
+<details><summary><code>TreeSet/TreeMap</code> & <code>HashSet/HashMap</code> — Data Structure & Null Values</summary>
 <br/><hr/>
 <table>
   <tr>
@@ -1198,10 +1315,7 @@ null.compareTo("Alice")  // ❌ NullPointerException!
 
 </details>
 
-> Comparable and Comparator interfaces to [sort collections](https://stackoverflow.com/a/31244596/5081877) [myWiki](https://github.com/Yash-777/LearnJava/wiki/Interview-Concepts)
-
-
-<details><summary>ArrayList Default to empty-array, The default capacity of 10 is NOT allocated immediately. It's allocated lazily on the first add() operation. <br/>ArrayList grows by approximately 50% (1.5x) of current capacity, not when it reaches size 10.<br/><code>Capacity: 15 → 22 (15 + 15/2 = 22, rounded down from 22.5)</code><br/><code>System.arraycopy(original, 0, copy, 0, Math.min(original.length, newLength));</code></summary>
+<details><summary>ArrayList Default to empty-array, The default capacity of 10 is NOT allocated immediately. <uL>It's allocated lazily on the first add() operation. <li>ArrayList grows by approximately 50% (1.5x) of current capacity, not when it reaches size 10.<li><code>Capacity: 15 → 22 (15 + 15/2 = 22, rounded down from 22.5)</code><li><code>System.arraycopy(original, 0, copy, 0, Math.min(original.length, newLength));</code></ul></summary>
 
 ```java
 public abstract class AbstractList<E> extends AbstractCollection<E> implements List<E> {
@@ -1261,130 +1375,6 @@ public class ArrayList<E> extends AbstractList<E>
 ```
 
 </details>
-
-----
-
-<table>
-  <tr>
-    <th>Fail-Fast Iterators (Not thread-safe)<br/>Works on original collection - throws ConcurrentModificationException<br>Performance: Faster (no cloning overhead)<br/>Vector is FAIL-FAST, despite being thread-safe!<br/><i>ArrayList</i></th>
-    <th>Fail-Safe Iterators (Thread-safe)<br/>Works on cloned copy<br/>Performance: Slower (cloning overhead)<br><i>CopyOnWriteArrayList</i></th>
-  </tr>
-
-  <tr>
-    <td>
-<ul>Why Vector is Fail-Fast Despite Being Thread-Safe (Thread-Safe ≠ Fail-Safe)
-<li>Vector's synchronization: Individual methods (add(), get()) are synchronized, preventing corruption
-<li>Iterator is NOT synchronized: Iterator checks modCount and throws exception if collection is modified
-<li>Synchronization doesn't prevent modification during iteration: It only prevents data corruption
-</ul>
-<hr/>
-Hashtable <b>traverse using Enumeration is Fail-Safe</b>, Iterator is Fail-Fast.
-<hr/>
-<b>Behavior</b>: Immediately throw ConcurrentModificationException if the collection is modified while iterating (except through the iterator's own methods).
-<br/>How it works: <b>Maintains a modCount (modification count) that tracks structural changes</b>. The iterator checks if this count has changed during iteration.
-<br/>Examples: <code>ArrayList, HashMap, HashSet, Most collections in java.util package</code>
-<br/>Use case: When you want to detect concurrent modifications early and fail immediately.
-      <pre lang="java">
-javaList&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C"));
-Iterator&lt;String&gt; iterator = list.iterator();
-<br/>
-while (iterator.hasNext()) {
-    String item = iterator.next();
-    list.add("D"); // Throws ConcurrentModificationException
-}
-      </pre>
-Example:
-<pre lang="java">
-List&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C", "D"));
-// Thread 1: Iterating
-Thread t1 = new Thread(() -> {
-    try {
-        Iterator&lt;String&gt; iterator = list.iterator();
-        while (iterator.hasNext()) {
-            System.out.println("Thread 1: " + iterator.next());
-            Thread.sleep(100); // Simulate work
-        }
-    } catch (ConcurrentModificationException e) {
-        System.out.println("Thread 1: ConcurrentModificationException caught!");
-    } catch (InterruptedException e) {
-        e.printStackTrace();
-    }
-});
-// Thread 2: Modifying (changes modCount)
-Thread t2 = new Thread(() -> {
-    try {
-        Thread.sleep(150);
-        //list.add("E"); // Increments modCount
-        list.add(4, "E"); // No-Increments modCount - even T1 leads to ConcurrentModificationException
-        System.out.println("Thread 2: Added element E");
-    } catch (InterruptedException e) {
-        e.printStackTrace();
-    }
-});
-t1.start();
-t2.start();
-/* output
-Thread 1: A
-Thread 1: B
-Thread 2: Added element E
-Thread 1: ConcurrentModificationException caught!
-*/
-</pre>
-    </td>
-    <td>
-<br/>Behavior: Work on a cloned copy of the collection. No exception is thrown even if the collection is modified during iteration.
-<br/>How it works: <b>Creates a snapshot/clone of the collection at the time the iterator is created</b>. Changes to the original collection don't affect the iteration.
-<br/>Examples: <code>CopyOnWriteArrayList, ConcurrentHashMap, Collections in java.util.concurrent package</code>
-<br/>Use case: When you need thread-safe iteration in concurrent environments.
-      <pre lang="java">
-javaList&lt;String&gt; list = new CopyOnWriteArrayList<>(Arrays.asList("A", "B", "C"));
-Iterator&lt;String&gt; iterator = list.iterator();
-<br/>
-while (iterator.hasNext()) {
-    String item = iterator.next();
-    list.add("D"); // No exception - iterator works on snapshot
-}
-      </pre>
-Example:
-<pre lang="java">
-List&lt;String&gt; list = new ArrayList<>(Arrays.asList("A", "B", "C", "D"));
-// Thread 1: Iterating
-Thread t1 = new Thread(() -> {
-    try {
-        Iterator&lt;String&gt; iterator = list.iterator();
-        while (iterator.hasNext()) {
-            System.out.println("Thread 1: " + iterator.next());
-            Thread.sleep(100); // Simulate work
-        }
-    } catch (ConcurrentModificationException e) {
-        System.out.println("Thread 1: ConcurrentModificationException caught!");
-    } catch (InterruptedException e) {
-        e.printStackTrace();
-    }
-});
-// Thread 2: Modifying (changes modCount)
-Thread t2 = new Thread(() -> {
-    try {
-        Thread.sleep(150);
-        list.add("E"); // Increments modCount
-        System.out.println("Thread 2: Added element E");
-    } catch (InterruptedException e) {
-        e.printStackTrace();
-    }
-});
-t1.start();
-t2.start();
-/* output
-Thread 1: A
-Thread 1: B
-Thread 2: Added element E
-Thread 1: C
-Thread 1: D
-*/
-</pre>
-    </td>
-  </tr>
-</table>
 
 ----
 
@@ -1533,7 +1523,216 @@ public class Object {
 
 </details>
 
----
+<details><summary>🚀 Garbage Collector (GC), <code>External Call System.gc() is just a request</code>. JVM decides the clean</summary>
+
+<br/><hr/>
+> **What is GC?**
+ * Automatically removes unused objects from Heap
+ * Runs in background via GC thread
+ * **All application threads pause during GC** → called "Stop The World (STW)"
+ * Cannot be forced — **`System.gc()` is just a request**, JVM decides
+    * `System.gc()` Internally calls `Runtime.getRuntime().gc()` — both are same
+    * Calling it explicitly is bad practice in production code. JVM may ignore it — no guarantee it will run
+
+```java
+Person p = new Person();  new Person() → Heap, 'p' reference → Stack
+p = null;                 eligible for GC — no reference pointing to object
+
+Simple Rule:
+──────────────────────────────────────────
+Objects (Heap)     → GC cleans            ✅
+Classes (Metaspace)→ GC cleans (Full GC)  ✅
+Methods (Stack)    → JVM auto cleans      ❌
+Instructions (PC)  → JVM auto cleans      ❌
+Native (C/C++)     → OS/manual cleans     ❌
+──────────────────────────────────────────
+```
+
+> Summary Table
+
+| Memory Area | GC Applies? | Cleaned By | Error if Full |
+|---|---|---|---|
+| **Heap** (Young + Old) | ✅ Yes | Minor / Major / Full GC | `OutOfMemoryError` |
+| **Metaspace** | ✅ Yes (partial) | Full GC only | `OutOfMemoryError: Metaspace` |
+| **Stack** | ❌ No | JVM auto (LIFO) | `StackOverflowError` |
+| **PC Register** | ❌ No | JVM auto | — |
+| **Native Method Stack** | ❌ No | OS / JNI manually | `StackOverflowError` |
+
+<table>
+  <tr>
+    <th><code>Object eligible for GC, finalize() </code></th>
+    <th><code>GC Types, Algorithms, Flags</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+Object eligible for GC when:
+ * No references pointing to it
+ * Reference set to null
+ * Reference out of scope
+ * Island of isolation (objects pointing to each other but no outside reference)
+<br/>
+What causes frequent GC?
+ * Too small heap                (-Xmx too low)
+ * Memory leak                   (references held unnecessarily)
+ * Large object creation         (directly goes to Old Generation)
+ * Poor object reuse             (creating new objects in loops)
+ * Static references             (held for entire app lifetime)
+<br/>
+Finalization (Deprecated Java 9+, Removed Java 18+)
+ * finalize() called before GC removes object — unreliable, avoid
+ * Use try-with-resources or Cleaner API instead
+</pre></td>
+<td><pre lang="java">
+GC Types
+ * Minor GC → cleans Young Generation (Eden + Survivors) — fast, frequent
+ * Major GC → cleans Old Generation                      — slow, infrequent
+ * Full GC  → cleans Entire Heap + Metaspace             — slowest, STW pause
+<br/>
+GC Algorithms (JVM options)
+ * Serial GC         → single thread, simple         (-XX:+UseSerialGC)
+ * Parallel GC       → multiple threads, throughput  (-XX:+UseParallelGC)
+ * G1 GC             → default Java 9+, balanced     (-XX:+UseG1GC)
+ * ZGC               → low latency, Java 15+         (-XX:+UseZGC)
+ * Shenandoah        → low pause, Java 12+           (-XX:+UseShenandoahGC)
+<br/>
+JVM Heap Size Flags
+ -Xms → initial heap size        e.g. -Xms256m
+ -Xmx → maximum heap size        e.g. -Xmx1024m
+ -Xmn → young generation size    e.g. -Xmn256m
+</pre></td>
+</tr>
+</table>
+<hr/>
+
+</details>
+
+
+<details><summary>Java-1.2 👉 Purpose of <code>public abstract class java.lang.ref.Reference<T> { }</code></summary>
+
+<br/><hr/>
+`Reference<T>` is the base class for special reference types used by the Garbage Collector.
+
+It allows the JVM to manage memory more flexibly than normal strong references.
+
+**Why it exists?**
+
+```java
+// Normal strong reference — object NEVER GC'd until reference is null
+Person p = new Person(); // p holds strong reference
+// GC cannot collect this — even if memory is low
+```
+
+Problem | Solution via Reference<T>
+-- | --
+Caches holding objects forever | `SoftReference` — JVM auto collects when memory is low
+No way to tell JVM "collect if memory needed" | `WeakReference` — JVM collects at next GC cycle
+No way to know if object is already GC'd | `PhantomReference + ReferenceQueue` — notifies after object removed
+`finalize()` unreliable for cleanup | `PhantomReference + Cleaner API` — reliable post-GC cleanup
+Strong reference held unnecessarily | Set reference to null or use `WeakReference` to allow GC
+
+
+<table>
+  <tr>
+    <th><code>4 Types of References</code></th>
+    <th><code>GC Collection Order</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+import java.lang.ref.*;
+<br/>
+Person person = new Person("Alice");
+<br/>
+// ─────────────────────────────────────
+// 1. STRONG REFERENCE (default)
+// ─────────────────────────────────────
+// * Never GC'd until explicitly null
+// * Normal Java reference
+Person strong = new Person("Alice");  // strong reference
+strong = null;  // now eligible for GC
+<br/>
+// ─────────────────────────────────────
+// 2. SOFT REFERENCE (Java 1.2)
+// ─────────────────────────────────────
+// * GC collects ONLY when JVM runs low on memory
+// * Best for: CACHE (image cache, data cache)
+SoftReference&lt;Person&gt; soft = new SoftReference&lt;&gt;(new Person("Alice"));
+<br/>
+Person s = soft.get(); // returns object if not GC'd yet
+if (s == null) {
+    // GC already collected it — memory was low
+    // reload / recreate object
+}
+<br/>
+// ─────────────────────────────────────
+// 3. WEAK REFERENCE (Java 1.2)
+// ─────────────────────────────────────
+// * GC collects at NEXT GC cycle regardless of memory
+// * Best for: WeakHashMap, listeners, canonicalized mappings
+WeakReference&lt;Person&gt; weak = new WeakReference&lt;&gt;(new Person("Alice"));
+<br/>
+Person w = weak.get(); // returns object if not yet GC'd
+if (w == null) {
+    // GC already collected it
+}
+<br/>
+// WeakHashMap — real use case
+// key GC'd automatically when no strong reference to key exists
+WeakHashMap&lt;Person, String&gt; map = new WeakHashMap&lt;&gt;();
+<br/>
+// ─────────────────────────────────────
+// 4. PHANTOM REFERENCE (Java 1.2)
+// ─────────────────────────────────────
+// * get() always returns NULL — cannot access object
+// * Used to know EXACTLY when object is removed from memory
+// * Best for: cleanup actions, resource management (Cleaner API)
+ReferenceQueue&lt;Person&gt; queue = new ReferenceQueue&lt;&gt;();
+PhantomReference&lt;Person&gt; phantom = new PhantomReference&lt;&gt;(new Person("Alice"), queue);
+<br/>
+phantom.get(); // always returns null — by design
+<br/>
+// when object GC'd → phantom reference enqueued in ReferenceQueue
+Reference&lt;?&gt; ref = queue.poll(); // poll to detect cleanup
+if (ref != null) {
+    // object fully removed from memory — safe to do cleanup
+}
+</pre></td>
+<td><pre lang="java">
+Memory pressure increases
+         │
+         ▼
+Strong Reference   → ❌ NEVER collected (unless null)
+         │
+         ▼
+Soft Reference     → ✅ collected when LOW MEMORY
+         │
+         ▼
+Weak Reference     → ✅ collected at NEXT GC cycle
+         │
+         ▼
+Phantom Reference  → ✅ collected AFTER finalization
+                      enqueued in ReferenceQueue
+<br/>
+<br/>
+Strong  →  I will NEVER let go
+Soft    →  Let go only if REALLY needed
+Weak    →  Let go at NEXT GC
+Phantom →  Already gone — just notify me
+</pre></td>
+</tr>
+</table>
+
+> Summary Table
+
+| Type | GC Collects When | `get()` returns | Use Case |
+|---|---|---|---|
+| **Strong** | Never (until null) | Object always | Default everywhere<br/>Normal variables everywhere |
+| **Soft** | Low memory | Object or null | Image/data caching — `SoftReference` based cache |
+| **Weak** | Next GC cycle | Object or null | `WeakHashMap`, `ThreadLocal` internals`<br/>Preventing memory leaks |
+| **Phantom** | After finalization | Always `null` | Cleanup, resource mgmt<br/>`Cleaner` API (replaced `finalize()`) |
+
+<hr/>
+
+</details>
 
 Object `finalize()` Method: The `finalize()` method is called by the garbage collector before an object is destroyed.
 <table>
@@ -1601,9 +1800,3 @@ Factory Class: A Factory Class is a design pattern that provides a centralized w
 
 ---
 
-#### Collection framework
-Collection Framework is a combination of classes and interface, which is used to store and manipulate the data in the form of objects. 
-
-interface Collection<E>extends Iterable  
-
-Iterator is a fail-fast in nature. i.e it throws ConcurrentModificationException if a collection is modified while iterating other than it’s own remove() method. Where as Enumeration is fail-safe in nature. It doesn’t throw any exceptions if a collection is modified while iterating.
