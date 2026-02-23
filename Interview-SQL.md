@@ -1,1 +1,112 @@
 >> https://onecompiler.com/users/435f24573/codes
+
+> In SQL, UNION and UNION ALL are used to combine the results of two or more SELECT statements.
+
+They look similar, but they behave differently when it comes to duplicate rows. <sup>[onecompiler Example](https://onecompiler.com/mysql/44ef2g4sd)</sup>
+
+<table>
+  <tr>
+    <th><code>🔹 UNION</code><br/>Use UNION → When you need unique results</th>
+    <th><code>🔹 UNION ALL</code><br/>Use UNION ALL → When duplicates are acceptable and performance matters</th>
+  </tr>
+<tr>
+<td><pre lang="sql">
+🔹 UNION
+ * Combines results of multiple SELECT queries
+ * Removes duplicate rows
+ * Performs an implicit DISTINCT
+ * Slightly slower because it checks for duplicates
+</pre></td>
+<td><pre lang="sql">
+🔹 UNION ALL
+ * Combines results of multiple SELECT queries
+ * Keeps duplicate rows
+ * Faster (no duplicate checking)
+</pre></td>
+</tr>
+<tr>
+<td colspan="2"><pre lang="java">
+⚠️ Important Rules for Both
+ * Each SELECT must have the same number of columns
+ * Columns must have compatible data types
+ * Column names in result come from the first SELECT
+<br/>
+-- create                         -- insert
+CREATE TABLE customers (          INSERT INTO customers VALUES
+    id INT,                       (1, 'Alice', 'New York'),
+    name VARCHAR(50),             (2, 'Bob', 'Chicago'),
+    city VARCHAR(50)              (3, 'Charlie', 'New York');
+);                                
+CREATE TABLE suppliers (          INSERT INTO suppliers VALUES
+    id INT,                       (1, 'SupplyCo', 'HYD'),
+    name VARCHAR(50),             (2, 'ABC Corp', 'Chicago'),
+    city VARCHAR(50)              (3, 'SupplyCo', 'New York'),
+);                                (4, 'XYZ Ltd', 'Los Angeles');
+</pre></td>
+</tr>
+<td><pre lang="sql">
+-- 🔹 Using UNION (Removes Duplicates)
+SELECT city FROM customers
+UNION
+SELECT city FROM suppliers;
+-- 👉 Even though New York appears multiple times, it shows only once.
+-- Output:
++-------------+
+| city        |
++-------------+
+| New York    |
+| Chicago     |
+| HYD         |
+| Los Angeles |
++-------------+
+SELECT id, city FROM customers
+UNION
+SELECT id, city FROM suppliers;
+-- Output:
++------+-------------+
+| id   | city        |
++------+-------------+
+|    1 | New York    |
+|    2 | Chicago     |
+|    3 | New York    |
+|    1 | HYD         |
+|    4 | Los Angeles |
++------+-------------+
+</pre></td>
+<td><pre lang="sql">
+-- 🔹 Using UNION ALL (Keeps Duplicates)
+SELECT city FROM customers
+UNION ALL
+SELECT city FROM suppliers;
+-- Output:
++-------------+
+| city        |
++-------------+
+| New York    |
+| Chicago     |
+| New York    |
+| HYD         |
+| Chicago     |
+| New York    |
+| Los Angeles |
++-------------+
+SELECT id, city FROM customers
+UNION ALL
+SELECT id, city FROM suppliers;
+-- Output:
++------+-------------+
+| id   | city        |
++------+-------------+
+|    1 | New York    |
+|    2 | Chicago     |
+|    3 | New York    |
+|    1 | HYD         |
+|    2 | Chicago     |
+|    3 | New York    |
+|    4 | Los Angeles |
++------+-------------+
+</pre></td>
+</tr>
+</table>
+
+
