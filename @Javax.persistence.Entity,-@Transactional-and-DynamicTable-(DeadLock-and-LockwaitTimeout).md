@@ -2,25 +2,32 @@
 
  1. [Candrews](https://github.com/candrews/log4jdbc-spring-boot-starter) `com.integralblue`
 
-```xml
-<dependency>
-  <groupId>com.integralblue</groupId>
-  <artifactId>log4jdbc-spring-boot-starter</artifactId>
-  <version>2.0.0</version>
-</dependency>
-```
-
-```properties
+<table>
+  <tr>
+    <th><code>POM dependency<code></th>
+    <th><code>properties<code></th>
+  </tr>
+  <tr>
+<td><pre lang="xml">
+&lt;dependency&gt;
+  &lt;groupId&gt;com.integralblue&lt;/groupId&gt;
+  &lt;artifactId&gt;log4jdbc-spring-boot-starter&lt;/artifactId&gt;
+  &lt;version&gt;2.0.0&lt;/version&gt;
+&lt;/dependency&gt;
+</pre></td>
+<td><pre lang="properties">
 hibernate.type:TRACE;
 hibernate.format_sql:true;
 hibernate.show_sql:true;
 logging.level.org.hibernate.SQL:DEBUG;
 logging.level.org.hibernate.type:TRACE;
-```
+</pre></td>
+  </tr>
+</table>
 
-> Loading class `com.mysql.jdbc.Driver'. This is deprecated. The new driver class is `com.mysql.cj.jdbc.Driver'. The driver is automatically registered via the SPI and manual loading of the driver class is generally unnecessary.
+> Loading class `com.mysql.jdbc.Driver`. This is deprecated. The new driver class is `com.mysql.cj.jdbc.Driver`. The driver is automatically registered via the SPI and manual loading of the driver class is generally unnecessary.
 
-you can set correct driver by the follwing properties.
+you can set correct driver by the following properties.
 
 ```properties
 log4jdbc.drivers=com.mysql.cj.jdbc.Driver  
@@ -31,24 +38,24 @@ log4jdbc.auto.load.popular.drivers=false
 
 <table>
   <tr>
-    <th>`org.bgee.log4jdbc-log4j2`</th>
-    <th>`net.disy.oss` [forked from org.bgee.log4jdbc-log4j2](https://github.com/DisyInformationssysteme/log4jdbc) </th>
+    <th><code>org.bgee.log4jdbc-log4j2<code></th>
+    <th><code>net.disy.oss<code> <a href="https://github.com/DisyInformationssysteme/log4jdbc">forked from org.bgee.log4jdbc-log4j2</a></th>
   </tr>
   <tr>
-<td><pre><code>
+<td><pre lang="xml">
 &lt;dependency&gt;
   &lt;groupId&gt;org.bgee.log4jdbc-log4j2&lt;/groupId&gt;
   &lt;artifactId&gt;log4jdbc-log4j2-jdbc4.1&lt;/artifactId&gt;
   &lt;version&gt;[INSERT VERSION HERE]&lt;/version&gt;
 &lt;/dependency&gt;
-</code></pre></td>
-<td><pre><code>
+</pre></td>
+<td><pre lang="xml">
 &lt;dependency&gt;
   &lt;groupId&gt;net.disy.oss&lt;/groupId&gt;
   &lt;artifactId&gt;log4jdbc&lt;/artifactId&gt;
   &lt;version&gt;3.0.0&lt;/version&gt;
 &lt;/dependency&gt;
-</code></pre></td>
+</pre></td>
   </tr>
 </table>
 
@@ -78,50 +85,15 @@ The implicit transaction mode is commonly known as [autocommit](http://en.wikipe
 
 Database transactions are defined by the four properties known as [ACID](https://vladmihalcea.com/a-beginners-guide-to-acid-and-database-transactions/).
 
-
-<!--StartFragment-->
-Property | Responsibility for maintaining properties | DBMS
--- | -- | --
-Atomicity | Transaction Manager | By this, we mean that either the entire transaction takes place at once or doesn’t happen at all. There is no midway i.e. transactions do not occur partially. Each transaction is considered as one unit and either runs to completion or is not executed at all. It involves the following two operations. <br /> <ol><li> Abort: If a transaction aborts, changes made to the database are not visible. </li> <li> Commit: If a transaction commits, changes made are visible. </li></ol>  Atomicity is also known as the ‘All or nothing rule’. 
-Consistency | Application programmer | This means that integrity constraints must be maintained so that the database is consistent before and after the transaction. It refers to the correctness of a database.
-Isolation | Concurrency Control Manager | This property ensures that multiple transactions can occur concurrently without leading to the inconsistency of the database state. Transactions occur independently without interference. Changes occurring in a particular transaction will not be visible to any other transaction until that particular change in that transaction is written to memory or has been committed.
-Durability | Recovery Manager | This property ensures that once the transaction has completed execution, the updates and modifications to the database are stored in and written to disk and they persist even if a system failure occurs. These updates now become permanent and are stored in non-volatile memory. The effects of the transaction, thus, are never lost. <br />If our system is suddenly affected by a system crash or a power outage, then all unfinished committed transactions may be replayed.
-
-<!--EndFragment-->
-
 ACID Properties in DBMS<sup>[geeksforgeeks.org](https://www.geeksforgeeks.org/acid-properties-in-dbms/)</sup>
 
-Consider the following transaction T consisting of T1 and T2: Transfer of 100 from account X to account Y.
+| Property        | Responsibility                  | Meaning (Easy Words)                                           | Example (Transfer ₹100 from X=500 to Y=200)                                                       | How DBMS Maintains It                                                                                               |
+| --------------- | ------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Atomicity**   | **Transaction Manager**         | Transaction happens completely or not at all. No partial work. | If ₹100 is deducted from X but not added to Y (system fails), the whole transaction is cancelled. | Uses **Commit** (save changes permanently) and **Abort** (cancel all changes). Also called **All-or-Nothing Rule**. |
+| **Consistency** | **Application Programmer**      | Database must remain correct before and after transaction.     | Before: X=500, Y=200 → Total=700.<br/>After: X=400, Y=300 → Total=700.<br/>Total remains same. DB is consistent.            | Ensures integrity rules (like balance cannot be negative, total must match). DBMS checks constraints.               |
+| **Isolation**   | **Concurrency Control Manager** | Transactions should not disturb each other.                    | If two transfers run together, one should not see half-updated values of X or Y.                  | Uses locking and control methods so that transactions run independently without interference.                       |
+| **Durability**  | **Recovery Manager**            | Once transaction is completed, data is permanent.              | After successful transfer, updated balance stays saved even after power failure.                  | Stores data on disk (non-volatile memory). Uses logs to recover data after crash.                                   |
 
-
-![image](https://github.com/Yash-777/MyWorld/assets/17373064/d1e8220d-66c7-46b4-98a3-dc74a78d0b9e)
-
-Example:
-
-> Atomicity
-
-If the transaction fails after completion of T1 but before completion of T2.( say, after write(X) but before write(Y)), then the amount has been deducted from X but not added to Y. This results in an inconsistent database state. Therefore, the transaction must be executed in its entirety in order to ensure the correctness of the database state. 
-
-
-> Consistency:
-
-The total amount before and after the transaction must be maintained. 
-<br/> Total before T occurs = 500 + 200 = 700. 
-<br/> Total after T occurs = 400 + 300 = 700. 
-<br/> Therefore, the database is consistent. Inconsistency occurs in case T1 completes but T2 fails. As a result, T is incomplete. 
-
-> Isolation:
-
-Let X= 500, Y = 500. 
-<br/> Consider two transactions T and T”. 
-
-![image](https://github.com/Yash-777/MyWorld/assets/17373064/de009776-d4a9-4b6a-b4f4-3fc409a86d01)
-
-Suppose T has been executed till Read (Y) and then T’’ starts. As a result, interleaving of operations takes place due to which T’’ reads the correct value of X but the incorrect value of Y and sum computed by 
-<br/> T’’: (X+Y = 50, 000+500=50, 500) 
-is thus not consistent with the sum at end of the transaction: 
-<br/> T: (X+Y = 50, 000 + 450 = 50, 450). 
-<br/> This results in database inconsistency, due to a loss of 50 units. Hence, transactions must take place in isolation and changes should be visible only after they have been made to the main memory. 
 
 
 -----
@@ -182,7 +154,7 @@ public class MyEntity implements Serializable {
 
 #### `@Transactional` Annotation in Spring: `@EnableTransactionManagement`
 
-When you annotate a method with @Transactional in a Spring application, it means that the method will be executed within a transactional context. Transactions in the context of a database typically involve operations like opening a transaction, committing changes to the database on success, and rolling back changes on failure.
+When you annotate a method with `@Transactional` in a Spring application, it means that the method will be executed within a transactional context. Transactions in the context of a database typically involve operations like opening a transaction, committing changes to the database on success, and rolling back changes on failure.
 
 In summary, the `@Transactional` annotation in Spring helps manage database transactions. It ensures that changes are either committed or rolled back consistently, and it provides mechanisms to handle concurrency issues, such as deadlocks, in multi-transaction scenarios. The `first-level cache` plays a crucial role in maintaining the persistent state of entities during these transactions.
 
