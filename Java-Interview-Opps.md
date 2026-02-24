@@ -4,11 +4,111 @@ static final int NCPU = Runtime.getRuntime().availableProcessors();
 ```
 ----
 
+<details><summary><code>if-else</code> vs <code>switch</code>, <code>Ternary Operator</code></summary>
+
+<table>
+  <tr>
+    <th><code>🔹 if - else</code><br/><code>🔹 Ternary Operator</code></th>
+    <th><code>🔹 switch</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+🔹 if - else
+ * Evaluates boolean expression — any condition
+ * Handles ranges, complex conditions, multiple types
+ * Goes top to bottom — first match wins
+ * else is optional
+ 
+int marks = 75;
+<br/>
+// multiple condition expressions
+if (marks &gt;= 90) {
+    System.out.println("Grade A");
+} else if (marks &gt;= 75) {
+    System.out.println("Grade B");
+} else if (marks &gt;= 60) {
+    System.out.println("Grade C");
+} else {
+    System.out.println("Fail");
+}
+<br/>
+// complex conditions — switch cannot do this ✅
+if (age > 18 && country.equals("India") && !isBanned) {
+    System.out.println("Eligible");
+}
+<br/>
+// null check — switch throws NPE on null ✅
+if (name != null && name.equals("John")) { }
+<br/>
+// range check — switch cannot do this ✅
+if (salary &gt;= 50000 && salary &lt;= 100000) { }
+</pre>
+<pre lang="java">
+🔹 One-line Conditional (Ternary Operator)
+<br/>
+// condition ? true : false
+int age = 20;
+String result = age &gt;= 18 ? "Adult" : "Minor";   // ✅ one line
+<br/>
+// nested ternary — avoid, hard to read ⚠️
+String grade = marks &gt;= 90 ? "A" : marks &gt;= 75 ? "B" : marks &gt;= 60 ? "C" : "Fail";
+<br/>
+// common uses
+int max    = a > b ? a : b;
+String msg = user != null ? user.getName() : "Guest";
+return isValid ? process() : throwError();
+</pre>
+</td>
+<td><pre lang="java">
+🔹 switch
+ * Evaluates single variable against constants
+ * Cleaner than multiple if-else for fixed values
+ * Works with int, char, String, enum — not boolean, long, float
+ * Fall-through — without break continues to next case
+<br/>
+// Traditional switch — fall-through risk ⚠️
+int day = 3;
+switch (day) {
+    case 1:
+        System.out.println("Monday");
+        break;          // ⚠️ forget break — falls to next case
+    case 2:
+        System.out.println("Tuesday");
+        break;
+    default:
+        System.out.println("Other");
+}
+<br/>
+// switch with enum — Best Use Case ✅
+// String constants -> String status = "ACTIVE";
+enum Status { PENDING, ACTIVE, INACTIVE, BLOCKED }
+Status status = Status.ACTIVE;
+switch (status) {
+    case PENDING:
+        System.out.println("Awaiting approval");
+        break;
+    case ACTIVE:
+        System.out.println("User is active");
+        break;
+    case INACTIVE:
+        System.out.println("User inactive");
+        break;
+    case BLOCKED:
+        System.out.println("User blocked");
+        break;
+}
+</pre></td>
+</tr>
+</table>
+
+</details>
+
+----
+
 
 <details><summary><b>Polymorphism means <code>"one name, many forms."</code></b> (<code>Method overloading</code>, <code>Method overriding</code>)</summary>
 <br/><hr/>
-The ability of a reference variable to change its behavior according to the object instance it is holding. The overridden methods behave differently based on the actual object being referenced.<br/>
-_Polymorphism allows you to define one interface and have multiple implementations._
+The ability of a reference variable to change its behavior according to the object instance it is holding. The overridden methods behave differently based on the actual object being referenced. <i>Polymorphism allows you to define one interface and have multiple implementations.</i>
 
 There are two types of Polymorphism in Java:
  * **Compile-time polymorphism → Method overloading (decided at compile time).**
