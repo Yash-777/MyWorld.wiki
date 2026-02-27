@@ -1,4 +1,37 @@
 
+<details>
+  <summary>What are Access Modifiers in Java? <code>default, pubic, private, protected</code></summary>
+
+<table>
+  <tr>
+    <th><code>Access Modifiers</code></th>
+    <th>Flow</th>
+  </tr>
+<tr>
+<td>
+<p>You must have seen <code>public</code>, <code>private</code>, <code>protected</code> keywords while writing Java programs — these are called access modifiers. They control who can access your classes, variables, and methods.</p>
+<ul>There are two levels of access control:
+<li><b>At the class level</b> — a class can be either <code>public</code> (accessible from anywhere) or package-private (accessible only within the same package, no keyword needed).
+<li><b>At the member level</b> — variables and methods can be <code>public</code>, <code>private</code>, <code>protected</code>, or <code>default (no keyword, accessible only within the same package)</code>.
+</ul>
+Note: When overriding a method, the <b>access modifier can only be widened, never narrowed</b>:
+<pre lang="java">
+private  →  default  →  protected  →  public
+         (widening direction →)
+</pre>
+For example, if a parent class method is protected, the child class can override it as public, but not as private.
+</td>
+<td>
+<img src="https://user-images.githubusercontent.com/17373064/222674031-d63e3e6c-d6d1-425d-874e-51a0b170cea2.png" alt="image">
+</td>
+</tr>
+</table>
+
+</details>
+
+-----
+
+
 > OOPs Concepts <sup>[scaler.com](https://www.scaler.com/topics/java/oops-concepts-in-java/)</sup>
 
 OOPs or Object-Oriented Programming is an approach to programming which organizes a program around its data and well-defined interfaces. We use it to make our code closer to the real world. Some of the popular OOP languages include Java, C++, and Python.
@@ -126,23 +159,7 @@ lib/ext/dnsns.jar : DNSNameService « sun.misc.Launcher$ExtClassLoader@33909752
 
 ---
 
-<details>
-  <summary>What are Access Modifiers in Java? <code>default, pubic, private, protected</code></summary>
 
----
-
-You must have seen public, private, and protected keywords while practicing java programs, these are called access modifiers. The access modifiers in Java specifies the accessibility or scope of classes, interfaces, variables, methods, constructors, data members, and setter methods.
-
-There are two levels of access control:
- * At the top-level— public, or package-private (no explicit modifier).
- * At the member level— public, private, protected, or default (“default access“, “package-private” or “no modifier“).
-
-![image](https://user-images.githubusercontent.com/17373064/222674031-d63e3e6c-d6d1-425d-874e-51a0b170cea2.png)
-
-
----
-
-</details>
 
 
 <details>
