@@ -1,8 +1,104 @@
 #### Spring Boot + Transaction Management <sup>[javainuse.com](https://www.javainuse.com/spring/springtrans), [youtube](https://www.youtube.com/watch?v=zVRO-LELoSw&list=PLZnMNSr-VrIg-cX-E4ifwf8KTPORSCbQy&ab_channel=JavaInUse)</sup>
 
+`@Transactional` Annotation in Spring: `@EnableTransactionManagement`
+
+[Java Persistence API](http://en.wikipedia.org/wiki/Java_Persistence_API) comes with a thorough concurrency control mechanism, supporting both implicit and explicit locking. The implicit locking mechanism is straightforward and it relies on:
+
+ * **Optimistic locking**: Entity [state changes](https://vladmihalcea.com/a-beginners-guide-to-jpahibernate-flush-strategies/) can trigger a `version incrementation`
+ * **Row-level locking**: Based on the current running [transaction isolation level](https://vladmihalcea.com/a-beginners-guide-to-transaction-isolation-levels-in-enterprise-java/), the `INSERT/UPDATE/DELETE` statements may `acquire exclusive row locks`
+
+<details><summary><code>@Transactional</code> at Class-Level vs Method-Level in Spring
+<ul><li>Priority: <code>Method-level > Class-level</code>. Method annotation always wins.</ul></summary>
+
+<br/><hr/>
+**Only public methods**: Spring's proxy-based <b><code>AOP only applies @Transactional to public methods</code></b>. Annotating <code>private, protected, or package-private methods has no effect</code>.
+<ul> ⚠️ Important Spring Behavior (Proxy Limitation) In Spring:
+ <li> Transactions work through AOP proxies.
+ <li> Only public methods are transactional by default.
+ <li> Self-invocation does NOT trigger transactions.
+</ul>
+Self-invocation doesn't work:
+
 ```java
 @Transactional
+public class OrderService {
+    public void placeOrder() {
+        this.cancelOrder();  // ❌ transaction NOT applied — bypasses proxy
+    }
+
+    public void cancelOrder() { ... }
+}
 ```
+**Interface vs. implementation**: It's recommended to annotate the implementation class, not the interface, since **Spring AOP proxies** the implementation.
+
+
+<table>
+  <tr>
+    <th><code>Class-Level</code></th>
+    <th><code>Method-Level</code></th>
+  </tr>
+ 
+<tr>
+<td>
+Applying @Transactional at the class level sets the default transaction behavior for all public methods in that class. Every public method gets wrapped in a transaction with the same settings.
+<pre lang="java">
+@Service
+//@Transactional
+@Transactional( // Common class-level defaults:
+    propagation = Propagation.REQUIRED,   // default
+    isolation  = Isolation.DEFAULT,       // default
+    readOnly   = false,                   // default
+    rollbackFor = RuntimeException.class  // default
+)
+public class OrderService {
+    public void placeOrder() { ... }   // transactional
+    public void cancelOrder() { ... }  // transactional
+    public void getOrder() { ... }     // transactional
+}
+</pre></td>
+<td>
+Only the annotated method participates in a transaction. Other methods are unaffected.
+<pre lang="java">
+@Service
+public class OrderService {
+<br/>
+    @Transactional
+    public void placeOrder() { ... }   // transactional
+    @Transactional
+    public void cancelOrder() { ... }  // transactional
+<br/>
+    public void getOrder() { ... }     // NOT transactional
+}
+</pre></td>
+</tr>
+<tr>
+<td colspan="2">
+Best Practice: A widely used pattern is to put <code>@Transactional(readOnly = true)</code> at the class level (safe default for queries), then override with <code>@Transactional (readOnly = false)</code> on write methods:
+<pre lang="java">
+@Service
+//@Transactional                               // default for all methods
+@Transactional(readOnly = true)       // safe default — optimizes read queries
+public class OrderService {
+<br/>
+    public void placeOrder() { ... }         // uses class-level default
+<br/>
+    //@Transactional(readOnly = true) // if @Transactional(readOnly = false) to overrides use this
+    public Order getOrder(Long id) { ... }
+<br/>
+    @Transactional(propagation = Propagation.REQUIRES_NEW)  // overrides
+    public void auditOrder() { ... }
+<br/>
+    @Transactional(rollbackFor = Exception.class)           // overrides
+    public void refundOrder() { ... }
+}
+</pre>
+This gives you a performance benefit on reads (Hibernate skips dirty checking) while ensuring writes are properly transactional.
+</td>
+</tr>
+</table>
+<hr/>
+
+</details>
 
 | Application Flow | Transaction Flow |
 | :--: | :--: |
