@@ -199,4 +199,296 @@ spring.data.mongodb.uri=mongodb://localhost:27017/local?authSource=admin&ssl=fal
 </tr>
 </table>
 
+> JpaRepository vs MongoRepository 
+
+> [!NOTE]
+> ⚠️ **Avoid `@Data` on _`JPA @Entity classes`_** — `@EqualsAndHashCode` and `@ToString` can trigger lazy-load exceptions and cause infinite loops with bidirectional relationships. Use `@Getter + @Setter + @NoArgsConstructor + @AllArgsConstructor + @Builder` separately instead.
+
+<table>
+  <tr>
+    <th>🗄️ <code>JPA Side — Product (SQL Entity)</code></th>
+    <th>🍃 <code>MongoDB Side — Order (NoSQL Document)</code></th>
+  </tr>
+<tr>
+<td>
+BaseEntity.java — Abstract JPA base class
+<pre lang="java">
+package com.example.shop.entity;
+<br/>
+/**
+ * Abstract base for all JPA entities.
+ *
+ * @MappedSuperclass   — Fields are inherited into child entity tables (no separate table created).
+ * @EntityListeners    — Activates Spring's JPA auditing for @CreatedDate / @LastModifiedDate.
+ */
+@Getter @Setter
+@MappedSuperclass
+@EntityListeners(AuditingEntityListener.class)
+public abstract class BaseEntity implements Serializable {
+    private static final long serialVersionUID = 1L;
+<br/>
+    @org.springframework.data.annotation.Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)  // Auto-increment PK (Long)
+    private Long id;
+<br/>
+    @Column(name = "active_status", nullable = false)
+    private boolean activeStatus = true;
+<br/>
+    @org.springframework.data.annotation.CreatedDate
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+<br/>
+    @org.springframework.data.annotation.LastModifiedDate
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+}
+</pre>
+</td>
+<td>
+BaseDocument.java — Abstract MongoDB base class
+<pre lang="java">
+package com.example.shop.document;
+<br/>
+/**
+ * Abstract base for all MongoDB documents.
+ *
+ * @Id — Maps to MongoDB's _id field. Spring stores the ObjectId as a String.
+ *       Unlike JPA, there is no @GeneratedValue — MongoDB generates ObjectId automatically.
+ *
+ * No @MappedSuperclass needed — MongoDB has no schema inheritance constraint.
+ * No @EntityListeners needed — @EnableMongoAuditing handles @CreatedDate / @LastModifiedDate.
+ * @Getter / @Setter   — Lombok: generates all getters and setters automatically.
+ */
+@Getter @Setter
+public abstract class BaseDocument implements Serializable {
+    private static final long serialVersionUID = 1L;
+<br/>
+    @org.springframework.data.annotation.Id
+    private String id;  // MongoDB ObjectId (auto-generated as 24-char hex string)
+<br/>
+    private boolean active = true;
+<br/>
+    @org.springframework.data.annotation.CreatedDate
+    private LocalDateTime createdAt;
+<br/>
+    @org.springframework.data.annotation.LastModifiedDate
+    private LocalDateTime updatedAt;
+}
+</pre></td>
+</tr>
+<tr>
+<td>
+ProductEntity.java — Concrete JPA Entity
+<pre lang="java">
+package com.example.shop.entity;
+<br/>
+import javax.persistence.*;
+<br/>
+/**
+ * Maps to the "products" table in the SQL database.
+ *
+ * @Entity             — Marks this class as a JPA-managed table.
+ * @Table              — Specifies the exact table name in the DB.
+ * @Getter / @Setter   — Lombok: all getters & setters.
+ * @NoArgsConstructor  — Lombok: no-arg constructor (required by JPA).
+ * @AllArgsConstructor — Lombok: constructor with all fields.
+ * @Builder            — Lombok: fluent builder pattern  e.g. ProductEntity.builder().name("X").build()
+ * @ToString           — Lombok: generates toString() (excludes BaseEntity fields via callSuper=false)
+ */
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder @ToString @Entity
+@Table(name = "products")
+public class ProductEntity extends BaseEntity {
+    private static final long serialVersionUID = 2L;
+<br/>
+    @Column(name = "product_name", nullable = false)
+    private String name;
+    @Column(name = "category")
+    private String category;
+    @Column(name = "price", nullable = false)
+    private double price;
+    @Column(name = "stock_quantity")
+    private int stockQuantity;
+    @Column(name = "sku", unique = true)
+    private String sku;  // Stock Keeping Unit — unique product code
+}
+</pre></td>
+<td>
+<ul>
+<li>OrderStatus.java   — Enum
+<li>OrderItem.java     — Embedded sub-document (not a separate collection)
+<li>OrderDocument.java — Concrete MongoDB Document
+</ul>
+<pre lang="java">
+package com.example.shop.document;
+<br/>
+public enum OrderStatus {
+    PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED
+}
+/**
+ * Embedded object stored inside OrderDocument as a nested BSON field.
+ * NOT a separate MongoDB collection — no @Document annotation.
+ *
+ * @Data = @Getter + @Setter + @ToString + @EqualsAndHashCode + @RequiredArgsConstructor
+ */
+@Data @NoArgsConstructor @AllArgsConstructor @Builder
+public class OrderItem {
+    private String sku;
+    private String productName;
+    private int quantity;
+    private double unitPrice;
+<br/>
+    // Derived field — not stored in DB, computed on read
+    public double getTotalPrice() {
+        return quantity * unitPrice;
+    }
+}
+<br/>
+/**
+ * Maps to the "orders" collection in MongoDB.
+ *
+ * @org.springframework.data.mongodb.core.mapping.Document(collection = "orders")
+ *   Equivalent of @Entity + @Table in JPA.
+ *   Specifies the MongoDB collection name explicitly.
+ *
+ * @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"createdAt","updatedAt"})
+ *   Excludes audit fields from JSON REST responses.
+ *
+ * @Indexed — Creates a MongoDB index on the annotated field for faster queries.
+ */
+@Data @NoArgsConstructor @AllArgsConstructor @Builder
+@org.springframework.data.mongodb.core.mapping.Document(collection = "orders")
+@JsonIgnoreProperties({ "createdAt", "updatedAt" })
+public class OrderDocument extends BaseDocument {
+    private static final long serialVersionUID = 2L;
+<br/>
+    @org.springframework.data.mongodb.core.index.Indexed  // MongoDB index — speeds up queries by customerId
+    private String customerId;
+    private String customerName;
+    private List&lt;OrderItem&gt; items; // Embedded list of sub-documents (no separate collection)
+    private OrderStatus status;
+    private double totalAmount;
+    private String deliveryAddress;
+    private String remarks;
+}
+</pre></td>
+</tr>
+<tr>
+<td>
+<ul>
+<li>BaseRepository.java — Abstract JPA base repository
+<li>ProductRepository.java — Concrete JPA Repository
+</ul>
+<pre lang="java">
+package com.example.shop.repository;
+<br/>
+import com.example.shop.entity.BaseEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
+<br/>
+/**
+ * @NoRepositoryBean — Spring will NOT instantiate this interface as a bean.
+ *                     Only concrete child interfaces get Spring-managed beans.
+ *
+ * Generic bound <E extends BaseEntity> ensures only proper entities extend this.
+ */
+@org.springframework.data.repository.NoRepositoryBean
+public interface BaseRepository&lt;E extends BaseEntity&gt;
+        extends JpaRepository&lt;E, Long&gt; {
+    // Shared custom query methods go here (e.g. findAllByActiveStatus)
+}
+<br/>
+import com.example.shop.entity.ProductEntity;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+<br/>
+/**
+ * Spring creates a bean for this interface (it is concrete, not @NoRepositoryBean).
+ * All CRUD + paging + sorting methods are inherited automatically.
+ */
+@Repository
+public interface ProductRepository extends BaseRepository&lt;ProductEntity&gt; {
+<br/>
+    // Derived query — Spring generates: WHERE category = ? AND active_status = ?
+    List&lt;ProductEntity&gt; findByCategoryAndActiveStatus(
+            @Param("category") String category,
+            @Param("activeStatus") boolean activeStatus);
+<br/>
+    // Derived query — Spring generates: WHERE sku = ?
+    Optional&lt;ProductEntity&gt; findBySku(@Param("sku") String sku);
+<br/>
+    // Derived count — Spring generates: SELECT COUNT(*) WHERE category = ?
+    long countByCategory(@Param("category") String category);
+<br/>
+    // Derived exists — Spring generates: SELECT CASE WHEN COUNT(*) &gt; 0 WHERE sku = ?
+    boolean existsBySku(@Param("sku") String sku);
+}
+</pre>
+</td>
+<td>
+<ul>
+<li> BaseDocumentRepository.java — Abstract MongoDB base repository
+<li> OrderRepository.java — Concrete MongoDB Repository
+</ul>
+<pre lang="java">
+package com.example.shop.repository;
+<br/>
+import com.example.shop.document.BaseDocument;
+import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.repository.NoRepositoryBean;
+<br/>
+/**
+ * @NoRepositoryBean — Spring will NOT create a bean for this interface.
+ *
+ * ID is String because MongoDB ObjectId is serialized as a 24-char hex String.
+ */
+@NoRepositoryBean
+public interface BaseDocumentRepository&lt;D extends BaseDocument&gt;
+        extends MongoRepository&lt;D, String&gt; {
+    // Shared Mongo query methods can go here
+}
+<br/>
+import com.example.shop.document.OrderDocument;
+import com.example.shop.document.OrderStatus;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+<br/>
+@Repository
+public interface OrderRepository extends BaseDocumentRepository&lt;OrderDocument&gt; {
+<br/>
+    // Derived query — WHERE customerId = ?
+    List&lt;OrderDocument&gt; findByCustomerId(@Param("customerId") String customerId);
+<br/>
+    // Derived query — WHERE customerId = ? AND status = ?
+    List&lt;OrderDocument&gt; findByCustomerIdAndStatus(
+            @Param("customerId") String customerId,
+            @Param("status") OrderStatus status);
+<br/>
+    // Derived count — SELECT COUNT(*) WHERE status = ?
+    long countByStatus(@Param("status") OrderStatus status);
+<br/>
+    // Derived exists — WHERE customerId = ?
+    boolean existsByCustomerId(@Param("customerId") String customerId);
+}
+</pre></td>
+</tr>
+<tr>
+🚀 Main Application
+<td colspan="2"><pre lang="java">
+package com.example.shop;
+<br/>
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
+import org.springframework.data.mongodb.config.EnableMongoAuditing;
+<br/>
+@SpringBootApplication
+@EnableJpaAuditing       // Activates @CreatedDate / @LastModifiedDate for JPA entities
+@EnableMongoAuditing     // Activates @CreatedDate / @LastModifiedDate for Mongo documents
+public class ShopApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(ShopApplication.class, args);
+    }
+}
+</pre></td>
+</tr>
+</table>
 
