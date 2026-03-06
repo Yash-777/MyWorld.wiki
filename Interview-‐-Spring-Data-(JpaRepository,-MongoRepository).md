@@ -1,4 +1,206 @@
-> 📘 Spring Data Repository Interface
+> Download and install Rancher Desktop : [https://rancherdesktop.io/](https://rancherdesktop.io/)
+
+After installation, verify Docker: <sup>[Portable console emulator for Windows](https://cmder.app/) [**`λ`cmder**](https://github.com/cmderdev/cmder)</sup>
+```
+λ docker --version
+Docker version 29.1.4-rd, build 3c6914c
+```
+
+<details><summary>🐳 MSSQL Setup using Docker (Rancher Desktop)</summary>
+<hr/>
+
+🚀 **Step 1** — Run Microsoft SQL Server Container
+```shell
+docker run -e "ACCEPT_EULA=Y" ^
+-e "MSSQL_SA_PASSWORD=Strong@123" ^
+-p 1433:1433 ^
+--name mssql ^
+-d mcr.microsoft.com/mssql/server:2019-latest
+```
+ → **If image is not present locally:**
+```
+λ docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Strong@123" -p 1433:1433 --name mssql -d mcr.microsoft.com/mssql/server:2019-latest
+
+Unable to find image 'mcr.microsoft.com/mssql/server:2019-latest' locally
+2019-latest: Pulling from mssql/server
+8e76b0919436: Pull complete
+e012aedd45a6: Pull complete
+306fbe3b6736: Pull complete
+Digest: sha256:e7ef04aca478b8aa8dd6380297bdae4969c9ae03cf39de3af94bb6ce3273ca53
+Status: Downloaded newer image for mcr.microsoft.com/mssql/server:2019-latest
+acc164ea3b4205b6ff5988f0276756ff7d216ca2be9e05fdb6008bae93331fe0
+```
+ → ⚠ Container Name Already Exists Error
+
+If you see: Conflict. The container name `"/mssql"` is already in use. It means **container already exists**.
+```
+docker: Error response from daemon: Conflict. 
+ The container name "/mssql" is already in use by container "acc164ea3b4205b6f...".
+ You have to remove (or rename) that container to be able to reuse that name.
+
+Run 'docker run --help' for more information
+```
+
+---
+
+🔎 **Step 2** — Check SQL Server Container Name, Verify Container is Running. **(RUN: docker ps)**
+
+Example output:
+```
+λ docker ps
+CONTAINER ID   IMAGE                                        PORTS                      NAMES
+71912fdfc7a0   mcr.microsoft.com/mssql/server:2019-latest   0.0.0.0:1433->1433/tcp    mssql
+```
+✅ Confirm port mapping: `1433 -> 1433 (TCP)`
+
+---
+
+🧪 **Step 3** — Test SQL Server Connection
+
+Run SQL command using **mssql-tools container**:
+```
+docker run -it --rm mcr.microsoft.com/mssql-tools \
+/opt/mssql-tools/bin/sqlcmd \
+-S host.docker.internal,1433 \
+-U sa \
+-P "Strong@123" \
+-Q "SELECT 1"
+```
+Expected Output:
+```
+λ docker run -it --rm mcr.microsoft.com/mssql-tools /opt/mssql-tools/bin/sqlcmd -S host.docker.internal,1433 -U sa -P "Strong@123" -Q "SELECT 1"
+
+-----------
+          1
+
+(1 rows affected)
+```
+
+---
+
+🗄 **Step 4** — Create Database (One-Line Command)
+```
+docker run -it --rm mcr.microsoft.com/mssql-tools \
+/opt/mssql-tools/bin/sqlcmd \
+-S host.docker.internal,1433 \
+-U sa \
+-P "Strong@123" \
+-Q "CREATE DATABASE finance"
+
+----> 🚀 One-Line Shortcut (Without Entering Shell) (Using mssql-tools Container)
+C:\Users\ymerugu>docker run -it --rm mcr.microsoft.com/mssql-tools /opt/mssql-tools/bin/sqlcmd -S host.docker.internal,1433 -U sa -P "Strong@123" -Q "CREATE DATABASE finance"
+---> ✅ Verify Database Exists
+C:\Users\ymerugu>docker run -it --rm mcr.microsoft.com/mssql-tools /opt/mssql-tools/bin/sqlcmd -S host.docker.internal,1433 -U sa -P "Strong@123" -Q "SELECT name FROM sys.databases"
+name                                                                                                                    
+--------------------------------------------------------------------------------------------------------------------------------
+master                                                                                                                  
+tempdb                                                                                                                  
+model                                                                                                                   
+msdb                                                                                                                    
+finance                                                                                                                 
+
+(5 rows affected)
+```
+
+---
+
+🛑 **Step 5** — Stop and Remove Container
+
+```
+C:\Users\ymerugu>docker.exe stop mssql
+mssql
+
+C:\Users\ymerugu>docker.exe rm mssql
+mssql
+```
+
+----
+
+🧰 **Step 6** — Install MSSQL GUI Client (SSMS): Download SQL Server Management Studio (SSMS)
+
+Installer: `https://aka.ms/ssms/22/release/vs_SSMS.exe`<br/>
+Documentation: `https://learn.microsoft.com/en-us/ssms/install/install`
+
+**SSMS Connection Settings**
+
+```
+Connection String
+Data Source=localhost,1433;
+Persist Security Info=True;
+User ID=sa;
+Password=Strong@123;
+Pooling=False;
+MultipleActiveResultSets=False;
+Encrypt=false;
+TrustServerCertificate=False;
+Application Name="SQL Server Management Studio";
+Command Timeout=0
+```
+
+⚠ Important: **`Encrypt=false`** Required for local Docker SQL Server.
+
+----
+
+</details>
+
+<details><summary>🍃 MongoDB Setup using Docker (Rancher Desktop)</summary>
+<hr/>
+
+🚀 Step 1 — Run MongoDB Container
+
+```
+docker run -d --name mongodb -p 27017:27017 mongo:latest
+```
+If image is not available locally:
+```
+Unable to find image 'mongo:latest' locally
+Pulling from library/mongo
+Status: Downloaded newer image for mongo:latest
+```
+Container will start automatically after download.
+
+----
+
+🔎 Step 2 — Verify MongoDB Container **`docker ps`**
+
+Example output: ✅ MongoDB default port: **`TCP 27017`**
+```
+CONTAINER ID   IMAGE          PORTS                        NAMES
+77ca86c14ee8   mongo:latest   0.0.0.0:27017->27017/tcp    mongodb
+```
+
+---
+
+🧰 Step 3 — Install MongoDB GUI Client
+
+**MongoDB Compass (Official GUI Tool)** for MongoDB data exploration and management.
+
+Download
+
+Product Page: `https://www.mongodb.com/products/tools/compass`<br/>
+Direct Download: `https://downloads.mongodb.com/compass/mongodb-compass-1.49.2-win32-x64.exe`
+
+---
+
+🔌 Step 4 — Connect MongoDB using Compass
+
+Open MongoDB Compass → New Connection
+
+Connection String
+```
+mongodb://localhost:27017
+```
+Click: **Connect**
+
+----
+
+</details>
+
+---
+---
+
+
+#### 📘 **Spring Data Repository Interface**
 
 Repository Hierarchy
 ```
