@@ -2,6 +2,9 @@
 /** Number of CPUS, to place bounds on some sizings */
 static final int NCPU = Runtime.getRuntime().availableProcessors();
 ```
+
+ * [Object Oriented Programming Concepts](https://www.youtube.com/watch?v=5SWKbS87p98)
+
 ----
 
 **ClassNotFoundException** and **NoClassDefFoundError** `both indicate a missing class at runtime`, but they occur in different scenarios and have different root causes and handling requirements. 
@@ -1432,29 +1435,40 @@ Performance | Slow under contention | High throughput
 > **ConcurrentHashMap does not allow null keys or values** to avoid ambiguity during concurrent access because **`get() returning null`** cannot distinguish between **"key not present"** and **"value is null"**.
 
 **Main Reason: Avoid Ambiguity During Concurrent Access**
-```java
-ConcurrentHashMap  → No null (to avoid ambiguity)
-map.get("A") → null  // returns null
-
-Cannot determine:
-1. Key does not exist
-2. key exists but value is null (or) Key was removed by another thread
-```
 
 <table>
   <tr>
     <th><code>HashMap (single-threaded)</code></th>
-    <th><code>ConcurrentHashMap (multi-threaded)</code></th>
+    <th><code>ConcurrentHashMap (multi-threaded)</code><br/>→ No null (to avoid ambiguity)</th>
   </tr>
 <tr>
 <td><pre lang="java">
-if (map.containsKey("key")) // safe check
+// null key maps to bucket[0]
+map.put(null, "hello"); // ✅ works
+map.put("k",  null);    // ✅ works
+<br/>
+// Safe in single thread:
+if (map.containsKey("k")) {
+  V v = map.get("k"); // safe
+  // you control timing
+}
 </pre></td>
 <td><pre lang="java">
-if (map.containsKey("key")) {   // Thread A checks → true
-    // --- Thread B removes key here! ---
-    map.get("key");              // Thread A gets → null 💥
+map.put(null, "val"); // ❌ NullPointerException
+map.put("k",  null); // ❌ NullPointerException
+<br/>
+// WHY? Race between check + get:
+if (map.containsKey("k")) { // Thread A checks → true
+  // Thread B removes "k" HERE!
+  V v = map.get("k"); // Thread A gets → null 💥
+<br/>
+Cannot determine null because:
+1. key was removed?     → null
+2. key exists but value was null?      → null
+   IMPOSSIBLE to distinguish safely!
 }
+// containsKey + get is NOT atomic
+// Another thread can act in between
 </pre></td>
 </tr>
 </table>
