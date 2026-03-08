@@ -698,7 +698,7 @@ Avoid →  public static void main(String... args)  ⚠️
 
 ----
 
-<details><summary><b><code>Interface Methods — Java8 👉 (static, default), java9 👉 (private)</code></b></summary>
+<details><summary><b><code>Interface Methods — Java8 👉 (static, default), java9 👉 (private)</code></b><br/><ul><li>OpenJDK source, Java's own interfaces like List, Collection, Comparator, SequencedCollection use only default and static — NOT private.</ul></summary>
 
 <table>
   <tr>
@@ -966,7 +966,162 @@ public interface Logger {
 
 ----
 
-> Comparable and Comparator interfaces to [sort collections](https://stackoverflow.com/a/31244596/5081877) [myWiki](https://github.com/Yash-777/LearnJava/wiki/Interview-Concepts)
+<details>
+  <summary>Comparable <code>java.lang.Comparable: int compareTo(Object o1)</code> vs Comparator <code>java.util.Comparator: int compare(Object o1, Object o2)</code> to <a href="https://stackoverflow.com/a/31244596/5081877">sort collections</a></summary>
+<hr/>
+
+Feature                | Comparable                    | Comparator
+:-- | :-- | :--
+Package                | java.lang                     | java.util
+Method                 | compareTo(T o)                | compare(T o1, T o2)
+Sorting logic location | Inside the class              | Outside the class
+Sorting type           | Natural/default ordering      | Custom ordering
+Number of sort options | Only ONE                      | Multiple
+Modification required  | Must modify the class         | No class modification
+Lambda support         | No                            | Yes (Java 8+)
+Example fields         | sort by id                    | sort by id/name/age
+
+<table>
+  <tr>
+    <th><a href="https://docs.oracle.com/javase/7/docs/api/java/lang/Comparable.html">Comparable</a><br/> → natural sorting (inside class)</th>
+    <th><a href="https://docs.oracle.com/javase/7/docs/api/java/util/Comparator.html">Comparator</a><br/> → custom sorting (outside class, multiple ways)</th>
+  </tr>
+
+<tr>
+<td>
+<pre lang="java">
+/*
+ * Comparable Interface (java.lang.Comparable)
+ *
+ * Method:
+ *   int compareTo(T o)
+ *
+ * Key Points:
+ * - The object compares itself with another object.
+ * - The class must implement Comparable to define natural ordering.
+ * - Allows only ONE sorting sequence.
+ * - Sorting logic is written inside the class.
+ * - Used for natural ordering (default sorting).
+ *
+ * Common classes that already implement Comparable:
+ *   String, Integer, Double, Date, Calendar, etc.
+ */
+</pre>
+</td>
+
+<td>
+<pre lang="java">
+/*
+ * Comparator Interface (java.util.Comparator)
+ *
+ * Method:
+ *   int compare(T o1, T o2)
+ *
+ * Key Points:
+ * - Compares TWO different objects externally.
+ * - Sorting logic is written in a separate class or lambda.
+ * - Allows MULTIPLE sorting sequences.
+ * - Useful for customized sorting without modifying the class.
+ */
+</pre>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<pre lang="java">
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class Employee implements Comparable<Employee> {
+
+    private int id;
+    private String name;
+    private int age;
+    private long salary;
+
+    // Only ONE natural sorting sequence inside the class. Here we sort by id
+    @Override
+    public int compareTo(Employee e) {
+        if (this.id > e.id) {
+            return 1;
+        } else if (this.id < e.id) {
+            return -1;
+        } else {
+            return Character.toString(this.name.charAt(0))
+                    .compareToIgnoreCase(Character.toString(e.name.charAt(0)));
+        }
+    }
+
+    // Multiple sorting sequences using Comparator
+
+    // Sort by Name
+    public static Comparator<Employee> nameComparator = new Comparator<Employee>() {
+        @Override
+        public int compare(Employee e1, Employee e2) {
+            return e1.getName().compareTo(e2.getName());
+        }
+    };
+
+    // Sort by ID
+    public static Comparator<Employee> idComparator = new Comparator<Employee>() {
+        @Override
+        public int compare(Employee e1, Employee e2) {
+            return Integer.compare(e1.getId(), e2.getId());
+        }
+    };
+
+    public static void main(String[] args) {
+        Employee e1 = new Employee(5, "Yash", 22, 1000);
+        Employee e2 = new Employee(8, "Tharun", 24, 25000);
+        Employee e3 = new Employee(3, "Arun", 21, 15000);
+
+        List<Employee> list = new ArrayList<>();
+        list.add(e1);
+        list.add(e2);
+        list.add(e3);
+
+        // Natural sorting using Comparable
+        Collections.sort(list);
+        System.out.println("Sort by Comparable (id): " + list);
+
+        // Sorting by name using Comparator
+        Collections.sort(list, Employee.nameComparator);
+        System.out.println("Sort by Name Comparator: " + list);
+
+        // Sorting by id using Comparator
+        Collections.sort(list, Employee.idComparator);
+        System.out.println("Sort by ID Comparator: " + list);
+    }
+}
+</pre>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+Java 8 Lambda Example (Comparator) Example: <sup><a href="https://stackoverflow.com/a/46075163/5081877">My stackoverflow post</a></sup>
+<pre lang="java">
+List<Integer> list1 = Arrays.asList(5, 2, 3, 4, 1);
+Collections.sort(list1); // Ascending order (natural sort)
+System.out.println("Ascending Order: "+ list1 ); // [1, 2, 3, 4, 5]
+<br/>
+List<Integer> list2 = Arrays.asList(5, 2, 3, 4, 1);
+// Descending order using lambda Comparator
+Collections.sort(list2, (a, b) -> b - a);
+System.out.println("Descending Order:"+ list2 ); // [5, 4, 3, 2, 1]
+<br/>
+public static Comparator<Employee> nameComparator =
+        (e1, e2) -> e1.getName().compareTo(e2.getName());
+public static Comparator<Employee> idComparator =
+        (e1, e2) -> Integer.compare(e1.getId(), e2.getId());
+</pre>
+<code>java.util.Collections</code> is a utility class consists exclusively of static methods that operate on or return collections.
+</td>
+</tr>
+
+</table>
+
+
+</details>
 
 ----
 
@@ -1424,6 +1579,224 @@ Even more granular than segments
 </pre></td>
 </tr>
 </table>
+
+<details><summary>Java 8 ConcurrentHashMap - Node Level Lock Explanation with Example</summary>
+<hr/>
+<table>
+  <tr>
+    <th><code>ConcurrentMap - MultiThread</code></th>
+    <th>Output</th>
+  </tr>
+<tr>
+<td><pre lang="java">
+public class ConcurrentMapThreadDemo {
+    @AllArgsConstructor
+    static class Data {
+        int value;
+        @Override
+        public String toString() {
+            return "Data{value=" + value +
+                    ", identityHash=" + System.identityHashCode(this) + "}";
+        }
+    }
+
+    static ConcurrentHashMap<String, Data> map = new ConcurrentHashMap<>();
+
+    // approximate bucket index (like internal spread)
+    static int bucketIndex(String key, int tableSize) {
+        int h = key.hashCode();
+        h ^= (h >>> 16);   // spread hash
+        return (tableSize - 1) & h;
+    }
+    static void putKey(String key, int value) {
+        Data data = new Data(value);
+        if ( map.containsKey(key) ) {
+            System.err.println(Thread.currentThread().getName() +
+                    " GET key=" + key + " val=" + map.get(key)
+            );
+        }
+        map.put(key, data);
+
+        int bucket = bucketIndex(key, 16); // default table approx
+        System.out.println(
+                Thread.currentThread().getName() +
+                " PUT key=" + key + " val=" + value +
+                " hash=" + key.hashCode() + " bucket=" + bucket +
+                " identityHash=" + System.identityHashCode(data)
+        );
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.out.println("Initial inserting 4 keys\n");
+        for (int i = 1; i <= 4; i++) {
+            putKey("T1_Key_" + i, i);
+        }
+
+        Thread t1 = new Thread(() -> {
+            for (int i = 1; i <= 6; i++) {
+                //Thread.sleep(3500);
+                putKey("T1_Key_" + i, (i * 10));
+            }
+        }, "Thread-1");
+
+        Thread t2 = new Thread(() -> {
+            //for (int i = 6; i >= 1; i--) {
+            for (int i = 1; i <= 6; i++) {
+                putKey("T1_Key_" + i, (i * 100));
+            }
+        }, "Thread-2");
+
+        t1.start();    t2.start();
+        t1.join();     t2.join();
+
+        System.out.println("\nFinal Map Size = " + map.size());
+    }
+}
+</pre></td>
+<td><pre lang="java">
+Initial inserting 4 keys
+
+main PUT key=T1_Key_1 val=1 hash=-597618225 bucket=14 identityHash=1288141870
+main PUT key=T1_Key_2 val=2 hash=-597618224 bucket=1 identityHash=2054881392
+main PUT key=T1_Key_3 val=3 hash=-597618223 bucket=0 identityHash=966808741
+main PUT key=T1_Key_4 val=4 hash=-597618222 bucket=3 identityHash=1908153060
+Thread-1 GET key=T1_Key_1 val=Data{value=1, identityHash=1288141870}
+Thread-2 GET key=T1_Key_1 val=Data{value=1, identityHash=1288141870}
+Thread-1 PUT key=T1_Key_1 val=10 hash=-597618225 bucket=14 identityHash=1032642556
+Thread-2 PUT key=T1_Key_1 val=100 hash=-597618225 bucket=14 identityHash=1195851372
+Thread-1 GET key=T1_Key_2 val=Data{value=2, identityHash=2054881392}
+Thread-1 PUT key=T1_Key_2 val=20 hash=-597618224 bucket=1 identityHash=860567101
+Thread-2 GET key=T1_Key_2 val=Data{value=20, identityHash=860567101}
+Thread-1 GET key=T1_Key_3 val=Data{value=3, identityHash=966808741}
+Thread-2 PUT key=T1_Key_2 val=200 hash=-597618224 bucket=1 identityHash=1233176820
+Thread-1 PUT key=T1_Key_3 val=30 hash=-597618223 bucket=0 identityHash=930395276
+Thread-2 GET key=T1_Key_3 val=Data{value=30, identityHash=930395276}
+Thread-1 GET key=T1_Key_4 val=Data{value=4, identityHash=1908153060}
+Thread-2 PUT key=T1_Key_3 val=300 hash=-597618223 bucket=0 identityHash=1304384796
+Thread-2 GET key=T1_Key_4 val=Data{value=40, identityHash=1920351238}
+Thread-1 PUT key=T1_Key_4 val=40 hash=-597618222 bucket=3 identityHash=1920351238
+Thread-2 PUT key=T1_Key_4 val=400 hash=-597618222 bucket=3 identityHash=146653903
+Thread-2 GET key=T1_Key_5 val=Data{value=50, identityHash=702447243}
+Thread-1 PUT key=T1_Key_5 val=50 hash=-597618221 bucket=2 identityHash=702447243
+Thread-2 PUT key=T1_Key_5 val=500 hash=-597618221 bucket=2 identityHash=1987525098
+Thread-1 PUT key=T1_Key_6 val=60 hash=-597618220 bucket=5 identityHash=1129205587
+Thread-2 GET key=T1_Key_6 val=Data{value=60, identityHash=1129205587}
+Thread-2 PUT key=T1_Key_6 val=600 hash=-597618220 bucket=5 identityHash=964659384
+
+Final Map Size = 6
+</pre>
+<details>,source>Java8 Source Code</summary>
+<pre lang="java">
+public V put(K key, V value) {
+    return putVal(key, value, false);
+}
+public V putIfAbsent(K key, V value) {
+    return putVal(key, value, true);
+}
+/** Implementation for put and putIfAbsent */
+final V putVal(K key, V value, boolean onlyIfAbsent) {
+    if (key == null || value == null) throw new NullPointerException();
+    int hash = spread(key.hashCode());
+    int binCount = 0;
+    for (Node<K,V>[] tab = table;;) {
+        Node<K,V> f; int n, i, fh; K fk; V fv;
+        if (tab == null || (n = tab.length) == 0)
+            tab = initTable();
+        else if ((f = tabAt(tab, i = (n - 1) & hash)) == null) {
+            if (casTabAt(tab, i, null, new Node<K,V>(hash, key, value)))
+                break;                   // no lock when adding to empty bin
+        }
+        else if ((fh = f.hash) == MOVED)
+            tab = helpTransfer(tab, f);
+        else if (onlyIfAbsent // check first node without acquiring lock
+                 && fh == hash
+                 && ((fk = f.key) == key || (fk != null && key.equals(fk)))
+                 && (fv = f.val) != null)
+            return fv;
+        else {
+            V oldVal = null;
+            synchronized (f) {
+                if (tabAt(tab, i) == f) {
+                    if (fh >= 0) {
+                        binCount = 1;
+                        for (Node<K,V> e = f;; ++binCount) {
+                            K ek;
+                            if (e.hash == hash &&
+                                ((ek = e.key) == key || (ek != null && key.equals(ek)))) {
+                                oldVal = e.val;
+                                if (!onlyIfAbsent)
+                                    e.val = value;
+                                break;
+                            }
+                            Node<K,V> pred = e;
+                            if ((e = e.next) == null) {
+                                pred.next = new Node<K,V>(hash, key, value);
+                                break;
+                            }
+                        }
+                    }
+                    else if (f instanceof TreeBin) {
+                        //...
+                    }
+                    else if (f instanceof ReservationNode)
+                        throw new IllegalStateException("Recursive update");
+                }
+            }
+            if (binCount != 0) {
+                //...
+                break;
+            }
+        }
+    }
+    addCount(1L, binCount);
+    return null;
+}
+</pre>
+</details>
+</td>
+</tr>
+<tr>
+<td colspan="2">
+<p>ConcurrentHashMap operations are thread-safe individually, but containsKey() + put() is not atomic, so another thread may update the key between those calls, causing the behavior you observed.</p>
+Race condition between <code>containsKey() and put()</code>
+<pre lang="java">
+Even if you use:
+if(map.containsKey(key)) {
+    map.get(key);
+}
+map.put(key,value);
+
+another thread may insert between them:
+
+T1 containsKey(K) → false
+T2 put(K)
+T1 put(K)
+
+So T1 never sees T2's value. This is called a race condition.
+</pre>
+ConcurrentHashMap locking works like this: (node-level locking)
+<pre lang="java">
+Empty bucket → CAS insert
+Non-empty bucket → synchronized(head node)
+
+Threads can still update different buckets concurrently.
+ConcurrentHashMap
+
+table[]
+   │                    Thread behavior:
+   ├── bucket0 → Node     Thread1 → bucket2 🔒
+   ├── bucket1 → Node     Thread2 → bucket7 🔒
+   ├── bucket2 → Node     Thread3 → bucket11 🔒
+   └── bucketN        
+</pre>
+For such cases atomic methods like <code>putIfAbsent() or compute()</code> should be used.
+
+</td>
+</tr>
+</table>
+
+</details>
+
 
 | | synchronized HashMap| ConcurrentHashMap |
 -- | -- | --
