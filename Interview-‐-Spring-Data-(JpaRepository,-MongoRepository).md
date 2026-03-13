@@ -198,6 +198,84 @@ Click: **Connect**
 
 ---
 ---
+#### EAGER vs LAZY loading
+
+Relationship | Default Fetch Type | Explanation
+-- | -- | --
+@OneToOne | EAGER | Associated entity loaded immediately
+@ManyToOne | EAGER | Parent entity loaded immediately
+@OneToMany | LAZY | Child entities loaded when accessed
+@ManyToMany | LAZY | Associated collection loaded when accessed
+
+<details><summary><code>jakarta.persistence-api-2.2.3.jar<.code> - source code of Relationship's</summary>
+<hr/>
+<table>
+  <tr>
+    <th><code>javax.persistence.FetchType.EAGER</code></th>
+    <th><code>javax.persistence.FetchType.LAZY;</code></th>
+  </tr>
+<tr>
+<td><pre lang="java">
+@Target({METHOD, FIELD}) @Retention(RUNTIME)
+public @interface OneToOne {
+    /** 
+     * (Optional) Whether the association should be lazily 
+     * loaded or must be eagerly fetched. The EAGER 
+     * strategy is a requirement on the persistence provider runtime that 
+     * the associated entity must be eagerly fetched. The LAZY 
+     * strategy is a hint to the persistence provider runtime.
+     */
+    FetchType fetch() default EAGER;
+	// ...
+}
+</pre><pre lang="java">
+@Target({METHOD, FIELD}) @Retention(RUNTIME)
+public @interface ManyToOne {
+    /** 
+     * (Optional) Whether the association should be lazily 
+     * loaded or must be eagerly fetched. The EAGER
+     * strategy is a requirement on the persistence provider runtime that 
+     * the associated entity must be eagerly fetched. The LAZY 
+     * strategy is a hint to the persistence provider runtime.
+     */
+    FetchType fetch() default EAGER;
+}
+</pre></td>
+<td><pre lang="java">
+@Target({METHOD, FIELD}) @Retention(RUNTIME)
+public @interface OneToMany {
+    /** (Optional) Whether the association should be lazily loaded or
+     * must be eagerly fetched. The EAGER strategy is a requirement on
+     * the persistence provider runtime that the associated entities
+     * must be eagerly fetched.  The LAZY strategy is a hint to the
+     * persistence provider runtime.
+     */
+    FetchType fetch() default LAZY;
+	
+}
+</pre><pre lang="java">
+@Target({METHOD, FIELD}) 
+@Retention(RUNTIME)
+public @interface ManyToMany {
+    /** (Optional) Whether the association should be lazily loaded or
+     * must be eagerly fetched. The EAGER strategy is a requirement on
+     * the persistence provider runtime that the associated entities
+     * must be eagerly fetched.  The LAZY strategy is a hint to the
+     * persistence provider runtime.
+     */
+    FetchType fetch() default LAZY;
+}
+</pre></td>
+</tr>
+</table>
+
+---
+
+</details>
+
+⭐ Golden Rule 
+ * Lazy loading works only within an active transactional persistence context.
+ * **`❌ LazyInitializationException`** happens when a LAZY field is accessed outside an active Persistence Context (Hibernate Session / Transaction).
 
 
 #### 📘 **Spring Data Repository Interface**
