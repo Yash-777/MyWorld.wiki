@@ -226,6 +226,43 @@ You do not need to perform all the steps — only the steps required to create a
 ----
 
 
+> The instanceof pattern matching feature in Java was introduced to simplify type checking and casting. Instead of checking the type and then casting separately, you can do both in a single expression.
+
+<table>
+  <tr>
+    <th>Before (traditional) <code>instanceof</code><br/>Java required two steps: check + cast.</th>
+    <th>After <code>(Pattern Matching) for instanceof</code></th>
+  </tr>
+<tr>
+<td>
+<pre lang="java">
+ ① Check type : if (obj instanceof String)
+ ② Cast manually : String s = (String) obj;
+ ③ Use variable : System.out.println(s.length());
+<br/>
+if (obj instanceof String) {
+    String str = (String) obj;
+    System.out.println(str.length());
+}
+</pre></td>
+<td><pre lang="java">
+ ① Check + bind in one if (obj instanceof String s) : Safer casting
+ ② Use variable directly s is already in scope
+ ③ (no manual cast needed : Avoids ClassCastException)
+<br/>
+// Introduced as a preview in Java 14 & 15 and officially released in Java 16.
+if (obj instanceof String str) {
+    System.out.println(str.length());
+}
+// With newer Java versions (Java 17+), pattern matching works better with logical operators.
+if (obj instanceof String s && s.length() > 5) {
+    System.out.println(s); // safe — both checks passed
+}
+</pre></td>
+</tr>
+
+</table>
+
 ----
 
 
