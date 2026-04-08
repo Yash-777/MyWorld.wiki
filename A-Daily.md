@@ -1,724 +1,477 @@
-import javax.net.ssl.*;
-import java.io.*;
-import java.net.*;
+
+
+```
+package com.github.yash777.apirequestlogging.resttemplate;
+
+import com.github.yash777.apirequestlogging.collector.RequestLogCollector;
+import com.github.yash777.apirequestlogging.properties.ApiRequestLoggingProperties;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpRequest;
+import org.springframework.http.client.ClientHttpRequestExecution;
+import org.springframework.http.client.ClientHttpRequestInterceptor;
+import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.util.StreamUtils;
+
+import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
-import java.security.*;
-import java.security.cert.*;
-import java.security.cert.Certificate;
-import java.util.*;
-import java.util.Base64;
+import java.util.List;
 
 /**
 
-- SslFetchTest — Standalone Java 8 program
+- <h2>RestTemplateLoggingInterceptor</h2>
 - 
-- Reproduces and fixes the PKIX error when fetching from:
-- - https://azuredownloads-g3ahgwb5b8bkbxhd.b01.azurefd.net (Eclipse Copilot plugin)
-- - https://marketplace.eclipse.org/content/github-copilot
-- - https://docs.github.com/en/copilot
+- <p>{@link ClientHttpRequestInterceptor} that automatically logs every outgoing
+- {@link org.springframework.web.client.RestTemplate} request and response into
+- {@link RequestLogCollector}, producing a timestamped log section for each call.</p>
 - 
-- Run WITHOUT any special JVM flags or keytool steps.
+- <h3>Auto-registration</h3>
+- <p>When {@code api.request.logging.rest-template.auto-capture-enabled=true},
+- {@link RestTemplateLoggingBeanPostProcessor} injects this interceptor into every
+- Spring-managed {@code RestTemplate} bean at startup.  No manual configuration
+- is needed in the calling code.</p>
 - 
-- Compile:  javac SslFetchTest.java
-- Run:      java SslFetchTest
+- <h3>Sample log output</h3>
+- <pre>
+- ── https://payment-service/charge [14:32:05.042]
+- request:   {“orderId”:“ORD-1”,“amount”:500.0}
+- response:  {“txnId”:“TXN-99”,“status”:“SUCCESS”}
+- </pre>
 - 
-- What it does:
-- 1. Loads JVM cacerts as base truststore (preserves all built-in CAs)
-- 1. For each target URL, opens a trust-all socket to capture the live cert chain
-- 1. Imports every cert into the in-memory truststore (NEW / SKIP / UPDATE)
-- 1. Installs the patched truststore as the JVM-wide SSLContext default
-- 1. Fetches each URL using HttpsURLConnection and prints status + first 500 chars
-- 1. Exports .cer files to exportedcerts/ for inspection
-   */
-   public class SslFetchTest {
-
-```
-// ── Target URLs ──────────────────────────────────────────────────────────
-private static final String[] TARGET_URLS = {
-    "https://azuredownloads-g3ahgwb5b8bkbxhd.b01.azurefd.net/github-copilot/content.xml",
-    "https://marketplace.eclipse.org/content/github-copilot",
-    "https://docs.github.com/en/copilot/how-tos/get-code-suggestions/get-ide-code-suggestions"
-};
-
-private static final String EXPORT_DIR      = "exportedcerts";
-private static final int    CONNECT_TIMEOUT  = 15_000; // ms
-private static final int    READ_TIMEOUT     = 15_000; // ms
-
-// ─────────────────────────────────────────────────────────────────────────
-
-public static void main(String[] args) throws Exception {
-    printBanner();
-
-    // Step 1 — create export directory
-    new File(EXPORT_DIR).mkdirs();
-
-    // Step 2 — load JVM cacerts as the starting truststore
-    KeyStore trustStore = loadJvmCacerts();
-
-    // Step 3 — for every target URL, fetch and import its cert chain
-    boolean anyModified = false;
-    for (String url : TARGET_URLS) {
-        String host = extractHost(url);
-        int    port = 443;
-        System.out.println("\n── Processing: " + host + ":" + port);
-        List<X509Certificate> chain = fetchCertChain(host, port);
-        if (chain.isEmpty()) {
-            System.out.println("   [WARN]  No certs fetched — host unreachable or refused");
-        } else {
-            boolean modified = syncToTrustStore(trustStore, host, chain);
-            if (modified) anyModified = true;
-        }
-    }
-
-    // Step 4 — install patched truststore as JVM-wide default
-    if (anyModified) {
-        installAsJvmDefault(trustStore);
-        persistJks(trustStore);
-    } else {
-        System.out.println("\n[INFO] All certs already up-to-date — re-installing anyway to be safe");
-        installAsJvmDefault(trustStore);
-    }
-
-    // Step 5 — now actually fetch each URL with the patched truststore
-    System.out.println("\n" + repeat("═", 60));
-    System.out.println("  FETCHING URLS");
-    System.out.println(repeat("═", 60));
-
-    for (String url : TARGET_URLS) {
-        fetchAndPrint(url);
-    }
-
-    System.out.println("\n[INFO] Done. Exported certs: " + new File(EXPORT_DIR).getAbsolutePath());
-    System.out.println("[INFO] Inspect JKS: keytool -list -keystore "
-            + EXPORT_DIR + "/combined-truststore.jks -storepass changeit");
-}
-
-// =========================================================================
-//  Step A — Load JVM cacerts
-// =========================================================================
-
-/**
- * Loads $JAVA_HOME/lib/security/cacerts (Java 11+) or
- * $JAVA_HOME/jre/lib/security/cacerts (Java 8) as the base KeyStore.
- * Password is always "changeit".
- */
-private static KeyStore loadJvmCacerts() throws Exception {
-    String javaHome = System.getProperty("java.home");
-    File cacerts = new File(javaHome, "lib/security/cacerts");
-    if (!cacerts.exists()) {
-        cacerts = new File(javaHome, "jre/lib/security/cacerts");
-    }
-    if (!cacerts.exists()) {
-        throw new FileNotFoundException("Cannot find cacerts at: " + javaHome);
-    }
-    KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
-    try (FileInputStream fis = new FileInputStream(cacerts)) {
-        ks.load(fis, "changeit".toCharArray());
-    }
-    System.out.println("[INFO] Loaded JVM cacerts: " + cacerts.getAbsolutePath()
-            + " (" + ks.size() + " entries)");
-    return ks;
-}
-
-// =========================================================================
-//  Step B — Capture cert chain via trust-all socket
-// =========================================================================
-
-/**
- * Opens a temporary TLS socket using a no-validation TrustManager so we can
- * capture the certificate chain regardless of whether it's currently trusted.
- * The socket is closed immediately after the handshake — only the chain is kept.
- *
- * SECURITY NOTE: This trust-all approach is used ONLY here during bootstrap
- * to read the chain. Once imported, all real connections use proper validation.
- */
-private static List<X509Certificate> fetchCertChain(String host, int port) {
-    List<X509Certificate> chain = new ArrayList<X509Certificate>();
-    try {
-        // Capture array — lambdas not available in Java 8, use array trick
-        final X509Certificate[][] captured = new X509Certificate[1][];
-
-        SSLContext trustAll = SSLContext.getInstance("TLS");
-        trustAll.init(null, new TrustManager[]{new X509TrustManager() {
-            public void checkClientTrusted(X509Certificate[] c, String a) {}
-            public void checkServerTrusted(X509Certificate[] c, String a) { captured[0] = c; }
-            public X509Certificate[] getAcceptedIssuers() {
-                return captured[0] != null ? captured[0] : new X509Certificate[0];
-            }
-        }}, new SecureRandom());
-
-        SSLSocket socket = (SSLSocket) trustAll.getSocketFactory().createSocket(host, port);
-        try {
-            socket.setSoTimeout(CONNECT_TIMEOUT);
-            socket.startHandshake();
-            for (Certificate c : socket.getSession().getPeerCertificates()) {
-                if (c instanceof X509Certificate) chain.add((X509Certificate) c);
-            }
-        } finally {
-            try { socket.close(); } catch (Exception ignored) {}
-        }
-
-        System.out.println("   [INFO]  Fetched " + chain.size() + " cert(s) from " + host + ":" + port);
-        for (int i = 0; i < chain.size(); i++) {
-            X509Certificate c = chain.get(i);
-            System.out.println("           cert[" + i + "] Subject : " + c.getSubjectDN().getName());
-            System.out.println("                    Issuer  : " + c.getIssuerDN().getName());
-            System.out.println("                    Expires : " + c.getNotAfter());
-        }
-
-    } catch (Exception e) {
-        System.out.println("   [ERROR] Cert fetch failed: " + e.getMessage());
-    }
-    return chain;
-}
-
-// =========================================================================
-//  Step C — NEW / SKIP / UPDATE sync
-// =========================================================================
-
-private static boolean syncToTrustStore(KeyStore ks, String host,
-                                         List<X509Certificate> chain) {
-    boolean modified = false;
-    for (int i = 0; i < chain.size(); i++) {
-        X509Certificate cert     = chain.get(i);
-        String          fileName = host + "-cert-" + i + ".cer";
-        File            file     = new File(EXPORT_DIR, fileName);
-        String          alias    = host.replace(".", "-") + "-" + i;
-        try {
-            byte[] liveBytes = cert.getEncoded();
-
-            if (!file.exists()) {
-                System.out.println("   [NEW]    " + fileName);
-                writeCertFile(file, liveBytes);
-                addAlias(ks, alias, cert);
-                modified = true;
-
-            } else if (file.length() != liveBytes.length) {
-                System.out.println("   [UPDATE] " + fileName
-                        + " (disk=" + file.length() + "B live=" + liveBytes.length + "B)");
-                writeCertFile(file, liveBytes);
-                removeAlias(ks, alias);
-                addAlias(ks, alias, cert);
-                modified = true;
-
-            } else {
-                System.out.println("   [SKIP]   " + fileName + " (" + file.length() + "B — unchanged)");
-            }
-
-        } catch (Exception e) {
-            System.out.println("   [ERROR]  cert[" + i + "] " + host + ": " + e.getMessage());
-        }
-    }
-    return modified;
-}
-
-// =========================================================================
-//  Step D — Install patched truststore as JVM default
-// =========================================================================
-
-private static void installAsJvmDefault(KeyStore ts) throws Exception {
-    TrustManagerFactory tmf =
-            TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-    tmf.init(ts);
-    SSLContext ctx = SSLContext.getInstance("TLS");
-    ctx.init(null, tmf.getTrustManagers(), new SecureRandom());
-    SSLContext.setDefault(ctx);
-    HttpsURLConnection.setDefaultSSLSocketFactory(ctx.getSocketFactory());
-    // Also set HostnameVerifier to standard (not trust-all)
-    HttpsURLConnection.setDefaultHostnameVerifier(new DefaultHostnameVerifier());
-    System.out.println("\n[INFO] JVM SSLContext patched (" + ts.size() + " trust entries)");
-}
-
-// =========================================================================
-//  Step E — Fetch URL and print result
-// =========================================================================
-
-private static void fetchAndPrint(String urlStr) {
-    System.out.println("\n  URL : " + urlStr);
-    System.out.println("  " + repeat("─", 56));
-    try {
-        URL url = new URL(urlStr);
-        HttpsURLConnection conn = (HttpsURLConnection) url.openConnection();
-        conn.setConnectTimeout(CONNECT_TIMEOUT);
-        conn.setReadTimeout(READ_TIMEOUT);
-        conn.setRequestMethod("GET");
-        conn.setRequestProperty("User-Agent",
-                "Mozilla/5.0 (SslFetchTest/1.0; Java/" + System.getProperty("java.version") + ")");
-        conn.setRequestProperty("Accept", "*/*");
-
-        int status = conn.getResponseCode();
-        System.out.println("  HTTP Status : " + status + " " + conn.getResponseMessage());
-        System.out.println("  Content-Type: " + conn.getContentType());
-
-        // Read body (use error stream on non-2xx)
-        InputStream is = (status >= 200 && status < 300)
-                ? conn.getInputStream() : conn.getErrorStream();
-
-        if (is != null) {
-            BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(is, StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            int chars = 0;
-            while ((line = reader.readLine()) != null && chars < 800) {
-                sb.append(line).append("\n");
-                chars += line.length();
-            }
-            reader.close();
-            System.out.println("  Body (first 800 chars):");
-            System.out.println("  ┌" + repeat("─", 55));
-            for (String l : sb.toString().split("\n")) {
-                System.out.println("  │ " + l);
-            }
-            System.out.println("  └" + repeat("─", 55));
-        }
-
-        conn.disconnect();
-
-    } catch (SSLHandshakeException e) {
-        System.out.println("  [FAIL] SSLHandshakeException — PKIX still failing: " + e.getMessage());
-        System.out.println("         This means the ZScaler/proxy cert was not captured.");
-        System.out.println("         Check exportedcerts/ and run: keytool -list -keystore "
-                + EXPORT_DIR + "/combined-truststore.jks -storepass changeit");
-    } catch (Exception e) {
-        System.out.println("  [FAIL] " + e.getClass().getSimpleName() + ": " + e.getMessage());
-    }
-}
-
-// =========================================================================
-//  Helpers
-// =========================================================================
-
-private static String extractHost(String url) {
-    // Strip scheme and path: https://host.example.com/path → host.example.com
-    String s = url;
-    if (s.startsWith("https://")) s = s.substring(8);
-    if (s.startsWith("http://"))  s = s.substring(7);
-    int slash = s.indexOf('/');
-    if (slash != -1) s = s.substring(0, slash);
-    int colon = s.indexOf(':');
-    if (colon != -1) s = s.substring(0, colon);
-    return s.trim();
-}
-
-private static void writeCertFile(File file, byte[] encoded) throws IOException {
-    String pem = "-----BEGIN CERTIFICATE-----\n"
-            + Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(encoded)
-            + "\n-----END CERTIFICATE-----\n";
-    try (FileWriter fw = new FileWriter(file)) { fw.write(pem); }
-}
-
-private static void addAlias(KeyStore ks, String alias, X509Certificate cert)
-        throws KeyStoreException {
-    if (!ks.containsAlias(alias)) {
-        ks.setCertificateEntry(alias, cert);
-        System.out.println("           keystore ← '" + alias + "'");
-    }
-}
-
-private static void removeAlias(KeyStore ks, String alias) throws KeyStoreException {
-    if (ks.containsAlias(alias)) ks.deleteEntry(alias);
-}
-
-private static void persistJks(KeyStore ks) {
-    File jks = new File(EXPORT_DIR, "combined-truststore.jks");
-    try (FileOutputStream fos = new FileOutputStream(jks)) {
-        ks.store(fos, "changeit".toCharArray());
-        System.out.println("[INFO] JKS saved → " + jks.getAbsolutePath());
-    } catch (Exception e) {
-        System.out.println("[WARN] JKS save failed: " + e.getMessage());
-    }
-}
-
-private static String repeat(String s, int n) {
-    StringBuilder sb = new StringBuilder();
-    for (int i = 0; i < n; i++) sb.append(s);
-    return sb.toString();
-}
-
-private static void printBanner() {
-    System.out.println(repeat("═", 60));
-    System.out.println("  SslFetchTest — PKIX Auto-Trust + URL Fetch");
-    System.out.println("  Java : " + System.getProperty("java.version")
-            + "  OS: " + System.getProperty("os.name"));
-    System.out.println("  JAVA_HOME : " + System.getProperty("java.home"));
-    System.out.println(repeat("═", 60));
-    System.out.println("  Target URLs:");
-    for (String u : TARGET_URLS) System.out.println("    • " + u);
-    System.out.println(repeat("═", 60));
-}
-
-// ── Standard hostname verifier (replaces the JVM default after patching) ──
-
-/**
- * RFC 2818-compliant hostname verifier.
- * Replaces the JVM default after we call setDefaultSSLSocketFactory()
- * to avoid accidentally leaving a trust-all verifier in place.
- */
-static class DefaultHostnameVerifier implements HostnameVerifier {
-    @Override
-    public boolean verify(String hostname, SSLSession session) {
-        try {
-            // Delegate to the standard HTTPS hostname verifier
-            HttpsURLConnection.getDefaultHostnameVerifier().verify(hostname, session);
-            return true;
-        } catch (Exception e) {
-            // Fall back to javax built-in
-            try {
-                javax.net.ssl.HostnameVerifier hv =
-                        HttpsURLConnection.getDefaultHostnameVerifier();
-                return hv.verify(hostname, session);
-            } catch (Exception ex) {
-                return false;
-            }
-        }
-    }
-}
-```
-
-}
-
-
-
-
-
-package com.royalenfield.finance.util;
-
-import java.util.Set;
-
-/**
-
-- PanValidatorUtil
+- <h3>URL skip list</h3>
+- <p>Some endpoints (e.g. OAuth2 token URLs) should never be logged because
+- their request or response bodies contain credentials.  Configure the skip list
+- with one of two matching modes:</p>
 - 
-- Offline utility for validating Indian PAN (Permanent Account Number) structure
-- before making any downstream API calls (e.g., IDFC CREATELOAN).
+- <h4>Mode 1 — ends-with matching (recommended for path-only patterns)</h4>
+- <pre>
+- # application.properties
+- api.request.logging.rest-template.skip.urls=/platform/oauth/oauth2/token,/internal/health
+- api.request.logging.rest-template.skip.urls-match-endswith=true
+- </pre>
+- <p>The interceptor checks whether the full request URL <em>ends with</em> any
+- entry in the list.  This is URL-host-agnostic: the same pattern matches
+- {@code http://localhost:8080/platform/oauth/oauth2/token} and
+- {@code https://prod.example.com/platform/oauth/oauth2/token}.</p>
 - 
-- PAN Format: AAAAA9999A
-- [0-2] → 3 alphabetic chars  : Sequential series (AAA–ZZZ)
-- [3]   → 1 alphabetic char   : Entity/Holder type (P, F, C, H, A, T, B, G, J, L)
-- [4]   → 1 alphabetic char   : First letter of surname (Person) or entity name
-- [5-8] → 4 numeric digits    : Sequential number (0001–9999)
-- [9]   → 1 alphabetic char   : Alphabetic check digit
+- <h4>Mode 2 — full URL matching</h4>
+- <pre>
+- api.request.logging.rest-template.skip.urls=http://localhost:8080/platform/oauth/oauth2/token
+- api.request.logging.rest-template.skip.urls-match-full=true
+- </pre>
+- <p>The interceptor checks whether the full request URL <em>equals</em> any
+- entry in the list (case-sensitive, query-string inclusive).</p>
 - 
-- Reference:
-- https://www.razehq.com/blog/Key-Patterns-in-PAN-Aadhaar-CIN-and-GSTIN-for-robust-Due-Diligence
+- <h4>Both modes together</h4>
+- <p>Both flags can be {@code true} simultaneously — the URL is skipped if
+- <em>either</em> condition matches.</p>
+- 
+- <h3>Limitation</h3>
+- <p>Only Spring-managed {@code RestTemplate} beans are intercepted.
+- Instances created with {@code new RestTemplate()} inside a method body are
+- invisible to Spring and will not be captured automatically.</p>
+- 
+- @author Yash
+- @since 1.1.0
+- @see RestTemplateLoggingBeanPostProcessor
+- @see ApiRequestLoggingProperties.RestTemplateProperties
   */
-  public final class PanValidatorUtil {
-
-```
-// -------------------------------------------------------------------------
-// Regex
-// -------------------------------------------------------------------------
-
-/** Base structural regex — 5 letters, 4 digits, 1 letter. */
-private static final String PAN_CARD_REGEX = "^[A-Z]{5}[0-9]{4}[A-Z]{1}$";
-
-// -------------------------------------------------------------------------
-// Enums
-// -------------------------------------------------------------------------
-
-/**
- * Error codes aligned with the existing finance error catalogue.
- */
-public enum PanError {
-
-    /** PAN is null or blank. */
-    INVALID_PAN_BLANK("1025", "PAN Card Number Is Required."),
-
-    /** PAN does not match the base 10-char alphanumeric pattern. */
-    INVALID_PAN_CARD_PATTERN("1029", "PAN Card Number Is Invalid."),
-
-    /**
-     * 4th character (index 3) is not a recognised entity/holder type.
-     * Valid: A, B, C, F, G, H, J, L, P, T
-     */
-    INVALID_PAN_ENTITY_TYPE("1030", "PAN Entity/Holder Type Character (4th) Is Invalid."),
-
-    /**
-     * 5th character (index 4) does not match the first letter of the
-     * provided surname (for Persons) or entity name.
-     */
-    INVALID_PAN_NAME_INITIAL("1031", "PAN 5th Character Does Not Match Applicant Surname Initial.");
-
-    private final String code;
-    private final String message;
-
-    PanError(String code, String message) {
-        this.code = code;
-        this.message = message;
+  public class RestTemplateLoggingInterceptor implements ClientHttpRequestInterceptor {
+  
+  private static final Logger log =
+  LoggerFactory.getLogger(RestTemplateLoggingInterceptor.class);
+  
+  private final RequestLogCollector         collector;
+  private final ApiRequestLoggingProperties properties;
+  
+  /**
+  - @param collector  the request-scoped log accumulator (CGLIB proxy — safe in singleton)
+  - @param properties externalized starter configuration
+    */
+    public RestTemplateLoggingInterceptor(RequestLogCollector         collector,
+    ApiRequestLoggingProperties properties) {
+    this.collector  = collector;
+    this.properties = properties;
     }
-
-    public String getCode()    { return code; }
-    public String getMessage() { return message; }
-
+  
+  // ══════════════════════════════════════════════════════════════════
+  //  INTERCEPT
+  // ══════════════════════════════════════════════════════════════════
+  
+  /**
+  - Intercepts every outgoing {@code RestTemplate} HTTP call.
+  - 
+  - <h4>Execution steps</h4>
+  - <ol>
+  - <li>Check whether the request URL matches the configured skip list.
+  - ```
+      If it does, delegate immediately without logging anything.</li>
+    ```
+  - <li>Build a timestamped outer-map key:
+  - ```
+      {@code "https://host/path [HH:mm:ss.SSS]"}.  Using
+    ```
+  - ```
+      {@link RequestLogCollector#buildRetryKey(String)} means that
+    ```
+  - ```
+      each retry gets its own entry rather than overwriting the
+    ```
+  - ```
+      previous attempt.</li>
+    ```
+  - <li>Log the outgoing request body (before the call).</li>
+  - <li>Execute the real HTTP call via {@code execution.execute()}.</li>
+  - <li>Buffer the response body with {@link StreamUtils#copyToByteArray}
+  - ```
+      so that both this interceptor and RestTemplate's message converters
+    ```
+  - ```
+      can read the body (the original stream is a one-shot InputStream).</li>
+    ```
+  - <li>Log the response body (after the call).</li>
+  - <li>Return a {@link BufferedClientHttpResponse} that serves the
+  - ```
+      buffered bytes to RestTemplate.</li>
+    ```
+  - </ol>
+  - 
+  - @param request   the outgoing HTTP request (method, URI, headers)
+  - @param body      serialised request body bytes; may be empty for GET/DELETE
+  - @param execution the next element in the interceptor chain (ultimately the HTTP call)
+  - @return a {@link ClientHttpResponse} whose body is backed by the buffered bytes
+  - @throws IOException if the network call fails
+    */
     @Override
-    public String toString() {
-        return "[" + code + "] " + message;
+    public ClientHttpResponse intercept(HttpRequest             request,
+    byte[]                  body,
+    ClientHttpRequestExecution execution)
+    throws IOException {
+    
+    ApiRequestLoggingProperties.RestTemplateProperties rtProps =
+    properties.getRestTemplate();
+    
+    // ── Step 1: skip-list check ───────────────────────────────────
+    // Skipped URLs are passed through without any logging so that
+    // credential-bearing endpoints (e.g. OAuth2 token URLs) never
+    // appear in the log output.
+    if (shouldSkip(request.getURI(), rtProps)) {
+    log.debug(”[RestTemplateLoggingInterceptor] Skipping logging for URL: {}”,
+    request.getURI());
+    return execution.execute(request, body);
     }
-}
-
-/**
- * Holder/Entity type encoded at PAN[3] (4th character).
- *
- * Per Income Tax Dept rules:
- *   P – Person (Individual)
- *   F – Firm
- *   C – Company / Corporation
- *   H – Hindu Undivided Family (HUF)
- *   A – Association of Persons (AOP)
- *   T – Trust / AOP (Trust)
- *   B – Body of Individuals (BOI)
- *   G – Government entity
- *   J – Artificial Juridical Person
- *   L – Local Authority
- */
-public enum PanEntityType {
-    P("Person / Individual"),
-    F("Firm"),
-    C("Company / Corporation"),
-    H("Hindu Undivided Family (HUF)"),
-    A("Association of Persons (AOP)"),
-    T("Trust"),
-    B("Body of Individuals (BOI)"),
-    G("Government Entity"),
-    J("Artificial Juridical Person"),
-    L("Local Authority");
-
-    private final String description;
-
-    PanEntityType(String description) {
-        this.description = description;
+    
+    // ── Step 2: build timestamped key ─────────────────────────────
+    // “https://payment-service/charge [14:32:05.042]”
+    // Each call to buildRetryKey stamps the current time, so retries
+    // produce separate log entries instead of overwriting each other.
+    String key = collector.buildRetryKey(request.getURI().toString());
+    
+    // ── Step 3: log request body ──────────────────────────────────
+    if (rtProps.isLogRequestBody() && body != null && body.length > 0) {
+    String reqBody = new String(body, StandardCharsets.UTF_8);
+    collector.addLog(key, RequestLogCollector.LOG_REQUEST,
+    truncate(reqBody, rtProps));
+    } else {
+    collector.addLog(key, RequestLogCollector.LOG_REQUEST, “(no body)”);
     }
-
-    public String getDescription() { return description; }
-
-    /** Returns true when the character maps to an Individual / Person holder. */
-    public boolean isPerson() {
-        return this == P;
+    
+    // ── Step 4: execute the real HTTP call ────────────────────────
+    ClientHttpResponse response = execution.execute(request, body);
+    
+    // ── Step 5: buffer the response body ──────────────────────────
+    // RestTemplate’s InputStream is one-shot. Buffering here lets both
+    // this interceptor and the message converter downstream read the body.
+    byte[] responseBytes = StreamUtils.copyToByteArray(response.getBody());
+    
+    // ── Step 6: log response body ─────────────────────────────────
+    if (rtProps.isLogResponseBody()) {
+    String resBody = responseBytes.length > 0
+    ? new String(responseBytes, StandardCharsets.UTF_8)
+    : “(empty)”;
+    collector.addLog(key, RequestLogCollector.LOG_RESPONSE,
+    truncate(resBody, rtProps));
+    } else {
+    collector.addLog(key, RequestLogCollector.LOG_RESPONSE,
+    “(response body logging disabled)”);
     }
-
-    /** Returns true when the PAN belongs to a non-individual business entity. */
-    public boolean isNonPerson() {
-        return !isPerson();
+    
+    // ── Step 7: return buffered response to RestTemplate ──────────
+    return new BufferedClientHttpResponse(response, responseBytes);
     }
-}
-
-// -------------------------------------------------------------------------
-// Result
-// -------------------------------------------------------------------------
-
-/**
- * Immutable result object returned by every public validate* method.
- */
-public static final class PanValidationResult {
-
-    private final boolean valid;
-    private final PanError error;          // null when valid == true
-    private final PanEntityType entityType; // null when PAN is structurally invalid
-
-    private PanValidationResult(boolean valid, PanError error, PanEntityType entityType) {
-        this.valid      = valid;
-        this.error      = error;
-        this.entityType = entityType;
+  
+  // ══════════════════════════════════════════════════════════════════
+  //  URL SKIP LOGIC
+  // ══════════════════════════════════════════════════════════════════
+  
+  /**
+  - Determines whether the given URI should be excluded from logging.
+  - 
+  - <p>Two independent matching modes are supported and can be combined:</p>
+  - 
+  - <table border="1" cellpadding="4">
+  - <tr><th>Property</th><th>Match type</th><th>Example pattern</th></tr>
+  - <tr>
+  - ```
+    <td>{@code skip.urls-match-endswith=true}</td>
+    ```
+  - ```
+    <td>URL ends-with the pattern string</td>
+    ```
+  - ```
+    <td>{@code /platform/oauth/oauth2/token}</td>
+    ```
+  - </tr>
+  - <tr>
+  - ```
+    <td>{@code skip.urls-match-full=true}</td>
+    ```
+  - ```
+    <td>Full URL equals the pattern string</td>
+    ```
+  - ```
+    <td>{@code http://localhost:8080/platform/oauth/oauth2/token}</td>
+    ```
+  - </tr>
+  - </table>
+  - 
+  - <p>If both flags are {@code true}, the URL is skipped when
+  - <em>either</em> condition matches.  If neither flag is {@code true},
+  - the skip list has no effect and every URL is logged.</p>
+  - 
+  - @param uri     the URI of the outgoing request
+  - @param rtProps the RestTemplate-specific property section
+  - @return {@code true} if logging should be skipped for this URL
+    */
+    private boolean shouldSkip(URI uri,
+    ApiRequestLoggingProperties.RestTemplateProperties rtProps) {
+    
+    ApiRequestLoggingProperties.RestTemplateProperties.SkipProperties skip =
+    rtProps.getSkip();
+    
+    List<String> skipUrls = skip.getUrls();
+    if (skipUrls == null || skipUrls.isEmpty()) {
+    return false; // nothing configured — log everything
     }
-
-    static PanValidationResult ok(PanEntityType entityType) {
-        return new PanValidationResult(true, null, entityType);
+    
+    String fullUrl = uri.toString();
+    
+    for (String pattern : skipUrls) {
+    if (pattern == null || pattern.trim().isEmpty()) continue;
+    String trimmed = pattern.trim();
+    
+    ```
+     // ends-with matching: pattern is a path suffix, host-agnostic
+     if (skip.isUrlsMatchEndswith() && fullUrl.endsWith(trimmed)) {
+         return true;
+     }
+    
+     // full URL matching: exact equality
+     if (skip.isUrlsMatchFull() && fullUrl.equals(trimmed)) {
+         return true;
+     }
+    ```
+    
     }
-
-    static PanValidationResult fail(PanError error) {
-        return new PanValidationResult(false, error, null);
+    
+    return false;
     }
-
-    static PanValidationResult fail(PanError error, PanEntityType entityType) {
-        return new PanValidationResult(false, error, entityType);
+  
+  // ══════════════════════════════════════════════════════════════════
+  //  HELPER
+  // ══════════════════════════════════════════════════════════════════
+  
+  /**
+  - Truncates {@code body} to {@link ApiRequestLoggingProperties.RestTemplateProperties#getMaxBodyLength()}
+  - characters, appending {@code [TRUNCATED at N chars]} when cut.
+  - Returns the original string unchanged when {@code maxBodyLength} is
+  - {@code -1} (unlimited) or the body is shorter than the limit.
+  - 
+  - @param body    the body string to truncate
+  - @param rtProps the RestTemplate property section (provides the limit)
+  - @return the body, possibly truncated
+    */
+    private static String truncate(String body,
+    ApiRequestLoggingProperties.RestTemplateProperties rtProps) {
+    int max = rtProps.getMaxBodyLength();
+    if (max < 0 || body == null || body.length() <= max) return body;
+    return body.substring(0, max) + “ [TRUNCATED at “ + max + “ chars]”;
     }
-
-    public boolean isValid()               { return valid; }
-    public PanError getError()             { return error; }
-    public PanEntityType getEntityType()   { return entityType; }
-
-    /** Convenience: error code string, or null if valid. */
-    public String getErrorCode()    { return error != null ? error.getCode()    : null; }
-    public String getErrorMessage() { return error != null ? error.getMessage() : null; }
-
-    @Override
-    public String toString() {
-        return valid
-                ? "PanValidationResult{valid=true, entityType=" + entityType + "}"
-                : "PanValidationResult{valid=false, error=" + error + "}";
     }
-}
-
-// -------------------------------------------------------------------------
-// Valid entity-type characters (for fast lookup)
-// -------------------------------------------------------------------------
-
-private static final Set<Character> VALID_ENTITY_CHARS;
-
-static {
-    VALID_ENTITY_CHARS = new java.util.HashSet<>();
-    for (PanEntityType t : PanEntityType.values()) {
-        VALID_ENTITY_CHARS.add(t.name().charAt(0));
-    }
-}
-
-// -------------------------------------------------------------------------
-// Constructor — not instantiable
-// -------------------------------------------------------------------------
-
-private PanValidatorUtil() {
-    throw new UnsupportedOperationException("Utility class");
-}
-
-// =========================================================================
-// PUBLIC API
-// =========================================================================
-
-/**
- * Validates PAN structure only (pattern + 4th char + 5th char NOT checked
- * against any name). Use when no applicant name is available.
- *
- * Checks:
- *  1. Non-blank
- *  2. Matches ^[A-Z]{5}[0-9]{4}[A-Z]{1}$  (INVALID_PAN_CARD_PATTERN)
- *  3. 4th character is a valid entity type  (INVALID_PAN_ENTITY_TYPE)
- *
- * @param pan Raw PAN string from request payload (may be null).
- * @return {@link PanValidationResult}
- */
-public static PanValidationResult validatePattern(String pan) {
-    return doValidate(pan, null, null);
-}
-
-/**
- * Validates PAN and cross-checks the 5th character against the applicant's
- * last name initial. Intended for Individual (P-type) PANs.
- *
- * Checks (in order):
- *  1. Non-blank
- *  2. Matches base pattern                  (INVALID_PAN_CARD_PATTERN)
- *  3. 4th character is a valid entity type  (INVALID_PAN_ENTITY_TYPE)
- *  4. 5th character == first letter of lastName (INVALID_PAN_NAME_INITIAL)
- *
- * @param pan       PAN from payload.
- * @param firstName Applicant first name (used for context; not validated in PAN).
- * @param lastName  Applicant last/surname — its initial must match PAN[4].
- * @return {@link PanValidationResult}
- */
-public static PanValidationResult validateWithName(String pan,
-                                                   String firstName,
-                                                   String lastName) {
-    return doValidate(pan, firstName, lastName);
-}
-
-/**
- * Returns the {@link PanEntityType} decoded from a structurally valid PAN,
- * or {@code null} if the PAN is invalid.
- *
- * @param pan PAN string (will be normalised to uppercase).
- */
-public static PanEntityType getEntityType(String pan) {
-    if (pan == null || pan.isBlank()) return null;
-    String normalised = pan.trim().toUpperCase();
-    if (!normalised.matches(PAN_CARD_REGEX)) return null;
-    char entityChar = normalised.charAt(3);
-    try {
-        return PanEntityType.valueOf(String.valueOf(entityChar));
-    } catch (IllegalArgumentException e) {
-        return null;
-    }
-}
-
-/**
- * Quick boolean check — returns {@code true} only when the PAN passes all
- * structural validations (pattern + 4th char). Does NOT check name initial.
- *
- * @param pan PAN string.
- */
-public static boolean isValidPan(String pan) {
-    return validatePattern(pan).isValid();
-}
-
-// =========================================================================
-// PRIVATE HELPERS
-// =========================================================================
-
-private static PanValidationResult doValidate(String pan,
-                                               String firstName,
-                                               String lastName) {
-    // ── Step 1: Null / blank guard
-    if (pan == null || pan.isBlank()) {
-        return PanValidationResult.fail(PanError.INVALID_PAN_BLANK);
-    }
-
-    final String normalised = pan.trim().toUpperCase();
-
-    // ── Step 2: Base pattern  ^[A-Z]{5}[0-9]{4}[A-Z]{1}$
-    if (!normalised.matches(PAN_CARD_REGEX)) {
-        return PanValidationResult.fail(PanError.INVALID_PAN_CARD_PATTERN);
-    }
-
-    // ── Step 3: 4th character — entity / holder type
-    char entityChar = normalised.charAt(3);
-    PanEntityType entityType;
-    try {
-        entityType = PanEntityType.valueOf(String.valueOf(entityChar));
-    } catch (IllegalArgumentException e) {
-        // Character not in enum → invalid
-        return PanValidationResult.fail(PanError.INVALID_PAN_ENTITY_TYPE);
-    }
-
-    // ── Step 4: 5th character — surname / entity-name initial (only when name supplied)
-    if (lastName != null && !lastName.isBlank()) {
-        char panNameInitial    = normalised.charAt(4);
-        char applicantInitial  = Character.toUpperCase(lastName.trim().charAt(0));
-
-        if (panNameInitial != applicantInitial) {
-            // Return entity type alongside the error so caller still knows the type
-            return PanValidationResult.fail(PanError.INVALID_PAN_NAME_INITIAL, entityType);
-        }
-    }
-
-    return PanValidationResult.ok(entityType);
-}
-
-// =========================================================================
-// QUICK DEMO (remove before production)
-// =========================================================================
-
-public static void main(String[] args) {
-    System.out.println("=== PanValidatorUtil Demo ===\n");
-
-    record TestCase(String label, String pan, String firstName, String lastName) {}
-
-    java.util.List<TestCase> cases = java.util.List.of(
-        new TestCase("Valid individual (Jain → J matches PAN[4])",
-                     "BREJJ1274F", "Rajat", "Jain"),
-        new TestCase("Invalid — PAN[3] 'Q' is not a valid entity char",
-                     "BREQW1234F", "Rajat", "Jain"),
-        new TestCase("Invalid — PAN[3] 'M' is not a valid entity char",
-                     "BREMW1274F", "Rajat", "Jain"),
-        new TestCase("Invalid — name initial mismatch (surname=Jain, PAN[4]=W)",
-                     "BREPW1234F", "Rajat", "Jain"),
-        new TestCase("Valid company PAN (no name check)",
-                     "AABCS1234A", null, null),
-        new TestCase("Invalid — pattern too short",
-                     "ABCD1234F", null, null),
-        new TestCase("Blank PAN",
-                     "", "Rajat", "Jain")
-    );
-
-    for (TestCase tc : cases) {
-        PanValidationResult result = tc.lastName() != null
-                ? validateWithName(tc.pan(), tc.firstName(), tc.lastName())
-                : validatePattern(tc.pan());
-
-        System.out.printf("[%-55s]%n  PAN: %-15s → %s%n%n",
-                tc.label(), tc.pan(), result);
-    }
-}
 ```
 
+```
+```
+// ══════════════════════════════════════════════════════════════════
+//  NESTED — RestTemplateProperties
+//  Replace the existing RestTemplateProperties inner class in
+//  ApiRequestLoggingProperties.java with this entire block.
+// ══════════════════════════════════════════════════════════════════
+
+/**
+ * Settings for automatic {@link org.springframework.web.client.RestTemplate}
+ * call capture.
+ *
+ * <h3>Quick setup</h3>
+ * <pre>
+ * # Enable auto-injection of the logging interceptor
+ * api.request.logging.rest-template.auto-capture-enabled=true
+ *
+ * # Skip credential-bearing endpoints (ends-with mode — host-agnostic)
+ * api.request.logging.rest-template.skip.urls=/platform/oauth/oauth2/token,/internal/health
+ * api.request.logging.rest-template.skip.urls-match-endswith=true
+ *
+ * # OR skip by full URL (exact equality)
+ * api.request.logging.rest-template.skip.urls=http://localhost:8080/platform/oauth/oauth2/token
+ * api.request.logging.rest-template.skip.urls-match-full=true
+ * </pre>
+ *
+ * <p><strong>Limitation:</strong> only Spring-managed {@code RestTemplate}
+ * beans are intercepted.  Instances created with {@code new RestTemplate()}
+ * inside a method body are invisible to Spring.</p>
+ */
+public static class RestTemplateProperties {
+
+    /**
+     * Auto-inject a logging interceptor into all Spring-managed
+     * {@link org.springframework.web.client.RestTemplate} beans.
+     * Default: {@code false} — opt-in to preserve v1.0.x behaviour.
+     */
+    private boolean autoCaptureEnabled = false;
+
+    /** Capture the outgoing request body. Default: {@code true}. */
+    private boolean logRequestBody = true;
+
+    /** Capture the incoming response body. Default: {@code true}. */
+    private boolean logResponseBody = true;
+
+    /**
+     * Maximum characters stored from RestTemplate request/response bodies.
+     * Set to {@code -1} for unlimited. Default: {@code 4096}.
+     */
+    private int maxBodyLength = 4096;
+
+    /**
+     * URL skip configuration — endpoints that should never be logged
+     * (e.g. OAuth2 token URLs whose bodies contain credentials).
+     */
+    @org.springframework.boot.context.properties.NestedConfigurationProperty
+    private SkipProperties skip = new SkipProperties();
+
+    // ── Getters / Setters ─────────────────────────────────────────
+
+    public boolean isAutoCaptureEnabled()              { return autoCaptureEnabled; }
+    public void setAutoCaptureEnabled(boolean v)       { this.autoCaptureEnabled = v; }
+    public boolean isLogRequestBody()                  { return logRequestBody; }
+    public void setLogRequestBody(boolean v)           { this.logRequestBody = v; }
+    public boolean isLogResponseBody()                 { return logResponseBody; }
+    public void setLogResponseBody(boolean v)          { this.logResponseBody = v; }
+    public int getMaxBodyLength()                      { return maxBodyLength; }
+    public void setMaxBodyLength(int v)                { this.maxBodyLength = v; }
+    public SkipProperties getSkip()                    { return skip; }
+    public void setSkip(SkipProperties v)              { this.skip = v; }
+
+    // ── Nested: SkipProperties ────────────────────────────────────
+
+    /**
+     * URL skip rules for {@link com.github.yash777.apirequestlogging.resttemplate.RestTemplateLoggingInterceptor}.
+     *
+     * <h3>ends-with mode (host-agnostic)</h3>
+     * <p>Use a URL path suffix so the same pattern matches any host:</p>
+     * <pre>
+     * api.request.logging.rest-template.skip.urls=/platform/oauth/oauth2/token
+     * api.request.logging.rest-template.skip.urls-match-endswith=true
+     * </pre>
+     * <p>Matches:
+     * {@code http://localhost:8080/platform/oauth/oauth2/token} ✅<br>
+     * {@code https://prod.example.com/platform/oauth/oauth2/token} ✅</p>
+     *
+     * <h3>full URL mode (exact equality)</h3>
+     * <pre>
+     * api.request.logging.rest-template.skip.urls=http://localhost:8080/platform/oauth/oauth2/token
+     * api.request.logging.rest-template.skip.urls-match-full=true
+     * </pre>
+     * <p>Matches only the exact URL including scheme, host, port, and path.</p>
+     *
+     * <h3>Both modes together</h3>
+     * <p>Both flags can be {@code true} simultaneously — a URL is skipped
+     * when <em>either</em> condition matches.</p>
+     *
+     * <h3>Multiple URLs</h3>
+     * <pre>
+     * api.request.logging.rest-template.skip.urls=\
+     *     /platform/oauth/oauth2/token,\
+     *     /internal/health,\
+     *     /actuator/info
+     * </pre>
+     */
+    public static class SkipProperties {
+
+        /**
+         * Comma-separated list of URL patterns to skip.
+         *
+         * <p>Each entry is matched against the full request URL using the
+         * mode(s) selected by {@link #isUrlsMatchEndswith()} and/or
+         * {@link #isUrlsMatchFull()}.  Entries may be path suffixes
+         * (for ends-with mode) or full URLs (for full-match mode).</p>
+         *
+         * <p>Default: empty — no URLs are skipped.</p>
+         *
+         * <pre>
+         * # Path-suffix entries (use with urls-match-endswith=true):
+         * api.request.logging.rest-template.skip.urls=\
+         *     /platform/oauth/oauth2/token,/internal/health
+         *
+         * # Full URL entries (use with urls-match-full=true):
+         * api.request.logging.rest-template.skip.urls=\
+         *     http://localhost:8080/platform/oauth/oauth2/token
+         * </pre>
+         */
+        private java.util.List<String> urls = java.util.Collections.emptyList();
+
+        /**
+         * When {@code true}, a URL is skipped if the full request URL
+         * <em>ends with</em> any entry in {@link #getUrls()}.
+         *
+         * <p>This is the recommended mode when the skip list contains path
+         * suffixes — the match is host-agnostic, so the same pattern works
+         * in local dev, staging, and production without changing the property.</p>
+         *
+         * <p>Default: {@code false}.</p>
+         *
+         * <pre>
+         * api.request.logging.rest-template.skip.urls-match-endswith=true
+         * </pre>
+         */
+        private boolean urlsMatchEndswith = false;
+
+        /**
+         * When {@code true}, a URL is skipped if the full request URL
+         * <em>equals</em> any entry in {@link #getUrls()} (case-sensitive,
+         * query-string inclusive).
+         *
+         * <p>Use this mode when you need to skip an exact URL and want to
+         * be sure that similar paths on different hosts are not skipped.</p>
+         *
+         * <p>Default: {@code false}.</p>
+         *
+         * <pre>
+         * api.request.logging.rest-template.skip.urls-match-full=true
+         * </pre>
+         */
+        private boolean urlsMatchFull = false;
+
+        // ── Getters / Setters ─────────────────────────────────────
+
+        public java.util.List<String> getUrls()          { return urls; }
+        public void setUrls(java.util.List<String> v)    { this.urls = v; }
+        public boolean isUrlsMatchEndswith()              { return urlsMatchEndswith; }
+        public void setUrlsMatchEndswith(boolean v)       { this.urlsMatchEndswith = v; }
+        public boolean isUrlsMatchFull()                  { return urlsMatchFull; }
+        public void setUrlsMatchFull(boolean v)           { this.urlsMatchFull = v; }
+    }
 }
+```
+```
