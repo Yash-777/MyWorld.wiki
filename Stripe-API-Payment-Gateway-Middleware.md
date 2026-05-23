@@ -1,3 +1,295 @@
+
+Initial setup: First, [create a Stripe account](https://dashboard.stripe.com/register) or [sign in](https://dashboard.stripe.com/login).
+
+>> ****[Stripe-hosted page](https://docs.stripe.com/checkout/quickstart)****: [View the text-based guide](https://docs.stripe.com/payments/accept-a-payment?platform=web&ui=checkout)
+Explore a full, working code sample of an integration with [Stripe Checkout](https://docs.stripe.com/payments/checkout) where customers click a button on your site and get redirected to a payment page hosted by Stripe. The example includes client- and server-side code, and the payment page is prebuilt.
+
+Try it out: Click the checkout button to be redirected to the Stripe Checkout page. Use any of these test cards to simulate a payment.
+```
+Payment succeeds : 4242 4242 4242 4242
+  after success - initiated success URL (user specified type:documet): 
+  GET - https://docs.stripe.com/checkout/quickstart?success=true
+  Redirect Header: referer: https://checkout.stripe.com/
+  Preview:
+    Checkout Session completed
+    Listen for the `payment_intent.succeeded` webhook event to know when to fulfill the order.
+    Once webhooks is desigend in Murchant-Applicaiton Server - Call inquiry link for the status
+
+Payment requires 3DS authentication : 4000 0025 0000 3155
+  OTP - Popup confirmation Popup with data:
+   3D Secure 2 Test Page
+   This is a test 3D Secure 2 authentication for a transaction with Stripe.
+   In live mode, customers will be asked to verify their identity with a push notification, a text message, or another method chosen by their bank.
+   * Buttons [complete] [fail]
+     * [complete] = https://docs.stripe.com/checkout/quickstart?success=true
+     * [Fail] stripe payment page with warning message: We are unable to authenticate your payment method. Please choose a different payment method and try again.
+
+
+Payment is declined : 4000 0000 0000 9995
+  stripe page validation fail :: Your credit card was declined because of insufficient funds. Try paying with a debit card instead.
+  you can click on Back-Link from the Stripe page.
+    https://docs.stripe.com/checkout/quickstart?canceled=true
+      referer: https://checkout.stripe.com/
+    Preview:
+      Checkout Session canceled
+      Create a new Checkout Session if your customer changes their order details before paying.
+```
+
+| Integrating Stripe Checkout a complete practical Guide [`Published Jan 20, 2026 by Ashutosh Kumar Singh`](https://www.linkedin.com/pulse/integrating-stripe-checkout-complete-practical-guide-singh-srjlc) |
+| :--: |
+| ![](https://media.licdn.com/dms/image/v2/D5612AQEVX87VeGcPAw/article-cover_image-shrink_720_1280/B56ZvZ2ql9KwAI-/0/1768886559658?e=2147483647&v=beta&t=zEfeojzbY0JqcBgZiz8giE6ENCiv54KISYhoWrGIWJQ) |
+
+> [**Store your API keys**](https://docs.stripe.com/get-started/api-request#store-api-keys) When you sign up for a Stripe account, we create three types of API keys for you:
+
+<table>
+  <thead>
+    <tr>
+      <th>Type</th>
+      <th>Safe to expose</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        Restricted API key (RAK)<br>
+        <code>rk_...</code>
+      </td>
+      <td>No</td>
+      <td>
+        API key with customizable permissions. Use RAKs to
+        limit the impact if a key is compromised and assign
+        different keys to different parts of your application.
+      </td>
+    </tr>
+    <tr>
+      <td>Publishable API key</td>
+      <td>Yes</td>
+      <td>
+        API key that is safe to use in front-end code or
+        distributed client applications.
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Secret API key<br>
+        <code>sk_...</code>
+      </td>
+      <td>No</td>
+      <td>
+        API key with unrestricted access to all Stripe APIs.
+        Recommended only for existing integrations; new
+        integrations should prefer restricted API keys (RAKs).
+      </td>
+    </tr>
+    <tr>
+      <td>
+        Organization API key<br>
+        <code>sk_org_...</code>
+      </td>
+      <td>No</td>
+      <td>
+        API key that operates at the organization level,
+        allowing management of multiple Stripe accounts
+        with organization-wide access.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+> ****Webhook signing secrets**** aren’t API keys—they’re per-webhook secrets that your webhook receiver uses to authenticate that webhooks actually came from Stripe. You can find the signing secret for each webhook endpoint in the [Webhooks](https://dashboard.stripe.com/webhooks) section of the Dashboard.
+
+If you created your Stripe account before May 2026, you might not have any restricted API keys. We recommend creating RAKs and migrating from secret keys.
+
+----
+
+#### [Set up your development environment](https://docs.stripe.com/get-started/development-environment?lang=java)
+
+Get familiar with the Stripe CLI and our server-side SDKs.
+
+Stripe’s server-side SDKs and command-line interface (CLI) allow you to interact with Stripe’s REST APIs. Start with the Stripe CLI to streamline your development environment and make API calls.
+
+The Stripe CLI is also available as a [Docker image](https://hub.docker.com/r/stripe/stripe-cli). To install the latest version, run: `docker run --rm -it stripe/stripe-cli:latest`
+
+
+---
+
+#### Webhook endpoint
+
+##### [Receive Stripe events in your webhook endpoint](https://docs.stripe.com/webhooks#verify-events)
+Listen for events from Stripe on your webhook endpoint so your integration can automatically trigger reactions.
+
+_Create an event destination to receive events at an HTTPS webhook endpoint. After you register a webhook endpoint, Stripe can push real-time event data to your application’s webhook endpoint when [events](https://docs.stripe.com/event-destinations#events-overview) happen in your Stripe account. Stripe uses HTTPS to send webhook events to your app as a JSON payload that includes an [Event object](https://docs.stripe.com/api/events)Create an event destination to receive events at an HTTPS webhook endpoint. After you register a webhook endpoint, Stripe can push real-time event data to your application’s webhook endpoint when [events](https://docs.stripe.com/event-destinations#events-overview) happen in your Stripe account. Stripe uses HTTPS to send webhook events to your app as a JSON payload that includes an [Event object](https://docs.stripe.com/api/events)_
+
+Receiving webhook events helps you respond to asynchronous events, such as when a customer’s bank confirms a payment, a customer disputes a charge or a recurring payment succeeds.
+
+Get started
+To start receiving webhook events in your app:
+
+ * Create a webhook endpoint handler to receive event data POST requests.
+ * Test your webhook endpoint handler locally using the Stripe CLI.
+ * Create a new [event destination](https://docs.stripe.com/event-destinations) for your webhook endpoint.
+ * Secure your webhook endpoint.
+
+You can register and create one endpoint to handle several different event types at the same time, or set up individual endpoints for specific events.
+
+[Create a handler](https://docs.stripe.com/webhooks#webhook-endpoint-def)
+Set up an HTTP or HTTPS endpoint function that can accept webhook requests with a POST method. If you’re still developing your endpoint function on your local machine, it can use HTTP. After it’s publicly accessible, your webhook endpoint function must use HTTPS.
+
+Set up your endpoint function so that it:
+
+Handles POST requests with a JSON payload consisting of an [event object](https://docs.stripe.com/api/events/object).
+For [organisation](https://docs.stripe.com/get-started/account/orgs) event handlers, it inspects the context value to determine which account in an organisation generated the event, then sets the Stripe-Context header corresponding to the context value.
+Quickly returns a successful status code (2xx) prior to any complex logic that might cause a timeout. For example, you must return a 200 response before updating a customer’s invoice as paid in your accounting system.
+Note
+Use our [interactive webhook endpoint builder](https://docs.stripe.com/webhooks/quickstart) to build a webhook endpoint function in your programming language.
+Use the Stripe API reference to identify the [thin event objects](https://docs.stripe.com/api/v2/core/events/event-types) or [snapshot event objects](https://docs.stripe.com/api/events/object) your webhook handler needs to process.[Create a handler](https://docs.stripe.com/webhooks#webhook-endpoint-def)
+Set up an HTTP or HTTPS endpoint function that can accept webhook requests with a POST method. If you’re still developing your endpoint function on your local machine, it can use HTTP. After it’s publicly accessible, your webhook endpoint function must use HTTPS.
+
+Set up your endpoint function so that it:
+
+ * Handles POST requests with a JSON payload consisting of an [event object](https://docs.stripe.com/api/events/object).
+ * For [organisation](https://docs.stripe.com/get-started/account/orgs) event handlers, it inspects the context value to determine which account in an organisation generated the event, then sets the Stripe-Context header corresponding to the context value.
+ * Quickly returns a successful status code (2xx) prior to any complex logic that might cause a timeout. For example, you must return a 200 response before updating a customer’s invoice as paid in your accounting system.
+
+> Note: Use our [interactive webhook endpoint builder](https://docs.stripe.com/webhooks/quickstart) to build a webhook endpoint function in your programming language.
+Use the Stripe API reference to identify the [thin event objects](https://docs.stripe.com/api/v2/core/events/event-types) or [snapshot event objects](https://docs.stripe.com/api/events/object) your webhook handler needs to process.
+
+<table>
+  <thead>
+    <tr>
+      <td><a href="https://docs.stripe.com/webhooks">Receive Stripe events in your webhook endpoint</a></td>
+      <td><strong>This code snippet is a webhook function configured to check for received events from a Stripe account, handle the events, and return a 200 responses. Reference the snapshot event handler when you use API v1 resources, and reference the thin event handler when you use API v2 resources.</strong></td>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr>
+    <tr>
+      <td><p>Handle the event:s soon as you have the event object, check the type to know what kind of event happened. You can use one webhook to handle several different event types at once, or set up individual endpoints for specific events.</p><br/><p>
+          Return a 200 response: Send a successful 200 response to Stripe as quickly as possible because Stripe retries the event if a response isn’t sent within a reasonable time. Write any long-running processes as code that can run asynchronously outside the webhook endpoint.</p>
+          <br/>
+          <ui>Test the webhook - Locally using CLI
+          <li>Run the server: Build and run your server to test the endpoint at <code>http://localhost:4242/webhook.</code>
+<code>java -cp target/sample-jar-with-dependencies.jar com.stripe.sample.Server</code>
+<li>Download the CLI: Use the Stripe CLI to test your webhook locally. Download the CLI and log in with your Stripe account. Alternatively, use a service like ngrok to make your local endpoint publicly accessible.<br/><code>stripe login</code>
+<li>Server: Forward events to your webhook. Set up event forwarding with the CLI to send all Stripe events in a sandbox to your local webhook endpoint.<br/><code>stripe listen --forward-to localhost:4242/webhook</code>
+<li>Server: Simulate events. Use the CLI to simulate specific events that test your webhook application logic by sending a POST request to your webhook endpoint with a mocked Stripe event object.<br/><code>stripe trigger payment_intent.succeeded</code>
+          </td>
+      <td><pre lang="java">
+public class Server {
+    public static void main(String[] args) {
+        port(4242);
+        // This is a public sample test API key.
+        StripeClient client = new StripeClient("sk_test_tR3PYbcVNZZ796tH88S4VQ2u");
+        // Replace this endpoint secret with your endpoint's unique secret
+        // If you are testing with the CLI, find the secret by running 'stripe listen'
+        // If you are using an endpoint defined with the API or dashboard, look in your webhook settings
+        // at https://dashboard.stripe.com/webhooks
+        String endpointSecret = "whsec_...";
+        post("/webhook", (request, response) -> {
+            String payload = request.body();
+            Event event = null;
+            try {
+                event = ApiResource.GSON.fromJson(payload, Event.class);
+            } catch (JsonSyntaxException e) {
+                // Invalid payload
+                System.out.println("⚠️  Webhook error while parsing basic request.");
+                response.status(400);
+                return "";
+            }
+            String sigHeader = request.headers("Stripe-Signature");
+            if(endpointSecret != null && sigHeader != null) {
+                // Only verify the event if you have an endpoint secret defined.
+                // Otherwise use the basic event deserialized with GSON.
+                try {
+                    event = client.constructEvent(
+                        payload, sigHeader, endpointSecret
+                    );
+                } catch (SignatureVerificationException e) {
+                    // Invalid signature
+                    System.out.println("⚠️  Webhook error while validating signature.");
+                    response.status(400);
+                    return "";
+                }
+            }
+            // Deserialize the nested object inside the event
+            EventDataObjectDeserializer dataObjectDeserializer = event.getDataObjectDeserializer();
+            StripeObject stripeObject = null;
+            if (dataObjectDeserializer.getObject().isPresent()) {
+                stripeObject = dataObjectDeserializer.getObject().get();
+            } else {
+                // Deserialization failed, probably due to an API version mismatch.
+                // Refer to the Javadoc documentation on `EventDataObjectDeserializer` for
+                // instructions on how to handle this case, or return an error here.
+            }
+            // Handle the event
+            switch (event.getType()) {
+                case "payment_intent.succeeded":
+                    PaymentIntent paymentIntent = (PaymentIntent) stripeObject;
+                    System.out.println("Payment for " + paymentIntent.getAmount() + " succeeded.");
+                    // Then define and call a method to handle the successful payment intent.
+                    // handlePaymentIntentSucceeded(paymentIntent);
+                    break;
+                case "payment_method.attached":
+                    PaymentMethod paymentMethod = (PaymentMethod) stripeObject;
+                    // Then define and call a method to handle the successful attachment of a PaymentMethod.
+                    // handlePaymentMethodAttached(paymentMethod);
+                    break;
+                default:
+                    System.out.println("Unhandled event type: " + event.getType());
+                break;
+            }
+            response.status(200);
+            return "";
+        });
+    }
+}
+</pre>
+          </td>
+    </tr>
+  </tbody>
+</table>
+
+[Register your endpoint](https://docs.stripe.com/webhooks#register-webhook)
+
+After testing your webhook endpoint function, use the [API](https://docs.stripe.com/api/v2/event-destinations) or the Webhooks tab in Workbench to register your webhook endpoint’s accessible URL so Stripe knows where to deliver events. You can register up to 16 webhook endpoints with Stripe. Registered webhook endpoints must be publicly accessible HTTPS URLs.[Register your endpoint](https://docs.stripe.com/webhooks#register-webhook)
+After testing your webhook endpoint function, use the [API](https://docs.stripe.com/api/v2/event-destinations) or the Webhooks tab in Workbench to register your webhook endpoint’s accessible URL so Stripe knows where to deliver events. You can register up to 16 webhook endpoints with Stripe. Registered webhook endpoints must be publicly accessible HTTPS URLs.
+
+**Webhook URL format:**<br/> The URL format to register a webhook endpoint is: `https://<your-website>/<your-webhook-endpoint>`<br/>
+For example, if your domain is `https://mycompanysite.com` and the route to your webhook endpoint is `@app.route('/stripe_webhooks', methods=['POST'])`, specify `https://mycompanysite.com/stripe_webhooks` as the Endpoint URL.
+
+[**Create a new webhook endpoint**](https://docs.stripe.com/development/dashboard/webhooks#create-webhook-endpoint): Stripe supports two endpoint types: Account and [Connect](https://docs.stripe.com/connect). Create an endpoint for Account unless you’ve created a [Connect application](https://docs.stripe.com/connect). You can register up to 16 webhook endpoints on each Stripe account.
+
+> Note: When you create an endpoint in the Dashboard, you can choose between your Account’s [API version](https://docs.stripe.com/api/webhook_endpoints/create#create_webhook_endpoint-api_version) or the latest API version. You can test other API versions in Workbench using stripe webhook_endpoints create, but you must [create a webhook endpoint](https://docs.stripe.com/api/webhook_endpoints/create) using the API to use other API versions in production.
+
+Use the following steps to register a webhook endpoint in the Developers Dashboard.
+ * Navigate to the [Webhooks](https://dashboard.stripe.com/webhooks) page.
+ * Click Create an event destination.
+ * Add your webhook endpoint’s HTTPS URL in Endpoint URL.
+ * If you have a Stripe Connect account, enter a description, then click Listen to events on Connected accounts.
+Select the [event types](https://docs.stripe.com/api#event_types) you’re currently receiving in your local webhook endpoint in Select events.
+ * Click Add `endpoint`.
+
+__****``Verify events are sent from Stripe``****__: Without verification, an attacker could send fake webhook events to your endpoint to trigger actions like fulfilling orders, granting account access, or modifying records. Always verify that webhook events originate from Stripe before acting on them.
+
+Use both of these protections:
+
+ * **IP allowlisting**: Stripe sends webhook events from a set list of [IP addresses](https://docs.stripe.com/ips). Configure your server or firewall to only accept webhook requests from these addresses.
+ * ****Signature verification****: Stripe signs every webhook event by including a signature in the Stripe-Signature header. Verify this signature using our [official libraries](https://docs.stripe.com/webhooks?dashboard-or-api=dashboard#verify-official-libraries) or [manually](https://docs.stripe.com/webhooks?dashboard-or-api=dashboard#verify-manually) to confirm the event wasn’t sent or modified by a third party.
+
+
+The following section describes how to verify webhook signatures:
+ 1. Retrieve your endpoint’s secret.
+ 2. Verify the signature.
+
+**Retrieving your endpoint’s secret** Use Workbench and go to the Webhooks tab to view all your endpoints. Select an endpoint that you want to obtain the secret for, then click Click to reveal.<br/>Stripe generates a unique secret key for each endpoint. If you use the same endpoint for both [test and live API keys](https://docs.stripe.com/keys#test-live-modes), the secret is different for each one. Additionally, if you use multiple endpoints, you must obtain a secret for each one you want to **verify signatures** on. After this setup, Stripe starts to sign each webhook it sends to the endpoint.
+
+___`Preventing replay attacks` A [replay attack](https://en.wikipedia.org/wiki/Replay_attack) is when an attacker intercepts a valid payload and its signature, then re-transmits them. To mitigate such attacks, Stripe includes a timestamp in the Stripe-Signature header. Because this timestamp is part of the signed payload, it’s also verified by the signature, so an attacker can’t change the timestamp without invalidating the signature. If the signature is valid but the timestamp is too old, you can have your application reject the payload.<br/>Our libraries have a default tolerance of 5 minutes between the timestamp and the current time. You can change this tolerance by providing an additional parameter when verifying signatures. Use Network Time Protocol ([NTP](https://en.wikipedia.org/wiki/Network_Time_Protocol)) to make sure that your server’s clock is accurate and synchronizes with the time on Stripe’s servers.___
+> Common mistake: Don’t use a tolerance value of 0. Using a tolerance value of 0 disables the recency check entirely.
+
+------
+
 #### [Developer resources](https://docs.stripe.com/development)
 Learn how to use SDKs, API keys, and integration tools.
 
