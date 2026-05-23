@@ -684,3 +684,7 @@ spring.redis.port=6379
 - [ ] `application-dev.properties` updated with correct connection strings
 - [ ] Spring Boot application starts without database connection errors
 
+-----
+
+[docker-concepts-explained.md](https://github.com/user-attachments/files/27707396/docker-concepts-explained.md)
+
