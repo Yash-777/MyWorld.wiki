@@ -1,3 +1,15 @@
+## Quick Links
+
+| Icon | Title | Description | Link |
+|------|------|------|------|
+| 📘 | **Stripe Docs** | Explore our guides and examples to integrate Stripe | [Open](https://docs.stripe.com/) |
+| 💻 | **API Reference** | Complete reference documentation for the Stripe API | [Open](https://docs.stripe.com/api/) |
+| 🛟 | **Support** | Get help with all of your Stripe products | [Open](https://support.stripe.com/) |
+
+ * [Browse sample projects - Explore the library of sample projects using Stripe.](https://docs.stripe.com/samples)
+    * [****``Accept a payment with Stripe Checkout``****](https://docs.stripe.com/payments/accept-a-payment) <sup>
+[**View in GitHub**](https://github.com/stripe-samples/accept-a-payment/tree/main/prebuilt-checkout-page)</sup> - Redirect to a Stripe-hosted payment page using Stripe Checkout.
+ * [Introduction to collecting online payments](https://stripe.com/in/guides/introduction-to-online-payments)
 
 Initial setup: First, [create a Stripe account](https://dashboard.stripe.com/register) or [sign in](https://dashboard.stripe.com/login).
 
