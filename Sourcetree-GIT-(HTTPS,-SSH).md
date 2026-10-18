@@ -1,3 +1,52 @@
+💻 Installation for Windows
+
+ * Download the Installer:
+    * Navigate to the official [Sourcetree Website](https://www.sourcetreeapp.com/).
+    * Click Download for Windows, accept the Atlassian Software License Agreement, and save the .exe file.
+ * Run the Setup:
+    * Locate the downloaded file (e.g., SourcetreeSetup.exe) in your Downloads folder, double-click it, and run it.
+ * Registration & Atlassian Account:
+    * The installer will ask you to connect an Atlassian (Bitbucket) account.
+    * Log in if you have one, create a free account, or click Skip if the installer allows it.
+ * Pick Tools (Git & Mercurial):
+    * Sourcetree will check for Git. If you already have Git installed on your system, select "Use system Git". If not, allow it to download Git.
+    * Uncheck Mercurial unless your workflow specifically requires it, as it is a legacy component. Click Next.
+ * Preferences & SSH Keys:
+    * Enter your global Git preferences: your Name and Email Address (these will be attached to your code commits).
+    * When prompted to load or generate an SSH key, click No. You can safely configure SSH keys later within the app if needed.
+ * Finish: Click Next to complete the setup. Sourcetree will open automatically.
+
+🍏 Installation for macOS
+
+ * Download the Application:
+    * Go to the official Sourcetree Website and click Download for Mac OS X.
+ * Install the App:
+    * Locate the downloaded .zip or .dmg file and open it.
+    * Drag and drop the Sourcetree icon directly into your Applications folder.
+ * Initial Launch & Security (If Prompted):
+    * Open Sourcetree from your Applications folder.
+    * Note: If macOS blocks it with a security warning, go to System Settings > Privacy & Security and click Open Anyway.
+ * Setup and Account Link:
+    * Agree to the customer terms.
+    * Connect your hosting account (such as GitHub or Bitbucket) by signing in via HTTPS/OAuth, or skip this step to do it later.
+ * Configure Default Profile:
+    * Enter the Name and Email you want associated with your Git commits, then click Done.
+----
+
+When opened first terminal
+```
+'C:\WINDOWS\system32\drivers\etc\hosts' -> '/etc/hosts'
+'C:\WINDOWS\system32\drivers\etc\protocol' -> '/etc/protocols'
+'C:\WINDOWS\system32\drivers\etc\services' -> '/etc/services'
+'C:\WINDOWS\system32\drivers\etc\networks' -> '/etc/networks'
+```
+
+When i push for the first time:
+<img width="905" height="465" alt="image" src="https://github.com/user-attachments/assets/7cf764d2-eafa-4290-9e91-0f06605d121e" /> select checkbox always use this for now.
+<img width="515" height="477" alt="image" src="https://github.com/user-attachments/assets/789641a0-ec12-4b5c-9f72-f826f5746e90" />
+
+
+----
 
 #### Git Clone
 
