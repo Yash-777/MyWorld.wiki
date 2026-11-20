@@ -1,18 +1,3 @@
-> Type casting: 
- * Primitive casting **`(primitive ↔ primitive)`**
-    * Widening (int → double) : Automatic Converting smaller data type → larger data type. No data loss
-    * Narrowing (double → int) : Manual (explicit cast required) as Converting larger data type → smaller data type. Possible data loss
-    ```java
-    byte → short → int → long → float → double
-                ↑
-              char
-    ```
- * Reference type casting **`(Object → Object) | (reference ↔ reference)`**
-    * Upcasting (Child → Parent) (automatic & safe)
-    * Downcasting (Parent → Child)
-> Type Conversion:
- * Boxing: Auto Converting a `primitive type → wrapper object`
- * Unboxing: Converting a wrapper object → primitive type
 
 <details><summary>🔹 Array vs List – Most Used Methods</summary>
 
